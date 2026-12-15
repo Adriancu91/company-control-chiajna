@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
+import { DemoBanner } from "../demo/DemoUi";
 import { useOnline } from "./ui";
 
 export default function Layout() {
@@ -28,6 +29,7 @@ export default function Layout() {
           {online ? t("common.online") : t("common.offline")}
         </span>
       </header>
+      {import.meta.env.VITE_DEMO === "1" && <DemoBanner />}
       {!online && <div className="banner">{t("net.offline")}</div>}
       <main>
         <Outlet />

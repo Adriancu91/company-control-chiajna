@@ -6,6 +6,9 @@
  */
 import type { TokenOut } from "./types";
 
+/** True only in the GitHub Pages preview build (VITE_DEMO=1): requests go to an in-browser fake API. */
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -41,6 +44,10 @@ async function raw(method: string, path: string, body?: unknown, extraHeaders: R
   const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (DEMO) {
+    const { demoFetch } = await import("../demo/server");
+    return demoFetch(method, path, body, headers);
+  }
   try {
     return await fetch(BASE + path, {
       method,

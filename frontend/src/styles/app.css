@@ -126,3 +126,11 @@ code.secret { word-break: break-all; background: #f1f5f9; padding: .2rem .4rem; 
   .audit-item pre, code.secret { background: #0e1830; }
   .listitem:active { background: #16233d; }
 }
+
+/* GitHub Pages demo build only */
+.banner.demo { background: #fde68a; color: #713f12; font-weight: 600; text-align: center; }
+.login-wrap .banner.demo { border-radius: 12px; width: 100%; max-width: 420px; }
+.login-wrap { gap: 1rem; align-content: center; }
+.demo-pick h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.demo-pick .list { margin: .75rem 0; }
+.demo-user { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; width: 100%; text-align: left; font: inherit; cursor: pointer; }

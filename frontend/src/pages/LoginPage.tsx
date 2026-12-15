@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, useErrorText } from "../components/ui";
+import { DemoBanner, DemoLogin } from "../demo/DemoUi";
 import { setLanguage } from "../i18n";
 
 export default function LoginPage() {
@@ -42,9 +43,10 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
+      {import.meta.env.VITE_DEMO === "1" && <DemoBanner />}
       <form className="login-card" onSubmit={submit} noValidate>
         <div className="login-logo">
-          <img src="/icons/icon.svg" alt="" />
+          <img src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" />
           <h1>{t("app.name")}</h1>
           <small>{t("app.site")}</small>
         </div>
@@ -79,6 +81,7 @@ export default function LoginPage() {
           ))}
         </div>
       </form>
+      {import.meta.env.VITE_DEMO === "1" && <DemoLogin onPick={(u) => { setUsername(u); setError(""); login(u, "demo").catch((e) => setError(errText(e))); }} />}
     </div>
   );
 }

@@ -1,27 +1,56 @@
 {
-  "app": { "name": "Company Control", "site": "Chiajna" },
+  "app": {
+    "name": "Company Control",
+    "site": "Chiajna"
+  },
   "common": {
-    "save": "Salvează", "cancel": "Renunță", "back": "Înapoi", "loading": "Se încarcă…",
-    "search": "Caută", "yes": "Da", "no": "Nu", "close": "Închide", "create": "Creează",
-    "edit": "Editează", "delete": "Șterge", "confirm": "Confirmă", "more": "Mai multe",
-    "none": "—", "online": "online", "offline": "offline", "retry": "Încearcă din nou"
+    "save": "Salvează",
+    "cancel": "Renunță",
+    "back": "Înapoi",
+    "loading": "Se încarcă…",
+    "search": "Caută",
+    "yes": "Da",
+    "no": "Nu",
+    "close": "Închide",
+    "create": "Creează",
+    "edit": "Editează",
+    "delete": "Șterge",
+    "confirm": "Confirmă",
+    "more": "Mai multe",
+    "none": "—",
+    "online": "online",
+    "offline": "offline",
+    "retry": "Încearcă din nou"
   },
   "net": {
     "offline": "Fără conexiune. Poți citi ce e deja încărcat; modificările și aprobările cer internet."
   },
   "nav": {
-    "home": "Acasă", "users": "Utilizatori", "roles": "Roluri", "audit": "Audit", "profile": "Profil"
+    "home": "Acasă",
+    "users": "Utilizatori",
+    "roles": "Roluri",
+    "audit": "Audit",
+    "profile": "Profil"
   },
   "login": {
-    "title": "Autentificare", "username": "Utilizator", "password": "Parolă", "submit": "Intră",
-    "mfaTitle": "Cod de verificare", "mfaHelp": "Introdu codul de 6 cifre din aplicația Authenticator.",
-    "mfaCode": "Cod", "verify": "Verifică"
+    "title": "Autentificare",
+    "username": "Utilizator",
+    "password": "Parolă",
+    "submit": "Intră",
+    "mfaTitle": "Cod de verificare",
+    "mfaHelp": "Introdu codul de 6 cifre din aplicația Authenticator.",
+    "mfaCode": "Cod",
+    "verify": "Verifică"
   },
   "pwd": {
-    "title": "Schimbă parola", "forced": "Pentru siguranță, schimbă parola temporară înainte de a continua.",
-    "current": "Parola actuală", "new": "Parola nouă", "repeat": "Repetă parola nouă",
+    "title": "Schimbă parola",
+    "forced": "Pentru siguranță, schimbă parola temporară înainte de a continua.",
+    "current": "Parola actuală",
+    "new": "Parola nouă",
+    "repeat": "Repetă parola nouă",
     "rules": "Minimum 10 caractere, litere mari și mici și cel puțin o cifră.",
-    "mismatch": "Parolele noi nu coincid.", "changed": "Parola a fost schimbată."
+    "mismatch": "Parolele noi nu coincid.",
+    "changed": "Parola a fost schimbată."
   },
   "home": {
     "hello": "Bună, {{name}}",
@@ -37,41 +66,90 @@
     "adminShortcuts": "Administrare"
   },
   "users": {
-    "title": "Utilizatori", "new": "Utilizator nou", "username": "Utilizator", "fullName": "Nume complet",
-    "email": "Email", "phone": "Telefon", "language": "Limbă", "roles": "Roluri", "status": "Stare",
-    "active": "Activ", "suspended": "Suspendat", "tempPassword": "Parolă temporară",
+    "title": "Utilizatori",
+    "new": "Utilizator nou",
+    "username": "Utilizator",
+    "fullName": "Nume complet",
+    "email": "Email",
+    "phone": "Telefon",
+    "language": "Limbă",
+    "roles": "Roluri",
+    "status": "Stare",
+    "active": "Activ",
+    "suspended": "Suspendat",
+    "tempPassword": "Parolă temporară",
     "tempHelp": "Utilizatorul va fi obligat să o schimbe la prima autentificare.",
-    "suspend": "Suspendă", "reactivate": "Reactivează", "resetPassword": "Resetează parola",
-    "overrides": "Excepții de permisiuni", "overridesHelp": "Acordă sau interzice permisiuni individuale, independent de rol. Interdicția are prioritate.",
-    "grant": "Acordă", "deny": "Interzice", "inherit": "Din rol", "effective": "Permisiuni efective",
-    "lastLogin": "Ultima autentificare", "mfa": "MFA", "locked": "Blocat până la", "saved": "Salvat.",
+    "suspend": "Suspendă",
+    "reactivate": "Reactivează",
+    "resetPassword": "Resetează parola",
+    "overrides": "Excepții de permisiuni",
+    "overridesHelp": "Acordă sau interzice permisiuni individuale, independent de rol. Interdicția are prioritate.",
+    "grant": "Acordă",
+    "deny": "Interzice",
+    "inherit": "Din rol",
+    "effective": "Permisiuni efective",
+    "lastLogin": "Ultima autentificare",
+    "mfa": "MFA",
+    "locked": "Blocat până la",
+    "saved": "Salvat.",
     "confirmSuspend": "Suspendarea închide imediat toate sesiunile utilizatorului. Continui?",
     "mustChange": "Trebuie să schimbe parola"
   },
   "roles": {
-    "title": "Roluri și permisiuni", "new": "Rol nou", "code": "Cod", "nameRo": "Nume (RO)", "nameEn": "Nume (EN)",
-    "system": "Rol de sistem", "usersCount": "{{count}} utilizatori", "permissions": "Permisiuni",
+    "title": "Roluri și permisiuni",
+    "new": "Rol nou",
+    "code": "Cod",
+    "nameRo": "Nume (RO)",
+    "nameEn": "Nume (EN)",
+    "system": "Rol de sistem",
+    "usersCount": "{{count}} utilizatori",
+    "permissions": "Permisiuni",
     "saved": "Rol salvat."
   },
   "modules": {
-    "admin": "Administrare", "transports": "Transporturi", "seals": "Sigilii", "cargo": "Marfă",
-    "pricing": "Prețuri", "delivery": "Livrare", "approvals": "Aprobări", "gate": "Poartă",
-    "removals": "Ieșiri bunuri", "security": "Pază", "incidents": "Incidente", "dashboard": "Panou",
-    "audit": "Audit", "files": "Fișiere"
+    "admin": "Administrare",
+    "transports": "Transporturi",
+    "seals": "Sigilii",
+    "cargo": "Marfă",
+    "pricing": "Prețuri",
+    "delivery": "Livrare",
+    "approvals": "Aprobări",
+    "gate": "Poartă",
+    "removals": "Ieșiri bunuri",
+    "security": "Pază",
+    "incidents": "Incidente",
+    "dashboard": "Panou",
+    "audit": "Audit",
+    "files": "Fișiere"
   },
   "audit": {
-    "title": "Jurnal de audit", "action": "Acțiune", "actor": "Utilizator", "entity": "Entitate",
-    "when": "Când", "system": "Sistem", "verify": "Verifică integritatea",
-    "chainOk": "Lanțul de audit este intact.", "chainBroken": "Lanț de audit compromis la evenimentul #{{id}}!",
-    "loadMore": "Mai vechi", "details": "Detalii", "before": "Înainte", "after": "După",
+    "title": "Jurnal de audit",
+    "action": "Acțiune",
+    "actor": "Utilizator",
+    "entity": "Entitate",
+    "when": "Când",
+    "system": "Sistem",
+    "verify": "Verifică integritatea",
+    "chainOk": "Lanțul de audit este intact.",
+    "chainBroken": "Lanț de audit compromis la evenimentul #{{id}}!",
+    "loadMore": "Mai vechi",
+    "details": "Detalii",
+    "before": "Înainte",
+    "after": "După",
     "filterAction": "Filtru acțiune (ex. auth.)"
   },
   "profile": {
-    "title": "Profil", "language": "Limba aplicației", "logout": "Ieșire din cont",
-    "mfaTitle": "Autentificare în doi pași (MFA)", "mfaOn": "Activă", "mfaOff": "Inactivă",
-    "mfaEnable": "Activează MFA", "mfaDisable": "Dezactivează MFA",
+    "title": "Profil",
+    "language": "Limba aplicației",
+    "logout": "Ieșire din cont",
+    "mfaTitle": "Autentificare în doi pași (MFA)",
+    "mfaOn": "Activă",
+    "mfaOff": "Inactivă",
+    "mfaEnable": "Activează MFA",
+    "mfaDisable": "Dezactivează MFA",
     "mfaScan": "Scanează codul QR cu Google Authenticator, Microsoft Authenticator sau similar, apoi introdu codul afișat.",
-    "mfaSecret": "Sau introdu manual cheia:", "mfaDisableHelp": "Confirmă cu parola pentru a dezactiva MFA.",
+    "mfaSecret": "Sau introdu manual cheia:",
+    "mfaDisableHelp": "Confirmă cu parola pentru a dezactiva MFA.",
     "install": "Instalează aplicația pe telefon",
     "installIos": "Pe iPhone: în Safari apasă Partajează → Adaugă pe ecranul principal. Notificările funcționează doar după instalare.",
     "installAndroid": "Pe Android: în Chrome apasă meniul ⋮ → Instalează aplicația."
@@ -100,5 +178,11 @@
     "role_code_taken": "Codul de rol există deja.",
     "validation_error": "Verifică datele introduse.",
     "session_revoked": "Sesiunea a expirat. Autentifică-te din nou."
+  },
+  "demo": {
+    "banner": "DEMO – date fictive, salvate doar pe acest telefon. Nu este serverul real.",
+    "pickTitle": "Intră rapid cu un rol",
+    "pickHelp": "Parola pentru toate conturile demo este „demo”. Orice cod de 6 cifre e acceptat la MFA.",
+    "reset": "Resetează datele demo"
   }
 }
