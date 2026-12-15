@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
@@ -308,13 +309,15 @@ def create_op(
                 raise AppError(422, "zone_required", "Choose the zone where the work is done")
             zone_id = tz.id
         get_zone(db, zone_id)
+        # Two people may start the first operation of the day at the same moment: insert-or-keep.
+        db.execute(
+            pg_insert(TreatmentSession)
+            .values(id=uuid.uuid4(), day=today, status="open", opened_by=p.user.id)
+            .on_conflict_do_nothing(index_elements=["day"])
+        )
         session = db.execute(
             select(TreatmentSession).where(TreatmentSession.day == today).with_for_update()
-        ).scalar_one_or_none()
-        if session is None:
-            session = TreatmentSession(day=today, opened_by=p.user.id)
-            db.add(session)
-            db.flush()
+        ).scalar_one()
         op = TreatmentOp(
             code=next_code(db, "TRT"),
             session_id=session.id,

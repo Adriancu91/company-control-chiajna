@@ -216,3 +216,75 @@ export interface CoverageOut {
   planned_pct: number; actual_pct: number; days: { day: string; planned_hours: number; actual_hours: number }[]; gaps: GapOut[];
 }
 export interface ShiftOptions { posts: PostOut[]; guards: Ref[] }
+
+// ---------------------------------------------------------------- Phase 5A: site, stock, treatment
+export interface CategoryRef { id: string; code: string; name: string; kind: "equipment" | "component" | "fraction" | "other"; waste_code: string | null }
+export interface ZoneOut {
+  id: string; code: string; name: string; kind: string; capacity_kg: string | null; sort: number; active: boolean;
+  lots: number; kg: string; containers: number;
+}
+export type LotStatus = "available" | "reserved" | "blocked" | "in_treatment" | "consumed" | "shipped";
+export interface LotOut {
+  id: string; code: string; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container: Ref | null;
+  status: LotStatus; source: string; source_code: string | null; parent: Ref | null; status_note: string | null;
+  created_at: string; created_by: Ref; version: number;
+}
+export interface MoveOut {
+  at: string; user: Ref; action: string; from_status: string | null; to_status: string | null; from_zone: string | null;
+  to_zone: string | null; kg_before: string | null; kg_after: string | null; ref: string | null; reason: string | null;
+}
+export interface LotDetail extends LotOut { moves: MoveOut[]; children: Ref[] }
+export interface StockGroup {
+  category: CategoryRef; kg: string; lots: number; available_kg: string; reserved_kg: string; blocked_kg: string; in_treatment_kg: string;
+}
+export interface StockSummary { total_kg: string; lots: number; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
+export interface Deduction { kind: string; kg: string }
+export interface ReceptionLineOut {
+  id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container_type: string | null; lot: Ref | null;
+}
+export interface WeighCheck {
+  truck_net_kg: string | null; lines_kg: string; deductions_kg: string; diff_kg: string | null; limit_kg: string | null; ok: boolean;
+}
+export interface ReceptionOut {
+  id: string; code: string; day: string; status: "draft" | "finalized" | "cancelled"; partner: Ref; transport: Ref | null;
+  vehicle_plate: string | null; driver_name: string | null; gross_kg: string | null; tare_kg: string | null; ticket_number: string | null;
+  deductions: Deduction[]; lines: ReceptionLineOut[]; notes: string | null; diff_explanation: string | null; check: WeighCheck;
+  blocking: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
+  cancel_reason: string | null; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: string[]; version: number;
+}
+export interface ReceptionOptions { partners: Ref[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null }
+export interface Balance { in_kg: string; out_kg: string; rest_kg: string; ok: boolean }
+export interface TreatmentInputOut { id: string; lot: Ref; source_lot: Ref; category: CategoryRef; kg: string; pieces: number | null }
+export interface TreatmentOutputOut {
+  id: string; category: CategoryRef; kg: string; pieces: number | null; pct: string; zone: Ref; container_type: string | null; lot: Ref | null;
+}
+export interface TreatmentOpOut {
+  id: string; code: string; day: string; kind: string; status: "open" | "closed" | "cancelled"; zone: Ref; notes: string | null;
+  inputs: TreatmentInputOut[]; outputs: TreatmentOutputOut[]; balance: Balance; blocking: string[]; created_by: Ref;
+  created_at: string; closed_by: Ref | null; closed_at: string | null; cancel_reason: string | null; actions: string[]; version: number;
+}
+export interface TreatmentOptions {
+  today: string; day_closed: boolean; input_lots: LotOut[]; fractions: CategoryRef[]; zones: Ref[]; treatment_zone_id: string | null;
+}
+export interface SiteNow {
+  at: string; today: string; day_closed: boolean;
+  visitors: { id: string; code: string; name: string; company: string | null; entry_at: string; authorization: string }[];
+  transports: { id: string; code: string; status: string; direction: string; plate: string | null }[];
+  shift: { id: string; post: string; guard: string; since: string | null; until: string } | null;
+  incidents: { id: string; code: string; category: string; severity: string; status: string }[];
+  zones: ZoneOut[]; stock_kg: string; blocked_lots: number;
+  open_ops: { id: string; code: string; kind: string; in_kg: string; out_kg: string }[];
+  draft_receptions: Ref[]; alerts: number;
+}
+export interface JournalEntry {
+  at: string; who: string | null; kind: string; action: string; code: string | null; entity_type: string; entity_id: string | null;
+  details: Record<string, unknown> | null;
+}
+export interface SiteAlert {
+  kind: string; severity: "high" | "medium" | "low"; title: string; code: string | null; entity_type: string | null;
+  entity_id: string | null; due: string | null; days_left: number | null;
+}
+export interface DayStatus {
+  day: string; closed: boolean; closed_by: Ref | null; closed_at: string | null; notes: string | null; blocking: string[];
+  summary: Record<string, unknown>;
+}

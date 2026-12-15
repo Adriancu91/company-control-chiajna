@@ -13,11 +13,11 @@ export default function Layout() {
   const admin = can("user.read") || can("role.manage") || can("audit.read") || can("nomenclature.manage");
   const items = [
     { to: "/", label: t("nav.home"), icon: "⌂", show: true },
+    { to: "/amplasament", label: t("nav.site"), icon: "🏭", show: can("site.read") || can("stock.read") },
     { to: "/transporturi", label: t("nav.transports"), icon: "🚚", show: can("transport.read") },
     { to: "/preturi", label: t("nav.prices"), icon: "🏷", show: can("price.read") },
     { to: "/paza", label: t("nav.security"), icon: "🛡", show: true },
     { to: "/incidente", label: t("nav.incidents"), icon: "⚠", show: can("incident.read") || can("incident.report") },
-    { to: "/admin", label: t("nav.admin"), icon: "⚙", show: admin },
   ].filter((i) => i.show);
 
   return (
@@ -32,6 +32,7 @@ export default function Layout() {
           <span className={`dot ${online ? "" : "off"}`} />
           {online ? t("common.online") : t("common.offline")}
         </span>
+        {admin && <Link to="/admin" className="me" aria-label={t("nav.admin")} title={t("nav.admin")}>⚙</Link>}
         <Link to="/profil" className="me" aria-label={t("nav.profile")} title={t("nav.profile")}>👤</Link>
       </header>
       {import.meta.env.VITE_DEMO === "1" && <DemoBanner switcher />}

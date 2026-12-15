@@ -21,6 +21,10 @@ import { SyncPage } from "./components/Sync";
 import GatePage, { SecurityHubPage, VehicleExceptionsPage } from "./pages/GatePage";
 import RemovalsPage, { NewRemovalPage, RemovalDetailPage } from "./pages/RemovalsPage";
 import ShiftsPage from "./pages/ShiftsPage";
+import SitePage, {
+  AlertsPage, DayPage, JournalPage, LotByCodePage, LotDetailPage, NewReceptionPage, ReceptionDetailPage,
+  ReceptionsPage, StockPage, TreatmentOpPage, TreatmentPage,
+} from "./pages/SitePage";
 
 function Guard({ perm, children }: { perm?: string; children: ReactNode }) {
   const { can } = useAuth();
@@ -64,6 +68,18 @@ export default function App() {
         <Route path="iesiri/nou" element={<Guard perm="removal.request"><NewRemovalPage /></Guard>} />
         <Route path="iesiri/:id" element={<RemovalDetailPage />} />
         <Route path="ture" element={<Guard perm="shift.read|shift.start_end"><ShiftsPage /></Guard>} />
+        <Route path="amplasament" element={<Guard perm="site.read|stock.read"><SitePage /></Guard>} />
+        <Route path="receptii" element={<Guard perm="reception.manage|stock.read|site.read"><ReceptionsPage /></Guard>} />
+        <Route path="receptii/nou" element={<Guard perm="reception.manage"><NewReceptionPage /></Guard>} />
+        <Route path="receptii/:id" element={<Guard perm="reception.manage|stock.read|site.read"><ReceptionDetailPage /></Guard>} />
+        <Route path="stoc" element={<Guard perm="stock.read|stock.manage|site.read"><StockPage /></Guard>} />
+        <Route path="stoc/cod/:code" element={<Guard perm="stock.read|stock.manage|site.read"><LotByCodePage /></Guard>} />
+        <Route path="stoc/:id" element={<Guard perm="stock.read|stock.manage|site.read"><LotDetailPage /></Guard>} />
+        <Route path="tratare" element={<Guard perm="treatment.operate|stock.read|site.read"><TreatmentPage /></Guard>} />
+        <Route path="tratare/:id" element={<Guard perm="treatment.operate|stock.read|site.read"><TreatmentOpPage /></Guard>} />
+        <Route path="jurnal" element={<Guard perm="site.read"><JournalPage /></Guard>} />
+        <Route path="atentionari" element={<Guard perm="site.read|stock.read"><AlertsPage /></Guard>} />
+        <Route path="ziua" element={<Guard perm="site.read|day.close"><DayPage /></Guard>} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/nomenclatoare" element={<Guard perm="nomenclature.manage"><NomenclaturePage /></Guard>} />
         <Route path="sincronizare" element={<SyncPage />} />

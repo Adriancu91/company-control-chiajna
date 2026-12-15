@@ -1,0 +1,71 @@
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+
+// Phase 5A: a FICTIONAL day on site. Reception sheet -> lots in stock -> WEEE dismantling with an exact
+// balance (fractions) -> day journal. Needs `python -m app.seed demo` (zones, WEEE categories, partner).
+const DEMO_PASSWORD = process.env.CCC_DEMO_PASSWORD ?? "Demo-Parola-2027";
+
+async function as(browser: Browser, info: TestInfo, username: string): Promise<Page> {
+  const ctx = await browser.newContext({ ...info.project.use });
+  const page = await ctx.newPage();
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/");
+  await page.getByLabel("Utilizator").fill(username);
+  await page.getByLabel("Parolă").fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Intră" }).click();
+  await expect(page.getByRole("heading", { name: /^Bună,/ })).toBeVisible();
+  return page;
+}
+
+test("reception sheet, WEEE treatment with exact balance, day journal", async ({ browser }, info) => {
+  test.setTimeout(120_000);
+  const rc = await as(browser, info, "demo.receptie");
+
+  // The site hub is reachable from the bottom navigation.
+  await rc.locator(".bottomnav").getByRole("link", { name: "Amplasament" }).click();
+  await expect(rc.getByRole("heading", { name: "Acum pe amplasament" })).toBeVisible();
+
+  // Reception sheet: truck net 2.000 kg = one line of small equipment in a big bag.
+  await rc.goto("/receptii/nou");
+  await rc.locator("#fp").selectOption({ label: "Colector DEEE Fictiv SRL" });
+  await rc.locator("#fv").fill("B99TST");
+  await rc.locator("#fd").fill("Șofer Fictiv");
+  await rc.locator("#fg").fill("12000");
+  await rc.locator("#fta").fill("10000");
+  await rc.locator("#lc0").selectOption({ label: "Echipamente mici (20 01 36)" });
+  await rc.locator("#lk0").fill("2000");
+  await rc.locator("#lt0").selectOption({ label: "Big-bag" });
+  await rc.getByRole("button", { name: "Salvează" }).click();
+  await rc.getByRole("button", { name: "Finalizează fișa" }).click();
+  await expect(rc.locator(".badge", { hasText: "Finalizată" })).toBeVisible();
+  const lot = (await rc.locator(".tbl a").first().innerText()).trim();
+  expect(lot).toMatch(/^LOT-/);
+
+  // Dismantling: the whole lot goes in, two fractions come out; the rest must be exactly 0 to close.
+  await rc.goto("/tratare");
+  await rc.locator("#tk").selectOption("dismantling");
+  await rc.getByRole("button", { name: "Începe" }).click();
+  await expect(rc.getByRole("heading", { name: /^TRT-/ })).toBeVisible();
+  const value = await rc.locator("#il option", { hasText: lot }).getAttribute("value");
+  await rc.locator("#il").selectOption(value!);
+  await rc.getByRole("button", { name: "Adaugă" }).first().click();
+  await expect(rc.getByRole("link", { name: lot })).toBeVisible();
+  await rc.locator("#oc").selectOption({ label: "Plastic" });
+  await rc.locator("#ok").fill("700");
+  await rc.getByRole("button", { name: "Adaugă" }).last().click();
+  await expect(rc.locator(".listitem", { hasText: "Plastic" })).toBeVisible();
+  await expect(rc.getByRole("button", { name: "Închide operațiunea" })).toBeDisabled();
+  await rc.locator("#oc").selectOption({ label: "Pierderi tehnologice" });
+  await rc.getByRole("button", { name: /^Pune restul/ }).click();
+  await rc.getByRole("button", { name: "Adaugă" }).last().click();
+  await expect(rc.getByText("Bilanțul iese: se poate închide.")).toBeVisible();
+  const op = (await rc.getByRole("heading", { name: /^TRT-/ }).innerText()).trim();
+  await rc.getByRole("button", { name: "Închide operațiunea" }).click();
+  await expect(rc.locator(".badge", { hasText: "Închisă" })).toBeVisible();
+
+  // The input lot is consumed; the journal of the day shows both operations.
+  await rc.goto("/stoc");
+  await expect(rc.getByRole("heading", { name: "Stoc" })).toBeVisible();
+  await rc.goto("/jurnal");
+  await expect(rc.locator(".timeline").getByRole("link", { name: `Tratare închisă · ${op}` })).toBeVisible();
+  await rc.context().close();
+});

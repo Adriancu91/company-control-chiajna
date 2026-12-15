@@ -365,3 +365,21 @@ def test_site_now_and_stock_moves_are_append_only(s):
             db.execute(text("UPDATE stock_moves SET reason = 'x'"))
         db.rollback()
         assert db.query(Incident).count() == 0
+
+
+def test_first_treatment_ops_of_the_day_can_start_at_once(s):
+    # Regression (found by the e2e run): two people starting the day's first operation together
+    # must both get an operation in the same day session, not a 500 on the unique day.
+    from concurrent.futures import ThreadPoolExecutor
+
+    def start(_):
+        r = s.c.post(f"{API}/treatment-ops", json={"kind": "sorting"}, headers=s.rc)
+        return r.status_code, r.json()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(start, range(4)))
+    assert [code for code, _ in results] == [201] * 4, results
+    assert len({body["code"] for _, body in results}) == 4
+    with get_sessionmaker()() as db:
+        n = db.execute(text("select count(*) from treatment_sessions")).scalar_one()
+    assert n == 1
