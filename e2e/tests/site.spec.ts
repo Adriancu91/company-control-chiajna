@@ -64,6 +64,12 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   const op = (await rc.getByRole("heading", { name: /^TRT-/ }).innerText()).trim();
   await rc.getByRole("button", { name: "Închide operațiunea" }).click();
   await expect(rc.locator(".badge", { hasText: "Închisă" })).toBeVisible();
+  // the report downloads as a PDF (an installed iPhone app cannot print a page)
+  const [pdf] = await Promise.all([
+    rc.waitForEvent("download"),
+    rc.getByRole("button", { name: /Descarcă procesul-verbal/ }).click(),
+  ]);
+  expect(pdf.suggestedFilename()).toBe(`${op}.pdf`);
 
   // The input lot is consumed; the journal of the day shows both operations.
   await rc.goto("/stoc");

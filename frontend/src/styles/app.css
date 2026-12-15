@@ -60,6 +60,7 @@ main { padding: 1rem; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom))
 .row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .listitem { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem; }
 .listitem:active { background: #eef2f7; }
+.listitem.row { display: flex; }
 .muted { color: var(--muted); font-size: .9rem; }
 .small { font-size: .8rem; }
 

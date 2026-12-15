@@ -1118,7 +1118,11 @@
       "category": "Din stoc fără lot"
     },
     "addInputCat": "Categorie din stoc",
-    "fifoHelp": "Se ia din cele mai vechi loturi ale categoriei. Ce intră la tratare iese din stoc și apare la „Blocat” până închizi operațiunea."
+    "fifoHelp": "Se ia din cele mai vechi loturi ale categoriei. Ce intră la tratare iese din stoc și apare la „Blocat” până închizi operațiunea.",
+    "pdf": "Descarcă fișa (PDF)",
+    "labelPdf": "Descarcă eticheta (PDF)",
+    "pdfReport": "Descarcă procesul-verbal (PDF)",
+    "pdfDay": "Descarcă raportul zilei (PDF)"
   },
   "fields": {
     "line": "linia {{n}}",

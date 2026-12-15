@@ -1118,7 +1118,11 @@
       "category": "From stock without lot"
     },
     "addInputCat": "Category in stock",
-    "fifoHelp": "Taken from the oldest lots of the category. What enters treatment leaves the stock and shows as “Blocked” until you close the operation."
+    "fifoHelp": "Taken from the oldest lots of the category. What enters treatment leaves the stock and shows as “Blocked” until you close the operation.",
+    "pdf": "Download the sheet (PDF)",
+    "labelPdf": "Download the label (PDF)",
+    "pdfReport": "Download the report (PDF)",
+    "pdfDay": "Download the day report (PDF)"
   },
   "fields": {
     "line": "line {{n}}",

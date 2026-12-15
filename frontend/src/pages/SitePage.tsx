@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { DEMO, api, get, post, put } from "../api/client";
+import { DEMO, api, get, getBlob, post, put } from "../api/client";
 import type {
   AttachmentOut, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut,
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
@@ -24,6 +24,32 @@ const num = (s: string) => s.replace(",", ".").trim();
 const lotClass = (s: string) => (s === "available" ? "ok" : s === "blocked" ? "bad" : s === "consumed" || s === "shipped" ? "" : "warn");
 const CONTAINERS = ["bigbag", "pallet", "skip", "box", "container", "ibc"];
 const DEDUCTIONS = ["wood", "foil", "cardboard", "plastic", "water", "other"];
+
+/** Downloads a PDF made on the server (an installed iPhone app cannot print a page). */
+export async function downloadPdf(path: string, filename: string) {
+  const blob = await getBlob(path);
+  const file = new File([blob], filename, { type: "application/pdf" });
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function PdfButton({ path, filename, label, className = "btn secondary block" }: { path: string; filename: string; label: string; className?: string }) {
+  const errText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <>
+      <button className={`${className} noprint`} disabled={busy} onClick={async () => {
+        setBusy(true); setError("");
+        try { await downloadPdf(path, filename); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+      }}>📄 {label}</button>
+      <Alert kind="error">{error}</Alert>
+    </>
+  );
+}
 
 function Back({ to, label }: { to: string; label: string }) {
   return <Link to={to} className="muted small">← {label}</Link>;
@@ -471,7 +497,7 @@ function ReceptionDetail() {
           <button className="btn small danger" disabled={busy || reason.trim().length < 3} onClick={() => act(() => post(`/receptions/${r.id}/cancel`, { version: r.version, reason }))}>{t("site.cancel")}</button>
         </div>
       )}
-      {r.status === "finalized" && <button className="btn secondary block noprint" onClick={() => window.print()}>🖨 {t("site.print")}</button>}
+      {r.status === "finalized" && <PdfButton path={`/receptions/${r.id}/pdf`} filename={`${r.code}.pdf`} label={t("site.pdf")} />}
     </>
   );
 }
@@ -625,7 +651,7 @@ function LotDetailView() {
       </div>
       <button className="btn secondary small noprint" onClick={() => setLabel(!label)}>🏷 {t("site.label")}</button>
       {label && <><QrLabel code={lot.container?.name ?? lot.code} title={lot.category.name} sub={`${fmtKg(lot.kg, i18n.language)} · ${lot.zone.name}`} />
-        <button className="btn small noprint" onClick={() => window.print()}>🖨 {t("site.print")}</button></>}
+        <PdfButton className="btn small" path={`/stock/lots/${lot.id}/label.pdf`} filename={`eticheta-${lot.container?.name ?? lot.code}.pdf`} label={t("site.labelPdf")} /></>}
       <Alert kind="error">{error}</Alert>
       {can("stock.manage") && possible.length > 0 && (
         <form className="card noprint" onSubmit={run}>
@@ -843,7 +869,7 @@ function TreatmentOpView() {
       )}
       {op.status === "closed" && <>
         <p className="muted small">{t("site.closedBy", { name: op.closed_by?.name, at: formatDateTime(op.closed_at, i18n.language) })}</p>
-        <button className="btn secondary block noprint" onClick={() => window.print()}>🖨 {t("site.printReport")}</button>
+        <PdfButton path={`/treatment-ops/${op.id}/pdf`} filename={`${op.code}.pdf`} label={t("site.pdfReport")} />
       </>}
       {op.cancel_reason && <Alert kind="info">{t("site.cancelled")}: {op.cancel_reason}</Alert>}
     </>
@@ -1098,7 +1124,7 @@ function DayView() {
               <p className="muted small">{t("site.closeDayHelp")}</p>
             </div>
           )}
-          <button className="btn secondary block noprint" onClick={() => window.print()}>🖨 {t("site.print")}</button>
+          <PdfButton path={`/site/day/${day}/pdf`} filename={`ziua-${day}.pdf`} label={t("site.pdfDay")} />
         </>
       )}
     </>

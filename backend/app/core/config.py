@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     shift_missed_after_minutes: int = 15
     shift_start_early_minutes: int = 30
     visit_purposes_without_authorization: list[str] = ["delivery"]
+    # PDF documents: DejaVu fonts (all Romanian letters); the image installs fonts-dejavu-core
+    pdf_font_dir: str = "/usr/share/fonts/truetype/dejavu"
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":

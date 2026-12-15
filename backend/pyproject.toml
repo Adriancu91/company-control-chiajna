@@ -18,6 +18,8 @@ dependencies = [
   "pyotp>=2.12,<3",
   "python-multipart>=0.0.34",
   "boto3>=1.45,<2",
+  "fpdf2>=2.8,<3",
+  "segno>=1.6,<2",
 ]
 
 [project.optional-dependencies]

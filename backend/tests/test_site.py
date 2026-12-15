@@ -450,3 +450,27 @@ def test_live_board_counts_the_day_and_shows_the_feed(s):
     assert live["now"]["stock_kg"] == "200.00"
     assert live["feed"], "the day's activity is listed, newest first"
     s.get("/site/live", s.dr, expect=403)
+
+
+def test_documents_download_as_pdf_with_the_same_access_rules(s):
+    r = s.reception([("frigidere", "300.00", "pallet")], gross="700.00", tare="400.00")
+    op = s.post("/treatment-ops", s.rc, {"kind": "dismantling"}, expect=201)
+    op = s.post(
+        f"/treatment-ops/{op['id']}/inputs",
+        s.rc,
+        {"category_id": s.cat["frigidere"], "kg": "100", "version": op["version"]},
+    )
+    lot = r["lines"][0]["lot"]["id"]
+    for path in (
+        f"/receptions/{r['id']}/pdf",
+        f"/treatment-ops/{op['id']}/pdf",
+        f"/site/day/{local_today().isoformat()}/pdf",
+        f"/stock/lots/{lot}/label.pdf",
+    ):
+        res = s.c.get(f"{API}{path}", headers=s.rc)
+        assert res.status_code == 200, (path, res.text)
+        assert res.headers["content-type"] == "application/pdf"
+        assert res.headers["content-disposition"].startswith("attachment;")
+        assert res.content.startswith(b"%PDF")
+        # the driver sees none of these documents
+        assert s.c.get(f"{API}{path}", headers=s.dr).status_code in (403, 404), path
