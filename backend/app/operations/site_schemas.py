@@ -453,6 +453,22 @@ class LiveToday(BaseModel):
     incidents: int
 
 
+class LiveEntry(BaseModel):
+    """One gate entry of the day, as the guard recorded it (no approval step)."""
+
+    id: uuid.UUID
+    code: str
+    kind: str
+    name: str
+    company: str | None
+    plate: str | None
+    purpose: str
+    host: str | None
+    entry_at: datetime
+    exit_at: datetime | None
+    guard: str | None
+
+
 class SiteLive(BaseModel):
     """Central live panel: what is on site now, the day's numbers, the latest activity and what
     is still to be done today."""
@@ -462,3 +478,4 @@ class SiteLive(BaseModel):
     held_kg: Decimal
     feed: list[JournalEntry]
     alerts: list[Alert]
+    entries: list[LiveEntry]

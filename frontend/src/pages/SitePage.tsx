@@ -918,6 +918,7 @@ export function LivePage() {
 }
 
 const LIVE_EVERY_MS = 10000;
+const ENTRY_ICON: Record<string, string> = { visitor: "🧑", employee: "👷", truck: "🚛" };
 
 function LiveView() {
   const { t, i18n } = useTranslation();
@@ -961,6 +962,21 @@ function LiveView() {
         <Link to="/transporturi" className="listitem"><div className="row"><span>🚚 {t("live.shipped", { n: d.trucks_out })}</span><strong>{fmtKg(d.shipped_kg, lang)}</strong></div></Link>
         <div className="listitem"><div className="row"><span>🚪 {t("live.visits")}</span><strong>{d.visits}</strong></div></div>
       </div>
+      <h2>{t("live.entries", { n: data.entries.length })}</h2>
+      {data.entries.length === 0 ? <p className="muted">{t("live.noEntries")}</p> : (
+        <div className="list entries">{data.entries.map((e) => (
+          <div key={e.id} className={`listitem ${e.exit_at ? "left" : ""}`}>
+            <div className="row">
+              <span>{ENTRY_ICON[e.kind] ?? "🧑"} <strong>{e.name}</strong>{e.company ? <span className="muted small"> · {e.company}</span> : null}</span>
+              <span className="small nowrap">{timeOf(e.entry_at, lang)} → {e.exit_at ? timeOf(e.exit_at, lang) : <span className="badge ok">{t("live.inside")}</span>}</span>
+            </div>
+            <div className="muted small">
+              {e.plate ? `🚗 ${e.plate} · ` : ""}{e.kind === "visitor" ? t(`gate.purpose.${e.purpose}`) : t(`live.kind.${e.kind}`)}
+              {e.host ? ` · ${t("gate.visits", { name: e.host })}` : ""}{e.guard ? ` · 🛡 ${e.guard}` : ""}
+            </div>
+          </div>
+        ))}</div>
+      )}
       <h2>{t("live.todo")}</h2>
       {data.alerts.length === 0 && now.open_ops.length === 0 && now.draft_receptions.length === 0
         ? <div className="alert success">✅ {t("site.nothingToDo")}</div>

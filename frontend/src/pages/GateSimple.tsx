@@ -174,7 +174,6 @@ function VisitorFlow({ onDone, onCancel }: { onDone: (m: string) => void; onCanc
     return () => clearTimeout(h);
   }, [name, known]);
   if (!opts) return <Loading />;
-  const needsHost = !opts.purposes_without_authorization.includes(purpose);
   const who = known?.full_name ?? name.trim();
   const next = <T,>(ok: T) => <button className="btn block bignext" disabled={!ok} onClick={() => setStep(step + 1)}>{t("g2.next")} ▶</button>;
   const PURPOSE_ICON: Record<string, string> = { delivery: "📦", meeting: "🤝", service: "🔧", inspection: "📋", interview: "💼", other: "❔" };
@@ -217,20 +216,19 @@ function VisitorFlow({ onDone, onCancel }: { onDone: (m: string) => void; onCanc
         <div className="gate-big three">{opts.purposes.map((p) => (
           <button key={p} className={`bigbtn small ${purpose === p ? "on" : ""}`} onClick={() => setPurpose(p)}><span>{PURPOSE_ICON[p] ?? "❔"}</span>{t(`gate.purpose.${p}`)}</button>
         ))}</div>
-        {needsHost && <>
-          <label htmlFor="ghost">{t("gate.host")} *</label>
+        {purpose !== "delivery" && <>
+          <label htmlFor="ghost">{t("g2.hostOptional")}</label>
           <select id="ghost" value={host} onChange={(e) => setHost(e.target.value)}>
             <option value="">—</option>{opts.hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
           </select>
-          <p className="muted small">{t("gate.needsAuth")}</p>
         </>}
         <Alert kind="error">{error}</Alert>
-        <button className="btn block bignext" disabled={busy || (needsHost && !host)} onClick={() => save(
+        <button className="btn block bignext" disabled={busy} onClick={() => save(
           t("gate.entryOf", { name: who }), "/visits",
           { kind: "visitor", purpose, host_user_id: host || null, vehicle_registration: car ? plate : null,
             ...(known ? { visitor_id: known.id } : { full_name: name.trim(), company: company.trim() || null }) },
           [...file("visit_id_card", idPhoto), ...(car ? [...file("visit_plate_in", platePhoto), ...file("visit_cargo_in", cargo)] : [])],
-          needsHost ? t("gate.enteredPending", { name: who }) : t("gate.entered", { name: who }),
+          t("gate.entered", { name: who }),
         )}>✅ {t("gate.registerEntry")}</button>
       </>}
       {step > 0 && <button className="btn secondary block" onClick={() => setStep(step - 1)}>◀ {t("g2.back")}</button>}

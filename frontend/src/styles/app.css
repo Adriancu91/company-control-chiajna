@@ -315,3 +315,5 @@ a.tile { color: inherit; text-decoration: none; }
 .timeline li.new { background: #fef9c3; border-radius: 6px; transition: background 2s; }
 @media (prefers-color-scheme: dark) { .timeline li.new { background: #3a3410; } }
 .listitem .row > strong { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.entries .listitem.left { opacity: .65; }

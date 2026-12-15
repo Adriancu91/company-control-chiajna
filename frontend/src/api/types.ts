@@ -281,6 +281,7 @@ export interface SiteNow {
 }
 export interface SiteLive {
   now: SiteNow; held_kg: string; feed: JournalEntry[]; alerts: SiteAlert[];
+  entries: { id: string; code: string; kind: string; name: string; company: string | null; plate: string | null; purpose: string; host: string | null; entry_at: string; exit_at: string | null; guard: string | null }[];
   today: { receptions: number; received_kg: string; treatment_ops: number; treated_kg: string; trucks_out: number; shipped_kg: string; visits: number; incidents: number };
 }
 export interface JournalEntry {

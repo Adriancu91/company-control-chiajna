@@ -51,6 +51,7 @@ from app.operations.site_schemas import (
     DayCloseIn,
     DayStatus,
     JournalEntry,
+    LiveEntry,
     LiveToday,
     NowIncident,
     NowOp,
@@ -618,7 +619,39 @@ def site_live(p: Principal = Depends(require("site.read")), db: Session = USE_DB
         )
     ).scalar_one()
     feed = journal(day=today, kind=None, p=p, db=db)
+    entries = []
+    for v in db.execute(
+        select(Visit)
+        .where(Visit.entry_at >= start, Visit.entry_at < end)
+        .order_by(Visit.entry_at.desc())
+    ).scalars():
+        who = db.get(Visitor, v.visitor_id) if v.visitor_id else None
+        emp = db.get(User, v.employee_user_id) if v.employee_user_id else None
+        host = db.get(User, v.host_user_id) if v.host_user_id else None
+        guard = db.get(User, v.entry_guard_id) if v.entry_guard_id else None
+        entries.append(
+            LiveEntry(
+                id=v.id,
+                code=v.code,
+                kind=v.kind,
+                name=(
+                    who.full_name
+                    if who
+                    else emp.full_name
+                    if emp
+                    else (v.vehicle_registration or "?")
+                ),
+                company=who.company if who else None,
+                plate=v.vehicle_registration,
+                purpose=v.purpose,
+                host=host.full_name if host else None,
+                entry_at=v.entry_at,
+                exit_at=v.exit_at,
+                guard=guard.full_name if guard else None,
+            )
+        )
     return SiteLive(
+        entries=entries,
         now=now,
         today=LiveToday(
             receptions=s["receptions"],

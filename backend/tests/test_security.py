@@ -85,27 +85,19 @@ def test_delivery_visitor_enters_and_leaves_without_authorization(g):
     g.post(f"/visits/{v['id']}/exit", g.gd, {}, 409)
 
 
-def test_meeting_needs_the_person_visited_to_authorize(g):
-    r = g.c.post(
-        f"{API}/visits", json={"full_name": "Ana Test", "purpose": "meeting"}, headers=g.gd
-    )
-    assert r.status_code == 422 and r.json()["code"] == "host_required"
-    v = g.visit("meeting", host=g.rc_id)
-    assert v["authorization_status"] == "pending"
-    pending = g.get("/visits?scope=pending", g.rc)
-    assert [x["id"] for x in pending] == [v["id"]] and pending[0]["can_authorize"]
-    # the guard has no authorization right; approvals never come from the offline queue
-    g.post(f"/visits/{v['id']}/authorization", g.gd, {"decision": "authorized"}, 403)
-    g.post(
-        f"/visits/{v['id']}/authorization",
-        {**g.rc, **QUEUED},
-        {"decision": "authorized"},
-        409,
-    )
-    done = g.post(f"/visits/{v['id']}/authorization", g.rc, {"decision": "authorized"})
-    assert done["authorization_status"] == "authorized"
-    assert done["authorized_by"]["id"] == g.rc_id
-    g.post(f"/visits/{v['id']}/authorization", g.ap, {"decision": "refused"}, 409)
+def test_every_entry_is_only_recorded_and_listed_on_the_live_board(g):
+    # no approval step: a meeting without the person visited is recorded at once
+    v = g.visit("meeting")
+    assert v["authorization_status"] == "not_required" and v["host"] is None
+    w = g.visit("meeting", host=g.rc_id, vehicle_registration="b 12 viz")
+    assert w["authorization_status"] == "not_required" and w["host"]["id"] == g.rc_id
+    assert g.get("/visits?scope=pending", g.rc) == []
+    g.post(f"/visits/{v['id']}/exit", g.gd, {})
+    live = g.get("/site/live", g.gd)
+    rows = {e["id"]: e for e in live["entries"]}
+    assert list(rows) == [w["id"], v["id"]]  # newest first
+    assert rows[w["id"]]["plate"] == "B12VIZ" and rows[w["id"]]["exit_at"] is None
+    assert rows[v["id"]]["exit_at"] is not None and rows[v["id"]]["guard"]
 
 
 def test_offline_entry_keeps_phone_time_and_is_not_duplicated(g):

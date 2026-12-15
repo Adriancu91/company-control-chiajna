@@ -84,7 +84,7 @@ export function seedSecurity(users: SecEnv["users"], uid: () => string): SecStat
   sec.visitors.push(v);
   sec.visits.push({ id: uid(), code: "VIZ-DEMO-0001", visitor_id: v.id, vehicle_registration: null, purpose: "meeting", host_user_id: by("receptionist"),
     entry_at: iso(nowMs - 3 * 60000), entry_client_at: null, entry_guard_id: g1, exit_at: null, exit_client_at: null, exit_guard_id: null,
-    authorization_status: "pending", authorized_by: null, authorized_at: null, notes: null, version: 1 });
+    authorization_status: "not_required", authorized_by: null, authorized_at: null, notes: null, version: 1 });
   sec.vaes.push({ id: uid(), employee_user_id: by("driver"), vehicle_registration: "B123DEM", reason: "Mașină personală, tura de noapte (demo).",
     valid_from: localDay(new Date(nowMs - 10 * 24 * H)), valid_to: localDay(new Date(nowMs + 80 * 24 * H)), status: "approved",
     requested_by: by("driver"), requested_at: iso(nowMs), approved_by: by("management_approver"), approved_at: iso(nowMs), decision_comment: null });
@@ -229,11 +229,9 @@ export function handleSecurity(e: SecEnv): Response | null {
       sec.visitors.push({ id: visitorId, full_name: n, company: (b.company as string) || null, id_document_last4: (b.id_document_last4 as string) || null, created_at: nowIso, anonymized_at: null });
     }
     const purpose = String(b.purpose);
-    const needsAuth = !NO_AUTH.includes(purpose);
-    if (needsAuth && !b.host_user_id) throw e.problem(422, "host_required");
     const v: Visit = { id: e.uid(), code: e.code("VIZ"), visitor_id: visitorId, vehicle_registration: b.vehicle_registration ? regNorm(String(b.vehicle_registration)) : null,
       purpose, host_user_id: (b.host_user_id as string) || null, entry_at: nowIso, entry_client_at: (b.client_at as string) ?? null, entry_guard_id: me.id,
-      exit_at: null, exit_client_at: null, exit_guard_id: null, authorization_status: needsAuth ? "pending" : "not_required", authorized_by: null, authorized_at: null,
+      exit_at: null, exit_client_at: null, exit_guard_id: null, authorization_status: "not_required", authorized_by: null, authorized_at: null,
       notes: (b.notes as string) || null, version: 1 };
     sec.visits.push(v);
     e.audit("visit.entry", "visit", v.id, null, { purpose, authorization: v.authorization_status });

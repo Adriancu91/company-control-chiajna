@@ -45,10 +45,6 @@ def _ref(db: Session, user_id: uuid.UUID | None) -> Ref | None:
     return Ref(id=user_id, name=u.full_name if u else "?")
 
 
-def _needs_authorization(purpose: str) -> bool:
-    return purpose not in get_settings().visit_purposes_without_authorization
-
-
 def visitor_out(v: Visitor, last: datetime | None = None) -> VisitorOut:
     return VisitorOut(
         id=v.id,
@@ -255,13 +251,12 @@ def register_entry(
             )
             db.add(visitor)
             db.flush()
-        needs_auth = _needs_authorization(body.purpose)
+        # Entries are only recorded, never held for approval (Adrian, 2026-12-15): the person
+        # visited is optional information, and every entry shows on the live board.
         if body.host_user_id is not None:
             host = db.get(User, body.host_user_id)
             if host is None or host.status != "active":
                 raise AppError(422, "validation_error", "Unknown host", field="host_user_id")
-        elif needs_auth:
-            raise AppError(422, "host_required", "This purpose needs the person visited")
         reg = normalize_registration(body.vehicle_registration or "") or None
         v = Visit(
             code=next_code(db, "VIZ"),
@@ -272,7 +267,7 @@ def register_entry(
             entry_at=datetime.now(UTC),
             entry_client_at=body.client_at,
             entry_guard_id=p.user.id,
-            authorization_status="pending" if needs_auth else "not_required",
+            authorization_status="not_required",
             notes=body.notes,
         )
         db.add(v)

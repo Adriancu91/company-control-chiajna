@@ -43,7 +43,7 @@ test("guard takes over the shift, writes the journal and hands over", async ({ b
   await expect(gd.getByText("Tura a fost predată.")).toBeVisible();
 });
 
-test("visitor enters with photos (ID, plate, cargo), is authorized, leaves with photos", async ({ browser }, info) => {
+test("visitor entry is only recorded (no approval), shows on the live board, leaves with photos", async ({ browser }, info) => {
   const visitor = `Vizitator ${info.project.name.includes("iphone") ? "Iphone" : "Android"} Test`;
   const gd = await as(browser, info, "demo.paza");
   await gd.goto("/poarta");
@@ -61,20 +61,20 @@ test("visitor enters with photos (ID, plate, cargo), is authorized, leaves with 
   await gd.locator(".photo-input input[type=file]").nth(1).setInputFiles(PNG);
   await next.click();
   await gd.getByRole("button", { name: /Întâlnire/ }).click();
-  await expect(gd.getByRole("button", { name: /Înregistrează intrarea/ })).toBeDisabled(); // host required
+  // no waiting for anyone: the person visited is optional
   await gd.locator("#ghost").selectOption({ label: "Radu Recepție" });
   await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
-  await expect(gd.getByText(`${visitor} a intrat și așteaptă autorizarea persoanei vizitate.`)).toBeVisible();
+  await expect(gd.getByText(`${visitor} a intrat.`)).toBeVisible();
   await expect(gd.locator(".visit", { hasText: visitor })).toContainText("📷 3");
 
-  const rc = await as(browser, info, "demo.receptie");
-  const card = rc.locator(".visit", { hasText: visitor });
-  await card.getByRole("button", { name: "Autorizează" }).click();
-  await expect(card).toHaveCount(0);
+  // every entry is listed on the live central board
+  const ap = await as(browser, info, "demo.aprobator");
+  await ap.goto("/panou");
+  const row = ap.locator(".entries .listitem", { hasText: visitor });
+  await expect(row).toContainText("B55VIZ");
+  await expect(row).toContainText("înăuntru");
 
-  await gd.reload();
   const inside = gd.locator(".visit", { hasText: visitor });
-  await expect(inside.locator(".badge", { hasText: "Autorizat" })).toBeVisible();
   await inside.getByRole("button", { name: /IEȘIRE/ }).click();
   const confirm = gd.getByRole("button", { name: /Confirmă ieșirea/ });
   await expect(confirm).toBeDisabled(); // a car leaves with plate and cargo space photos

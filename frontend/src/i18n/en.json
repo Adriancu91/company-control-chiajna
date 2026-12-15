@@ -1169,7 +1169,8 @@
     "noSeal": "no seal – leave empty",
     "exitCarHelp": "Take a photo of plate {{plate}} and of the cargo space, then confirm.",
     "exitFootHelp": "The person leaves on foot. Confirm the exit.",
-    "confirmExit": "Confirm exit"
+    "confirmExit": "Confirm exit",
+    "hostOptional": "Who they visit (if known)"
   },
   "live": {
     "title": "Live central board",
@@ -1186,6 +1187,13 @@
     "running": "in progress",
     "feed": "What's happening (newest first)",
     "allDay": "Whole day →",
-    "auto": "Refreshes by itself every 10 seconds."
+    "auto": "Refreshes by itself every 10 seconds.",
+    "entries": "Gate entries today ({{n}})",
+    "noEntries": "No entries today.",
+    "inside": "inside",
+    "kind": {
+      "employee": "employee by car",
+      "truck": "goods truck"
+    }
   }
 }

@@ -1169,7 +1169,8 @@
     "noSeal": "fără sigiliu – lasă gol",
     "exitCarHelp": "Fă poză la numărul {{plate}} și la spațiul de marfă, apoi confirmă.",
     "exitFootHelp": "Persoana pleacă pe jos. Confirmă ieșirea.",
-    "confirmExit": "Confirmă ieșirea"
+    "confirmExit": "Confirmă ieșirea",
+    "hostOptional": "Pe cine vizitează (dacă știi)"
   },
   "live": {
     "title": "Panou central live",
@@ -1186,6 +1187,13 @@
     "running": "în lucru",
     "feed": "Ce se întâmplă (cele mai noi sus)",
     "allDay": "Toată ziua →",
-    "auto": "Se actualizează singur la 10 secunde."
+    "auto": "Se actualizează singur la 10 secunde.",
+    "entries": "Intrări pe poartă azi ({{n}})",
+    "noEntries": "Nicio intrare azi.",
+    "inside": "înăuntru",
+    "kind": {
+      "employee": "angajat cu mașina",
+      "truck": "camion marfă"
+    }
   }
 }
