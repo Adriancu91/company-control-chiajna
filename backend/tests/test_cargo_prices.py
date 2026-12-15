@@ -362,8 +362,10 @@ def test_weight_difference_over_limit_raises_incident(w):
     v = out["delivery"]["verification"]
     assert v["quantities_ok"] is False and v["difference_kg"] == "30.00"
     assert v["expected_net_weight"] == "4270.00" and v["difference_pct"] == "0.703"
-    assert [i["category"] for i in out["incidents"]] == ["weight_discrepancy"]
-    inc = w.c.get(f"{API}/incidents/{out['incidents'][0]['id']}", headers=w.ap).json()
+    # (no stock was received in this test, so leaving also raised a stock_shortage incident)
+    weight = [i for i in out["incidents"] if i["category"] != "stock_shortage"]
+    assert [i["category"] for i in weight] == ["weight_discrepancy"]
+    inc = w.c.get(f"{API}/incidents/{weight[0]['id']}", headers=w.ap).json()
     assert "30.00 kg" in inc["description"]
 
 

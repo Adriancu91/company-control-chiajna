@@ -6,12 +6,13 @@ net is compared with lines + deductions using the same limit as deliveries (0.5%
 whichever is reached first); above it an explanation is required and an incident is raised.
 """
 
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
@@ -33,7 +34,9 @@ from app.operations.gate import _incident_refs
 from app.operations.incidents import create_source_incident
 from app.operations.schemas import Ref
 from app.operations.site_schemas import (
+    CategoryRef,
     Deduction,
+    QuickCategoryIn,
     ReceptionCancel,
     ReceptionFinalize,
     ReceptionIn,
@@ -443,3 +446,49 @@ def cancel_reception(
     r.version += 1
     _audit(db, p, r, "cancelled", reason=body.reason)
     return reception_out(db, r, p)
+
+
+def _slug(name: str) -> str:
+    table = str.maketrans("ăâîșşțţĂÂÎȘŞȚŢ", "aaissttaaisstt")
+    base = re.sub(r"[^a-z0-9]+", "_", name.translate(table).lower()).strip("_")
+    return (base or "categorie")[:24]
+
+
+@router.post("/reception-options/categories", response_model=CategoryRef, status_code=201)
+def quick_category(
+    body: QuickCategoryIn,
+    p: Principal = Depends(require("reception.manage")),
+    db: Session = USE_DB,
+):
+    """The receptionist adds a missing category without leaving the sheet (audited)."""
+    name = " ".join(body.name.split())
+    same = db.execute(
+        select(CargoCategory).where(func.lower(CargoCategory.name_ro) == name.lower())
+    ).scalar_one_or_none()
+    if same is not None:
+        raise AppError(409, "category_exists", "A category with this name exists", id=str(same.id))
+    base, n = _slug(name), 1
+    code = base
+    while db.execute(select(CargoCategory.id).where(CargoCategory.code == code)).first():
+        n += 1
+        code = f"{base}_{n}"
+    c = CargoCategory(
+        code=code,
+        name_ro=name,
+        name_en=name,
+        kind=body.kind,
+        waste_code=(body.waste_code or "").strip() or None,
+        product_code=(body.product_code or "").strip() or None,
+        ref_lot=(body.ref_lot or "").strip() or None,
+    )
+    db.add(c)
+    db.flush()
+    record(
+        db,
+        actor=p.user,
+        action="cargo_category.created",
+        entity_type="cargo_category",
+        entity_id=str(c.id),
+        after={**body.model_dump(), "code": code, "from": "reception"},
+    )
+    return cat_ref(c)

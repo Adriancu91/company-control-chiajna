@@ -32,6 +32,7 @@ from app.operations.common import idempotent, next_code
 from app.operations.schemas import Ref
 from app.operations.site_schemas import (
     Balance,
+    CategoryStock,
     OpCancel,
     OpVersion,
     TreatmentInputIn,
@@ -46,7 +47,6 @@ from app.operations.stock import (
     add_move,
     cat_ref,
     day_closed,
-    ensure_available,
     ensure_day_open,
     get_category,
     get_zone,
@@ -55,6 +55,8 @@ from app.operations.stock import (
     lot_out,
     new_container,
     new_lot,
+    take_fifo,
+    take_from_lot,
     user_ref,
     zone_ref,
 )
@@ -237,18 +239,28 @@ def _treatment_zone(db: Session) -> SiteZone | None:
 @router.get("/treatment-options", response_model=TreatmentOptions)
 def treatment_options(p: Principal = Depends(require("treatment.operate")), db: Session = USE_DB):
     today = local_today()
-    lots = db.execute(
-        select(StockLot)
-        .join(CargoCategory, CargoCategory.id == StockLot.category_id)
-        .where(StockLot.status == "available")
-        .order_by(CargoCategory.kind, StockLot.created_at)
-        .limit(300)
-    ).scalars()
+    lots = list(
+        db.execute(
+            select(StockLot)
+            .join(CargoCategory, CargoCategory.id == StockLot.category_id)
+            .where(StockLot.status == "available")
+            .order_by(CargoCategory.kind, StockLot.created_at)
+            .limit(300)
+        ).scalars()
+    )
     tz = _treatment_zone(db)
+    by_cat: dict[uuid.UUID, CategoryStock] = {}
+    for x in lots:
+        g = by_cat.setdefault(
+            x.category_id, CategoryStock(category=cat_ref(x.category), kg=ZERO, lots=0)
+        )
+        g.kg += x.kg
+        g.lots += 1
     return TreatmentOptions(
         today=today,
         day_closed=day_closed(db, today),
         input_lots=[lot_out(db, x) for x in lots],
+        input_categories=sorted(by_cat.values(), key=lambda g: g.category.name),
         fractions=[
             cat_ref(c)
             for c in db.execute(
@@ -341,75 +353,63 @@ def add_input(
     db: Session = USE_DB,
 ):
     op = _open_for_edit(db, op_id, body.version, today_only=True)
-    lot = lock_lot(db, body.lot_id)
-    ensure_available(lot)
-    has_pcs = (lot.pieces or 0) > 0
-    kg = body.kg
-    whole = (kg is None or kg >= lot.kg) or (has_pcs and body.pieces == lot.pieces)
-    if kg is not None and kg > lot.kg:
-        raise AppError(
-            422, "too_much", f"Lot {lot.code} has only {lot.kg} kg", available=str(lot.kg)
+    if body.category_id is not None:
+        assert body.kg is not None
+        get_category(db, body.category_id)
+        takes, missing = take_fifo(
+            db,
+            p.user,
+            body.category_id,
+            body.kg,
+            to_status="in_treatment",
+            zone_id=op.zone_id,
+            ref=op.code,
+            action="treatment_in",
         )
-    if whole:
-        taken = lot
-        taken_kg, taken_pcs = lot.kg, lot.pieces
-        lot.status = "in_treatment"
-        lot.in_treatment_op_id = op.id
-        lot.version += 1
-        add_move(
+        if missing > 0:
+            raise AppError(
+                409,
+                "not_enough_stock",
+                "Not enough available stock of this category",
+                available=str(body.kg - missing),
+            )
+    else:
+        assert body.lot_id is not None
+        lot = lock_lot(db, body.lot_id)
+        taken, taken_kg, taken_pcs, _ = take_from_lot(
             db,
             p.user,
             lot,
-            "treatment_in",
-            from_status="available",
+            body.kg,
+            body.pieces,
             to_status="in_treatment",
-            ref=op.code,
-        )
-    else:
-        assert kg is not None
-        pcs = body.pieces
-        if has_pcs:
-            if pcs is None:
-                raise AppError(422, "pieces_required", "The lot has pieces: say how many are taken")
-            if pcs > (lot.pieces or 0):
-                raise AppError(
-                    422, "too_many_pieces", f"Lot {lot.code} has only {lot.pieces} pieces"
-                )
-        elif pcs:
-            raise AppError(422, "no_pieces", "This lot is counted only in kg")
-        before = lot.kg
-        lot.kg = (lot.kg - kg).quantize(CENT)
-        if has_pcs:
-            lot.pieces = (lot.pieces or 0) - (pcs or 0)
-        lot.version += 1
-        add_move(db, p.user, lot, "split", kg_before=before, kg_after=lot.kg, ref=op.code)
-        taken = new_lot(
-            db,
-            p.user,
-            category_id=lot.category_id,
-            kg=kg,
-            pieces=pcs if has_pcs else None,
             zone_id=op.zone_id,
-            source="split",
-            status="in_treatment",
-            parent_lot_id=lot.id,
             ref=op.code,
+            action="treatment_in",
         )
+        takes = [(taken, lot, taken_kg, taken_pcs)]
+    for taken, source, kg, pcs in takes:
         taken.in_treatment_op_id = op.id
-        add_move(db, p.user, taken, "treatment_in", to_status="in_treatment", ref=op.code)
-        taken_kg, taken_pcs = kg, (pcs if has_pcs else None)
-    db.add(
-        TreatmentInput(
-            op_id=op.id,
-            lot_id=taken.id,
-            source_lot_id=lot.id,
-            kg=taken_kg,
-            pieces=taken_pcs,
-            created_by=p.user.id,
+        db.add(
+            TreatmentInput(
+                op_id=op.id,
+                lot_id=taken.id,
+                source_lot_id=source.id,
+                kg=kg,
+                pieces=pcs,
+                created_by=p.user.id,
+            )
         )
-    )
     op.version += 1
-    _audit(db, p, op, "input_added", lot=taken.code, kg=str(taken_kg), whole=whole)
+    _audit(
+        db,
+        p,
+        op,
+        "input_added",
+        lots=[t.code for t, *_ in takes],
+        kg=str(sum((k for _, _, k, _ in takes), Decimal(0))),
+        by_category=body.category_id is not None,
+    )
     return op_out(db, op, p)
 
 

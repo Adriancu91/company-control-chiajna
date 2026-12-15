@@ -180,9 +180,14 @@ def site_now(p: Principal = Depends(require("site.read")), db: Session = USE_DB)
         in_kg, out_kg = _op_kg(db, op)
         ops.append(NowOp(id=op.id, code=op.code, kind=op.kind, in_kg=in_kg, out_kg=out_kg))
     zones = zones_out(db)
-    stock_kg = sum((z.kg for z in zones), ZERO)
+    # usable stock; a lot blocked or started in treatment is out of stock until it is done
+    stock_kg = db.execute(
+        select(func.coalesce(func.sum(StockLot.kg), 0)).where(
+            StockLot.status.in_(("available", "reserved"))
+        )
+    ).scalar_one()
     blocked = db.execute(
-        select(func.count(StockLot.id)).where(StockLot.status == "blocked")
+        select(func.count(StockLot.id)).where(StockLot.status.in_(("blocked", "in_treatment")))
     ).scalar_one()
     drafts = [
         Ref(id=r.id, name=r.code)

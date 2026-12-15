@@ -78,7 +78,15 @@ def user_ref(db: Session, user_id: uuid.UUID | None) -> Ref | None:
 
 
 def cat_ref(c: CargoCategory) -> CategoryRef:
-    return CategoryRef(id=c.id, code=c.code, name=c.name_ro, kind=c.kind, waste_code=c.waste_code)
+    return CategoryRef(
+        id=c.id,
+        code=c.code,
+        name=c.name_ro,
+        kind=c.kind,
+        waste_code=c.waste_code,
+        product_code=c.product_code,
+        ref_lot=c.ref_lot,
+    )
 
 
 def zone_ref(db: Session, zone_id: uuid.UUID | None) -> Ref | None:
@@ -254,6 +262,123 @@ def ensure_available(lot: StockLot) -> None:
             f"Lot {lot.code} {BUSY_MESSAGE.get(lot.status, 'is not available')}",
             lot=lot.code,
         )
+
+
+CENT = Decimal("0.01")
+
+
+def take_from_lot(
+    db: Session,
+    user: User,
+    lot: StockLot,
+    kg: Decimal | None,
+    pieces: int | None,
+    *,
+    to_status: str,
+    zone_id: uuid.UUID,
+    ref: str,
+    action: str,
+    estimate_pieces: bool = False,
+) -> tuple[StockLot, Decimal, int | None, bool]:
+    """Take a locked, available lot whole, or split off `kg` into a new lot with `to_status`.
+
+    Returns (taken lot, kg, pieces, whole). With `estimate_pieces` (taking by category, not by
+    lot) the pieces of a partial take are estimated in proportion to the kg.
+    """
+    ensure_available(lot)
+    has_pcs = (lot.pieces or 0) > 0
+    if kg is not None and kg > lot.kg:
+        raise AppError(
+            422, "too_much", f"Lot {lot.code} has only {lot.kg} kg", available=str(lot.kg)
+        )
+    whole = (kg is None or kg >= lot.kg) or (has_pcs and pieces == lot.pieces)
+    if whole:
+        before = lot.status
+        lot.status = to_status
+        lot.version += 1
+        add_move(db, user, lot, action, from_status=before, to_status=to_status, ref=ref)
+        return lot, lot.kg, lot.pieces, True
+    assert kg is not None
+    pcs = pieces
+    if has_pcs:
+        if pcs is None and estimate_pieces:
+            pcs = min(lot.pieces or 0, int((kg / lot.kg * (lot.pieces or 0)).to_integral_value()))
+        if pcs is None:
+            raise AppError(422, "pieces_required", "The lot has pieces: say how many are taken")
+        if pcs > (lot.pieces or 0):
+            raise AppError(422, "too_many_pieces", f"Lot {lot.code} has only {lot.pieces} pieces")
+    elif pcs:
+        raise AppError(422, "no_pieces", "This lot is counted only in kg")
+    before_kg = lot.kg
+    lot.kg = (lot.kg - kg).quantize(CENT)
+    if has_pcs:
+        lot.pieces = (lot.pieces or 0) - (pcs or 0)
+    lot.version += 1
+    add_move(db, user, lot, "split", kg_before=before_kg, kg_after=lot.kg, ref=ref)
+    taken = new_lot(
+        db,
+        user,
+        category_id=lot.category_id,
+        kg=kg,
+        pieces=pcs if has_pcs else None,
+        zone_id=zone_id,
+        source="split",
+        status=to_status,
+        parent_lot_id=lot.id,
+        ref=ref,
+    )
+    add_move(db, user, taken, action, to_status=to_status, ref=ref)
+    return taken, kg, (pcs if has_pcs else None), False
+
+
+def fifo_lots(db: Session, category_id: uuid.UUID) -> list[StockLot]:
+    """Available lots of a category, oldest first, locked."""
+    return list(
+        db.execute(
+            select(StockLot)
+            .where(StockLot.category_id == category_id, StockLot.status == "available")
+            .order_by(StockLot.created_at, StockLot.code)
+            .with_for_update(of=StockLot)
+        ).scalars()
+    )
+
+
+def take_fifo(
+    db: Session,
+    user: User,
+    category_id: uuid.UUID,
+    kg: Decimal,
+    *,
+    to_status: str,
+    zone_id: uuid.UUID | None,
+    ref: str,
+    action: str,
+) -> tuple[list[tuple[StockLot, StockLot, Decimal, int | None]], Decimal]:
+    """Take `kg` of a category from the oldest available lots ("stock without lot").
+
+    Returns ([(taken, source lot, kg, pieces)], kg still missing).
+    """
+    takes: list[tuple[StockLot, StockLot, Decimal, int | None]] = []
+    left = kg
+    for lot in fifo_lots(db, category_id):
+        if left <= 0:
+            break
+        part = None if lot.kg <= left else left
+        taken, got, pcs, _ = take_from_lot(
+            db,
+            user,
+            lot,
+            part,
+            None,
+            to_status=to_status,
+            zone_id=zone_id or lot.zone_id,
+            ref=ref,
+            action=action,
+            estimate_pieces=True,
+        )
+        takes.append((taken, lot, got, pcs))
+        left = (left - got).quantize(CENT)
+    return takes, max(left, ZERO)
 
 
 def _reader(p: Principal = Depends(get_active_principal)) -> Principal:
@@ -582,6 +707,7 @@ def stock_summary(
     groups: dict[uuid.UUID, StockGroup] = {}
     by_kind: dict[str, Decimal] = {}
     total, count = ZERO, 0
+    blocked_kg, blocked_n = ZERO, 0
     for lot in db.execute(stmt).scalars():
         g = groups.get(lot.category_id)
         if g is None:
@@ -594,7 +720,6 @@ def stock_summary(
                 blocked_kg=ZERO,
                 in_treatment_kg=ZERO,
             )
-        g.kg += lot.kg
         g.lots += 1
         field = {
             "available": "available_kg",
@@ -603,6 +728,11 @@ def stock_summary(
             "in_treatment": "in_treatment_kg",
         }[lot.status]
         setattr(g, field, getattr(g, field) + lot.kg)
+        if lot.status in ("blocked", "in_treatment"):
+            blocked_kg += lot.kg
+            blocked_n += 1
+            continue
+        g.kg += lot.kg
         by_kind[lot.category.kind] = by_kind.get(lot.category.kind, ZERO) + lot.kg
         total += lot.kg
         count += 1
@@ -610,6 +740,8 @@ def stock_summary(
     return StockSummary(
         total_kg=total,
         lots=count,
+        blocked_kg=blocked_kg,
+        blocked_lots=blocked_n,
         by_kind=by_kind,
         groups=sorted(
             groups.values(), key=lambda g: (order.get(g.category.kind, 9), g.category.name)

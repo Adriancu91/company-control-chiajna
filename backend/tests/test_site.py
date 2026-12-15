@@ -383,3 +383,52 @@ def test_first_treatment_ops_of_the_day_can_start_at_once(s):
     with get_sessionmaker()() as db:
         n = db.execute(text("select count(*) from treatment_sessions")).scalar_one()
     assert n == 1
+
+
+def test_treatment_from_stock_without_lot_takes_oldest_lots_and_blocks_them(s):
+    a = s.reception([("frigidere", "300.00", None)], gross="700.00", tare="400.00")
+    b = s.reception([("frigidere", "200.00", None)], gross="600.00", tare="400.00")
+    op = s.post("/treatment-ops", s.rc, {"kind": "dismantling"}, expect=201)
+    opts = s.get("/treatment-options", s.rc)
+    fr = next(c for c in opts["input_categories"] if c["category"]["id"] == s.cat["frigidere"])
+    assert fr["kg"] == "500.00" and fr["lots"] == 2
+    # more than there is: refused, nothing taken
+    s.post(
+        f"/treatment-ops/{op['id']}/inputs",
+        s.rc,
+        {"category_id": s.cat["frigidere"], "kg": "600", "version": op["version"]},
+        expect=409,
+    )
+    op = s.post(
+        f"/treatment-ops/{op['id']}/inputs",
+        s.rc,
+        {"category_id": s.cat["frigidere"], "kg": "350", "version": op["version"]},
+    )
+    assert [i["kg"] for i in op["inputs"]] == ["300.00", "50.00"]
+    first = a["lines"][0]["lot"]["id"]
+    second = b["lines"][0]["lot"]["id"]
+    assert s.get(f"/stock/lots/{first}", s.rc)["status"] == "in_treatment"
+    assert s.get(f"/stock/lots/{second}", s.rc)["kg"] == "150.00"
+    # a started lot is out of stock and counted as blocked until the operation ends
+    summary = s.get("/stock/summary", s.rc)
+    assert summary["total_kg"] == "150.00"
+    assert summary["blocked_kg"] == "350.00" and summary["blocked_lots"] == 2
+
+
+def test_quick_category_from_reception(s):
+    c = s.post(
+        "/reception-options/categories",
+        s.rc,
+        {
+            "name": "Boilere și centrale",
+            "kind": "equipment",
+            "waste_code": "20 01 36",
+            "product_code": "PRD-77",
+            "ref_lot": "FZ-12",
+        },
+        expect=201,
+    )
+    assert c["code"] == "boilere_si_centrale" and c["product_code"] == "PRD-77"
+    assert c["ref_lot"] == "FZ-12"
+    s.post("/reception-options/categories", s.rc, {"name": "boilere și  centrale"}, expect=409)
+    s.post("/reception-options/categories", s.gd, {"name": "Altceva"}, expect=403)

@@ -20,6 +20,7 @@ from app.core.errors import AppError, forbidden, not_found
 from app.models import (
     Approval,
     Attachment,
+    CargoItem,
     Delivery,
     DeliveryVerification,
     Incident,
@@ -969,7 +970,51 @@ def gate_exit(
             409, "registration_mismatch", "The truck at the gate is not the approved one"
         )
     _move(db, t, "in_transit", p.user, f"gate exit {t.truck.registration}")
+    if t.direction == "outgoing":
+        ship_from_stock(db, t, p.user)
     return detail(db, t, p)
+
+
+def ship_from_stock(db: Session, t: Transport, user: User) -> None:
+    """Everything that leaves changes the stock: each cargo line's net weight is taken from the
+    oldest available lots of its category. A shortfall does not stop the truck at the gate
+    (it already left), it raises a stock_shortage incident so the stock is checked."""
+    from app.operations.incidents import create_source_incident
+    from app.operations.stock import take_fifo
+
+    short: list[str] = []
+    for c in db.execute(
+        select(CargoItem).where(CargoItem.transport_id == t.id).order_by(CargoItem.line_no)
+    ).scalars():
+        if c.net_weight is None or c.net_weight <= 0:
+            continue
+        takes, missing = take_fifo(
+            db,
+            user,
+            c.category_id,
+            c.net_weight,
+            to_status="shipped",
+            zone_id=None,
+            ref=t.code,
+            action="shipped",
+        )
+        for taken, *_ in takes:
+            taken.shipped_transport_id = t.id
+        if missing > 0:
+            short.append(f"{c.category.name_ro}: {missing} kg")
+    if short:
+        create_source_incident(
+            db,
+            category="stock_shortage",
+            description=(
+                f"Transportul {t.code} a ieșit cu mai mult decât arăta stocul. Lipsă: "
+                + "; ".join(short)
+            ),
+            actor=None,
+            source_type="transport",
+            source_id=t.id,
+            severity="medium",
+        )
 
 
 # ---------------------------------------------------------------- delivery

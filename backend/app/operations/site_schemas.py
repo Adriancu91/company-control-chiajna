@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.operations.schemas import Ref
 
@@ -57,6 +57,8 @@ class CategoryRef(BaseModel):
     name: str
     kind: str
     waste_code: str | None = None
+    product_code: str | None = None
+    ref_lot: str | None = None
 
 
 class LotOut(BaseModel):
@@ -114,8 +116,11 @@ class StockGroup(BaseModel):
 
 
 class StockSummary(BaseModel):
-    total_kg: Decimal
+    total_kg: Decimal  # usable: available + reserved
     lots: int
+    # out of stock until resolved: blocked lots and lots in an unfinished treatment
+    blocked_kg: Decimal = Decimal(0)
+    blocked_lots: int = 0
     by_kind: dict[str, Decimal]
     groups: list[StockGroup]
     zones: list[ZoneOut]
@@ -231,10 +236,21 @@ class TreatmentOpIn(BaseModel):
 
 
 class TreatmentInputIn(BaseModel):
-    lot_id: uuid.UUID
+    """From a given lot, or by category ("stock without lot": oldest lots first, kg required)."""
+
+    lot_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None
     kg: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     pieces: int | None = Field(default=None, ge=0)
     version: int
+
+    @model_validator(mode="after")
+    def _source(self) -> "TreatmentInputIn":
+        if (self.lot_id is None) == (self.category_id is None):
+            raise ValueError("give either lot_id or category_id")
+        if self.category_id is not None and self.kg is None:
+            raise ValueError("kg is required when taking by category")
+        return self
 
 
 class TreatmentOutputIn(BaseModel):
@@ -303,10 +319,18 @@ class TreatmentOpOut(BaseModel):
     version: int
 
 
+class CategoryStock(BaseModel):
+    category: CategoryRef
+    kg: Decimal
+    lots: int
+
+
 class TreatmentOptions(BaseModel):
     today: date
     day_closed: bool
     input_lots: list[LotOut]
+    # "stock without lot": what can be taken by category (oldest lots first)
+    input_categories: list[CategoryStock] = Field(default_factory=list)
     fractions: list[CategoryRef]
     zones: list[Ref]
     treatment_zone_id: uuid.UUID | None
@@ -406,3 +430,13 @@ class DayStatus(BaseModel):
 
 class DayCloseIn(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
+
+
+class QuickCategoryIn(BaseModel):
+    """A category created on the spot from the reception sheet."""
+
+    name: str = Field(min_length=2, max_length=100)
+    kind: Literal["equipment", "component", "fraction", "other"] = "other"
+    waste_code: str | None = Field(default=None, max_length=16)
+    product_code: str | None = Field(default=None, max_length=32)
+    ref_lot: str | None = Field(default=None, max_length=40)

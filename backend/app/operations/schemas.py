@@ -349,6 +349,8 @@ class CategoryIn(BaseModel):
     name_ro: str = Field(min_length=1, max_length=100)
     name_en: str = Field(min_length=1, max_length=100)
     waste_code: str | None = Field(default=None, max_length=16)
+    product_code: str | None = Field(default=None, max_length=32)
+    ref_lot: str | None = Field(default=None, max_length=40)
     default_unit: Unit = "kg"
     kind: Literal["equipment", "component", "fraction", "other"] = "other"
 

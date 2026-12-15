@@ -109,6 +109,8 @@ class StockLot(Base):
     from_treatment_op_id: Mapped[uuid.UUID | None] = _fk("treatment_ops", index=True)
     in_treatment_op_id: Mapped[uuid.UUID | None] = _fk("treatment_ops")
     parent_lot_id: Mapped[uuid.UUID | None] = _fk("stock_lots")
+    # the outgoing transport that took this lot off the site
+    shipped_transport_id: Mapped[uuid.UUID | None] = _fk("transports", index=True)
     status_note: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID] = _fk_user(False)
     created_at: Mapped[datetime] = mapped_column(

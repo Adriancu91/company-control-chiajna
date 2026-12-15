@@ -44,6 +44,9 @@ class CargoCategory(TimestampMixin, Base):
     name_ro: Mapped[str] = mapped_column(String(100), nullable=False)
     name_en: Mapped[str] = mapped_column(String(100), nullable=False)
     waste_code: Mapped[str | None] = mapped_column(String(16))
+    product_code: Mapped[str | None] = mapped_column(String(32))
+    # optional reference lot written on documents (e.g. the supplier's lot)
+    ref_lot: Mapped[str | None] = mapped_column(String(40))
     default_unit: Mapped[str] = mapped_column(String(4), default="kg", nullable=False)
     # equipment (whole WEEE), component, fraction (treatment output), other
     kind: Mapped[str] = mapped_column(

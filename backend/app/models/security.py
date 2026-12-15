@@ -29,10 +29,14 @@ from app.models.operations import UUIDPK, _fk_user
 
 VISIT_PURPOSES = ("delivery", "meeting", "service", "inspection", "interview", "other")
 VISIT_AUTH = ("not_required", "pending", "authorized", "refused")
+# visitor: anyone from outside (with ID photo); employee: own staff, recorded only when by car
+VISIT_KINDS = ("visitor", "employee")
 
 
 class Visitor(Base):
-    """A person who visits. No ID copy, no photo, no biometrics; anonymised after retention."""
+    """A person who visits. No biometrics. Since Phase 5B (owner's decision) the guard photographs
+    the ID card at entry: the photo is an attachment readable only with `visitor.read_id`,
+    deleted with the visitor data after the retention period (default 90 days)."""
 
     __tablename__ = "visitors"
     id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
@@ -58,15 +62,28 @@ class Visit(Base):
             name="ck_visits_auth",
         ),
         CheckConstraint("exit_at IS NULL OR exit_at >= entry_at", name="ck_visits_exit_after"),
+        CheckConstraint(
+            "kind in (" + ",".join(f"'{k}'" for k in VISIT_KINDS) + ")", name="ck_visits_kind"
+        ),
+        CheckConstraint(
+            "(kind = 'visitor' AND visitor_id IS NOT NULL)"
+            " OR (kind = 'employee' AND employee_user_id IS NOT NULL"
+            " AND vehicle_registration IS NOT NULL)",
+            name="ck_visits_who",
+        ),
         Index(
             "ix_visits_inside", "entry_at", postgresql_where=text("exit_at IS NULL")
         ),  # "who is inside now"
     )
     id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
-    visitor_id: Mapped[uuid.UUID] = mapped_column(
-        UUIDPK, ForeignKey("visitors.id", ondelete="RESTRICT"), index=True, nullable=False
+    kind: Mapped[str] = mapped_column(
+        String(10), default="visitor", server_default="visitor", nullable=False
     )
+    visitor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDPK, ForeignKey("visitors.id", ondelete="RESTRICT"), index=True
+    )
+    employee_user_id: Mapped[uuid.UUID | None] = _fk_user()
     vehicle_registration: Mapped[str | None] = mapped_column(String(16))
     purpose: Mapped[str] = mapped_column(String(16), nullable=False)
     host_user_id: Mapped[uuid.UUID | None] = _fk_user()

@@ -344,6 +344,7 @@ INCIDENT_CATEGORIES = (
     "unapproved_removal",
     "missing_delivery_verification",
     "missing_shift",
+    "stock_shortage",
     "other",
 )
 INCIDENT_STATUSES = ("open", "under_investigation", "awaiting_approval", "resolved", "closed")

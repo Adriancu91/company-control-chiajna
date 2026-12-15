@@ -203,7 +203,7 @@ def test_full_flow_from_draft_to_completed(w, db):
     out = w.verify_destination(tid, "sg-100001", "4260")
     assert out["status"] == "completed"
     assert out["delivery"]["verification"]["difference_kg"] == "10.00"
-    assert out["incidents"] == []
+    assert [i for i in out["incidents"] if i["category"] != "stock_shortage"] == []
     assert out["delivery"]["verification"]["result"] == "confirmed"
     steps = [h["to_status"] for h in out["history"]]
     assert steps == [
@@ -400,8 +400,9 @@ def test_destination_mismatch_reports_incident_until_closed(w):
     tid = w.to_arrived("SG-500")["id"]
     out = w.verify_destination(tid, "SG-555", "4100", notes="lipsesc 2 baloți")
     assert out["status"] == "incident_reported"
+    # no stock was received in this test: leaving the site also raises a stock shortage
     cats = sorted(i["category"] for i in out["incidents"])
-    assert cats == ["seal_mismatch", "weight_discrepancy"]
+    assert cats == ["seal_mismatch", "stock_shortage", "weight_discrepancy"]
     # the representative did not see the original number before typing it
     assert out["seals"][0]["status"] == "mismatch"
     for inc in out["incidents"]:
@@ -557,3 +558,46 @@ def test_todo_lists_what_waits_for_each_person(w):
     assert todo(w.gd) == []
     w.seal(t["id"], "SG-700")
     assert todo(w.dr) == [] and todo(w.gd) == [t["id"]]
+
+
+def test_gate_exit_takes_the_cargo_out_of_stock_oldest_lots_first(w, db):
+    import uuid
+    from decimal import Decimal
+
+    from app.models import SiteZone, StockLot, User
+    from app.operations.stock import new_lot
+
+    user = db.execute(text("select id from users where username = 'rc'")).scalar_one()
+    rc = db.get(User, user)
+    zone = SiteZone(code="DEP", name="Depozit", kind="warehouse")
+    db.add(zone)
+    db.flush()
+    old = new_lot(
+        db,
+        rc,
+        category_id=uuid.UUID(w.category),
+        kg=Decimal("3000.00"),
+        pieces=None,
+        zone_id=zone.id,
+        source="opening",
+    )
+    young = new_lot(
+        db,
+        rc,
+        category_id=uuid.UUID(w.category),
+        kg=Decimal("2000.00"),
+        pieces=None,
+        zone_id=zone.id,
+        source="opening",
+    )
+    db.commit()
+    out = w.to_arrived("SG-900")  # 4 270 kg net leave the site at the gate
+    assert [i for i in out["incidents"] if i["category"] == "stock_shortage"] == []
+    db.expire_all()
+    assert db.get(StockLot, old.id).status == "shipped"  # whole, oldest first
+    young_left = db.get(StockLot, young.id)
+    assert young_left.status == "available" and young_left.kg == Decimal("730.00")
+    shipped = db.execute(
+        text("select sum(kg) from stock_lots where shipped_transport_id = :t"), {"t": out["id"]}
+    ).scalar_one()
+    assert shipped == Decimal("4270.00")
