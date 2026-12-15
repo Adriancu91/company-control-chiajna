@@ -109,6 +109,18 @@ GATE_STATUSES = {
     "pending_departure_approval",
     "approved_for_departure",
 }
+# Actions that mean "this transport is waiting for you" on the home screen.
+WORK_ACTIONS = {
+    "assign",
+    "submit_documentation",
+    "decide_documentation",
+    "register_seal",
+    "verify_seal_origin",
+    "decide_departure",
+    "gate_exit",
+    "confirm_arrival",
+    "verify_destination",
+}
 # Seal numbers are shown to installers and auditors; verifiers must read them physically.
 SEAL_NUMBER_VIEW = {"seal.register", "audit.read"}
 
@@ -491,10 +503,13 @@ def list_transports(
     status: str | None = Query(default=None, max_length=200),
     q: str | None = Query(default=None, max_length=64),
     limit: int = Query(default=100, ge=1, le=500),
+    todo: bool = Query(default=False, description="only transports waiting for me"),
     p: Principal = Depends(require("transport.read")),
     db: Session = Depends(get_db),
 ):
     stmt = select(Transport).order_by(Transport.scheduled_at.desc()).limit(limit)
+    if todo:
+        stmt = stmt.where(Transport.status.not_in(("completed", "cancelled")))
     vis = _visibility_filter(p)
     if vis is not None:
         stmt = stmt.where(vis)
@@ -505,7 +520,10 @@ def list_transports(
         stmt = stmt.outerjoin(Partner, Partner.id == Transport.partner_id).where(
             or_(func.lower(Transport.code).like(like), func.lower(Partner.name).like(like))
         )
-    return [TransportSummary(**_summary(db, t)) for t in db.execute(stmt).unique().scalars()]
+    rows = list(db.execute(stmt).unique().scalars())
+    if todo:
+        rows = [t for t in rows if set(actions_for(db, t, p)) & WORK_ACTIONS]
+    return [TransportSummary(**_summary(db, t)) for t in rows]
 
 
 @router.get("/transports/{transport_id}", response_model=TransportDetail)

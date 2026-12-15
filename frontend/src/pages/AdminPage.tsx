@@ -1,0 +1,78 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { get, post } from "../api/client";
+import type { PartnerOut, VehicleOut } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+import { Alert, useErrorText } from "../components/ui";
+
+export default function AdminPage() {
+  const { t } = useTranslation();
+  const { can } = useAuth();
+  return (
+    <>
+      <h1>{t("nav.admin")}</h1>
+      <div className="list">
+        {can("user.read") && <Link className="listitem" to="/admin/utilizatori">👥 {t("nav.users")}</Link>}
+        {can("role.manage") && <Link className="listitem" to="/admin/roluri">🔑 {t("nav.roles")}</Link>}
+        {can("nomenclature.manage") && <Link className="listitem" to="/admin/nomenclatoare">🏭 {t("nom.title")}</Link>}
+        {can("audit.read") && <Link className="listitem" to="/audit">📜 {t("nav.audit")}</Link>}
+        <Link className="listitem" to="/sincronizare">◐ {t("sync.title")}</Link>
+      </div>
+    </>
+  );
+}
+
+export function NomenclaturePage() {
+  const { t } = useTranslation();
+  const errText = useErrorText();
+  const [partners, setPartners] = useState<PartnerOut[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleOut[]>([]);
+  const [p, setP] = useState({ name: "", city: "", location: "", address: "" });
+  const [v, setV] = useState({ registration: "", kind: "truck" });
+  const [msg, setMsg] = useState({ error: "", ok: "" });
+  const load = () => {
+    get<PartnerOut[]>("/partners").then(setPartners).catch(() => undefined);
+    get<VehicleOut[]>("/vehicles").then(setVehicles).catch(() => undefined);
+  };
+  useEffect(load, []);
+  const wrap = (fn: () => Promise<unknown>) => async (e: FormEvent) => {
+    e.preventDefault();
+    setMsg({ error: "", ok: "" });
+    try { await fn(); setMsg({ error: "", ok: t("users.saved") }); load(); } catch (err) { setMsg({ error: errText(err), ok: "" }); }
+  };
+  return (
+    <>
+      <h1>{t("nom.title")}</h1>
+      <p className="muted small">{t("nom.fictional")}</p>
+      <Alert kind="success">{msg.ok}</Alert>
+      <Alert kind="error">{msg.error}</Alert>
+      <h2>{t("nom.partners")}</h2>
+      <div className="list">
+        {partners.map((x) => (
+          <div key={x.id} className="listitem"><strong>{x.name}</strong>
+            <div className="muted small">{x.city ?? ""} · {x.locations.map((l) => l.name).join(", ") || "—"}</div></div>
+        ))}
+      </div>
+      <form className="card" onSubmit={wrap(() => post("/partners", { name: p.name, city: p.city || null, locations: p.location ? [{ name: p.location, address: p.address || null }] : [] }).then(() => setP({ name: "", city: "", location: "", address: "" })))}>
+        <h3>{t("nom.newPartner")}</h3>
+        <label htmlFor="pn">{t("nom.name")}</label><input id="pn" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} required />
+        <label htmlFor="pc">{t("nom.city")}</label><input id="pc" value={p.city} onChange={(e) => setP({ ...p, city: e.target.value })} />
+        <label htmlFor="pl">{t("nom.location")}</label><input id="pl" value={p.location} onChange={(e) => setP({ ...p, location: e.target.value })} />
+        <label htmlFor="pa">{t("nom.address")}</label><input id="pa" value={p.address} onChange={(e) => setP({ ...p, address: e.target.value })} />
+        <button className="btn">{t("common.create")}</button>
+      </form>
+      <h2>{t("nom.vehicles")}</h2>
+      <div className="chips">{vehicles.map((x) => <span key={x.id} className="badge">{x.registration} · {t(`nom.kind.${x.kind}`)}</span>)}</div>
+      <form className="card" onSubmit={wrap(() => post("/vehicles", v).then(() => setV({ registration: "", kind: "truck" })))}>
+        <h3>{t("nom.newVehicle")}</h3>
+        <label htmlFor="vr">{t("nom.registration")}</label><input id="vr" value={v.registration} autoCapitalize="characters" onChange={(e) => setV({ ...v, registration: e.target.value.toUpperCase() })} required />
+        <label htmlFor="vk">{t("nom.kindLabel")}</label>
+        <select id="vk" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>
+          {["truck", "trailer", "van"].map((k) => <option key={k} value={k}>{t(`nom.kind.${k}`)}</option>)}
+        </select>
+        <button className="btn">{t("common.create")}</button>
+      </form>
+    </>
+  );
+}

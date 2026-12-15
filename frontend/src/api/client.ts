@@ -42,7 +42,8 @@ async function parse(res: Response): Promise<unknown> {
 
 async function raw(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
   const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (DEMO) {
     const { demoFetch } = await import("../demo/server");
@@ -52,7 +53,7 @@ async function raw(method: string, path: string, body?: unknown, extraHeaders: R
     return await fetch(BASE + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       credentials: "same-origin",
     });
   } catch {
@@ -78,16 +79,21 @@ export async function refreshSession(): Promise<TokenOut | null> {
   return refreshing;
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let res = await raw(method, path, body);
+async function withRefresh(method: string, path: string, body: unknown, headers: Record<string, string>) {
+  let res = await raw(method, path, body, headers);
   if (res.status === 401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/mfa/verify")) {
     const refreshed = await refreshSession().catch(() => null);
     if (refreshed) {
-      res = await raw(method, path, body);
+      res = await raw(method, path, body, headers);
     } else {
       onSessionLost?.();
     }
   }
+  return res;
+}
+
+export async function api<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+  const res = await withRefresh(method, path, body, headers);
   const data = await parse(res);
   if (!res.ok) {
     const d = (data ?? {}) as { code?: string; detail?: string } & Record<string, unknown>;
@@ -101,3 +107,13 @@ export const post = <T,>(p: string, b?: unknown) => api<T>("POST", p, b ?? {});
 export const put = <T,>(p: string, b: unknown) => api<T>("PUT", p, b);
 export const patch = <T,>(p: string, b: unknown) => api<T>("PATCH", p, b);
 export const del = <T,>(p: string) => api<T>("DELETE", p);
+
+/** Raw file of an attachment (images are shown through an object URL, the token stays in memory). */
+export async function getBlob(path: string): Promise<Blob> {
+  const res = await withRefresh("GET", path, undefined, { Accept: "*/*" });
+  if (!res.ok) {
+    const d = ((await parse(res).catch(() => null)) ?? {}) as { code?: string; detail?: string };
+    throw new ApiError(res.status, d.code ?? "generic", d.detail ?? res.statusText);
+  }
+  return res.blob();
+}

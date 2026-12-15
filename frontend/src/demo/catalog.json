@@ -67,6 +67,12 @@
    "description_en": "Submit transport"
   },
   {
+   "code": "transport.gate_exit",
+   "module": "transports",
+   "description_ro": "Confirmare ieșire pe poartă",
+   "description_en": "Confirm gate exit"
+  },
+  {
    "code": "seal.register",
    "module": "seals",
    "description_ro": "Înregistrare sigiliu",
@@ -347,6 +353,7 @@
     "transport.cancel",
     "transport.create",
     "transport.edit",
+    "transport.gate_exit",
     "transport.read",
     "transport.submit",
     "user.manage",
@@ -463,6 +470,7 @@
     "security_log.write",
     "shift.read",
     "shift.start_end",
+    "transport.gate_exit",
     "transport.read",
     "visitor.read",
     "visitor.register"

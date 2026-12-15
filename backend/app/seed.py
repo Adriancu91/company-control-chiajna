@@ -18,7 +18,7 @@ from app.audit.service import record
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.security import hash_password, validate_password_strength
-from app.models import Role, User, UserRole
+from app.models import Partner, PartnerLocation, Role, User, UserRole, Vehicle
 from app.rbac.catalog import DEFAULT_ROLE_PERMISSIONS, ROLE_NAMES
 from app.rbac.service import set_role_permissions, sync_permission_catalog
 
@@ -52,6 +52,33 @@ def seed_roles(db: Session) -> None:
             # Defaults are applied only when the role is first created; later edits by the
             # administrator are preserved.
             set_role_permissions(db, role, DEFAULT_ROLE_PERMISSIONS[code])
+    db.flush()
+
+
+DEMO_PARTNERS = [
+    # name, city, locations (all fictional)
+    ("Reciclare Demo SRL", "Oraș Test", [("Depozit Nord", "Str. Exemplu 1")]),
+    ("Metal Test SA", "Localitate Demo", [("Hala 2", "Zona Industrială 7")]),
+]
+DEMO_VEHICLES = [
+    ("B01TST", "truck"),
+    ("B02TST", "trailer"),
+    ("B03TST", "truck"),
+    ("B04TST", "trailer"),
+]
+
+
+def seed_demo_nomenclature(db: Session) -> None:
+    """Fictional partners and vehicles so a transport can be simulated end to end."""
+    for name, city, locations in DEMO_PARTNERS:
+        if db.execute(select(Partner).where(Partner.name == name)).first():
+            continue
+        partner = Partner(name=name, city=city, type="recycler")
+        partner.locations = [PartnerLocation(name=n, address=a) for n, a in locations]
+        db.add(partner)
+    for registration, kind in DEMO_VEHICLES:
+        if not db.execute(select(Vehicle).where(Vehicle.registration == registration)).first():
+            db.add(Vehicle(registration=registration, kind=kind))
     db.flush()
 
 
@@ -108,7 +135,8 @@ def main(argv: list[str]) -> int:
                 return 1
             for username, name, role in DEMO_USERS:
                 _create_user(db, username, name, role, password, False)
-            print(f"{len(DEMO_USERS)} fictional demo users ensured")
+            seed_demo_nomenclature(db)
+            print(f"{len(DEMO_USERS)} fictional demo users, partners and vehicles ensured")
         elif cmd != "roles":
             print(__doc__)
             return 2

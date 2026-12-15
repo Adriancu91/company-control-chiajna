@@ -30,7 +30,10 @@
     "users": "Users",
     "roles": "Roles",
     "audit": "Audit",
-    "profile": "Profile"
+    "profile": "Profile",
+    "transports": "Transports",
+    "incidents": "Incidents",
+    "admin": "Admin"
   },
   "login": {
     "title": "Sign in",
@@ -55,15 +58,18 @@
   "home": {
     "hello": "Hello, {{name}}",
     "rolesLabel": "Your roles",
-    "phaseNote": "Phase 1: application foundation (accounts, roles, audit). Operational modules arrive in the next phases.",
+    "phaseNote": "Phase 2 is active: transports, seals, departure approval, gate and destination check. Coming next:",
     "upcoming": "Modules in progress",
     "modules": {
       "transports": "Transports and seals – Phase 2",
       "cargo": "Cargo, weighing and prices – Phase 3",
-      "security": "Gate, property removal, shifts, incidents – Phase 4",
+      "security": "Visitors, property removal, shifts – Phase 4",
       "dashboard": "Dashboard, reports, notifications – Phase 5"
     },
-    "adminShortcuts": "Administration"
+    "adminShortcuts": "Administration",
+    "todo": "To do now",
+    "nothingTodo": "Nothing is waiting for you right now.",
+    "openIncidents": "Open incidents ({{n}})"
   },
   "users": {
     "title": "Users",
@@ -177,12 +183,289 @@
     "system_role": "System roles cannot be deleted.",
     "role_code_taken": "Role code already exists.",
     "validation_error": "Check the entered data.",
-    "session_revoked": "Session expired. Sign in again."
+    "session_revoked": "Session expired. Sign in again.",
+    "invalid_transition": "Not possible in the current state. Reload the page.",
+    "invalid_status": "Not possible in the current state. Reload the page.",
+    "transport_incomplete": "Fill in all transport data before assigning.",
+    "documents_missing": "Attach at least one document.",
+    "self_approval": "You cannot approve or verify an operation you created, submitted or are responsible for.",
+    "seal_self_verification": "The person who installed the seal cannot verify it.",
+    "seal_number_used": "This seal number was already used. Seals are never reused.",
+    "seal_already_active": "The transport already has an active seal.",
+    "attachment_invalid": "The photo is not valid for this step.",
+    "online_required": "This action needs a connection to the server.",
+    "registration_mismatch": "The truck number does not match the approved transport.",
+    "delivery_not_announced": "The delivery was not announced.",
+    "delivery_exists": "Delivery already announced.",
+    "no_verified_seal": "No seal verified at origin.",
+    "comment_required": "Write the reason.",
+    "not_assigned": "This transport is not assigned to you.",
+    "file_type_not_allowed": "Only JPEG/PNG/HEIC photos, PDF or Excel are accepted.",
+    "photo_required": "A photo is required.",
+    "file_too_large": "The file is too large.",
+    "checksum_mismatch": "The file changed in transit; it will be resent.",
+    "not_found": "Not found or no access.",
+    "partner_exists": "Partner already exists.",
+    "vehicle_exists": "Vehicle already exists.",
+    "unknown_location": "The delivery point does not belong to the partner.",
+    "idempotency_key_reused": "Sync conflict."
   },
   "demo": {
-    "banner": "DEMO – fictional data, stored only on this device. Not the real server.",
+    "banner": "DEMO – fictional data, stored only on this device.",
     "pickTitle": "Quick sign-in by role",
     "pickHelp": "The password for every demo account is \"demo\". Any 6-digit MFA code is accepted.",
-    "reset": "Reset demo data"
+    "reset": "Reset demo data",
+    "switch": "Switch role:"
+  },
+  "roleName": {
+    "admin": "Administrator",
+    "logistics_manager": "Logistics Manager",
+    "receptionist": "Receptionist",
+    "commercial_negotiator": "Commercial Negotiator",
+    "driver": "Driver",
+    "security_guard": "Security Guard",
+    "delivery_rep": "Delivery Representative",
+    "management_approver": "Management Approver"
+  },
+  "tr": {
+    "title": "Transports",
+    "new": "New transport",
+    "edit": "Edit transport",
+    "search": "Search by code or partner",
+    "empty": "No transports.",
+    "openIncidents": "{{n}} open incident(s)",
+    "saveDraft": "Save draft",
+    "formHelp": "You can save an incomplete draft. To assign it, partner, destination, truck, driver, responsible person and representative are required.",
+    "filter": {
+      "active": "Active",
+      "done": "Completed",
+      "cancelled": "Cancelled",
+      "all": "All"
+    },
+    "f": {
+      "scheduled_at": "Departure date and time",
+      "partner": "Partner (recipient)",
+      "destination": "Delivery point",
+      "truck": "Truck",
+      "trailer": "Trailer",
+      "driver": "Driver",
+      "responsible": "Responsible",
+      "delivery_rep": "Delivery representative",
+      "type": "Transport type",
+      "typeHint": "e.g. scrap iron, cardboard",
+      "notes": "Notes"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_documentation": "Waiting for documents",
+      "pending_price_approval": "Documents to approve",
+      "pending_seal_verification": "Waiting for seal",
+      "pending_departure_approval": "Waiting for departure approval",
+      "approved_for_departure": "Approved for departure",
+      "in_transit": "In transit",
+      "arrived": "Arrived",
+      "reception_verification": "Reception check",
+      "completed": "Completed",
+      "incident_reported": "Incident reported",
+      "cancelled": "Cancelled"
+    },
+    "step": {
+      "data": "Transport data",
+      "documents": "Documents",
+      "prices": "Approved prices",
+      "seal": "Seal",
+      "departure": "Departure approval",
+      "gate": "Gate exit",
+      "arrival": "Arrival",
+      "destination": "Destination check"
+    },
+    "pricesPhase3": "module arrives in Phase 3",
+    "incidentBanner": "Open incident:",
+    "onlineOnly": "A connection is required. This cannot be done offline.",
+    "a": {
+      "assign": "Assign transport",
+      "assignHelp": "Check the data and send the transport to documentation.",
+      "documents": "Transport documents",
+      "documentsHelp": "Attach the delivery note and other documents (photo or PDF). They are saved on the phone and sent automatically.",
+      "addDocument": "Photograph / choose document",
+      "upload": "Upload",
+      "docUploaded": "Document saved.",
+      "docsAttached": "{{n}} document(s) attached",
+      "submitDocs": "Submit documents for approval",
+      "decideDocs": "Documentation approval",
+      "decideDocsHelp": "Check the attached documents. You cannot approve what you submitted.",
+      "decideDeparture": "Departure approval",
+      "decideDepartureHelp": "The seal was installed and verified by another person. Approval is online only, by someone who did not create and is not responsible for the transport.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "confirmReject": "Confirm rejection",
+      "rejectReason": "Reason for rejection",
+      "announce": "Announce delivery",
+      "announceHelp": "The representative at the destination will see the transport and confirm arrival.",
+      "announced": "Delivery announced.",
+      "arrive": "Confirm arrival",
+      "notAnnounced": "Logistics has not announced the delivery yet."
+    },
+    "seal": {
+      "title": "Install seal",
+      "step": "Step {{n}}/3",
+      "number": "Seal number",
+      "continue": "Continue",
+      "photoHelp": "Photograph the installed seal with its number visible.",
+      "takePhoto": "Take photo",
+      "serverTime": "The official time is the server's, when sent.",
+      "send": "Send",
+      "sent": "Seal sent.",
+      "queued": "Saved on the phone – it will be sent automatically.",
+      "newNeeded": "The previous seal failed verification. Install a new seal.",
+      "hidden": "number hidden – read it physically",
+      "photo": "Seal photo",
+      "installedBy": "installed by {{name}}",
+      "numberDiffers": "different number",
+      "damaged": "damaged",
+      "stage": {
+        "origin": "Origin check",
+        "destination": "Destination check"
+      }
+    },
+    "sealStatus": {
+      "installed": "Installed",
+      "verified_origin": "Verified at origin",
+      "verified_destination": "Verified at destination",
+      "mismatch": "Mismatch",
+      "damaged": "Damaged",
+      "replaced": "Replaced"
+    },
+    "verify": {
+      "originTitle": "Seal check at origin",
+      "originHelp": "Read the seal number and check it is intact. Installed by {{name}}; the same person cannot verify it.",
+      "readNumber": "Number read on the seal",
+      "intact": "Intact",
+      "damaged": "Damaged",
+      "photoOptional": "Photo (optional)",
+      "confirm": "Confirm check"
+    },
+    "gate": {
+      "title": "Gate exit",
+      "help": "The transport is approved. Check the truck number and the driver ({{driver}}).",
+      "registration": "Truck number at the gate",
+      "confirm": "Confirm exit"
+    },
+    "dest": {
+      "title": "Destination check",
+      "readNumber": "Seal number read",
+      "notShown": "The original number is not shown: type what you read on the seal.",
+      "integrity": "Integrity",
+      "photo": "Seal photo (required)",
+      "quantities": "Do the received quantities match?",
+      "qtyOk": "Yes, they match",
+      "qtyBad": "No, there are differences",
+      "qtyPhase3": "In Phase 3 weights are entered and a difference above 0.5% or 50 kg is computed automatically.",
+      "notes": "Notes",
+      "confirm": "Confirm reception",
+      "incidentTitle": "Incident created",
+      "managementNotified": "Management sees the incident in the app. The transport stays “Incident reported” until it is closed."
+    },
+    "seals": "Seals",
+    "files": "Files ({{n}})",
+    "approvals": "Approvals",
+    "history": "History",
+    "decision": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "approvalType": {
+      "documentation": "Documentation",
+      "departure": "Departure"
+    },
+    "purpose": {
+      "seal_installed": "Seal installed",
+      "seal_origin": "Seal at origin",
+      "seal_destination": "Seal at destination",
+      "document": "Document",
+      "ticket_destination": "Destination weighing ticket",
+      "cargo_photo": "Cargo photo",
+      "incident": "Incident",
+      "other": "Other"
+    },
+    "cancel": "Cancel transport",
+    "cancelReason": "Reason for cancelling",
+    "cancelConfirm": "Confirm cancellation",
+    "retake": "Retake"
+  },
+  "inc": {
+    "title": "Incidents",
+    "report": "Report incident",
+    "empty": "No incidents.",
+    "auto": "created automatically",
+    "reportedBy": "reported by {{name}}",
+    "resolution": "Resolution",
+    "close": "Close incident",
+    "closeHelp": "Management closes it, not the person who reported it.",
+    "category": "Category",
+    "severity": "Severity",
+    "description": "What happened",
+    "send": "Send",
+    "filter": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "status": {
+      "open": "Open",
+      "under_investigation": "Under investigation",
+      "awaiting_approval": "Awaiting approval",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "sev": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "cat": {
+      "seal_mismatch": "Seal mismatch",
+      "seal_damaged": "Seal damaged",
+      "weight_discrepancy": "Quantity difference",
+      "missing_documents": "Missing documents",
+      "unauthorized_visitor": "Unauthorized visitor",
+      "unauthorized_vehicle": "Unauthorized vehicle",
+      "unapproved_removal": "Unapproved removal",
+      "missing_delivery_verification": "Delivery not verified",
+      "missing_shift": "Uncovered shift",
+      "other": "Other"
+    }
+  },
+  "nom": {
+    "title": "Partners and vehicles",
+    "fictional": "Use fictional data only in the test environment.",
+    "partners": "Partners",
+    "vehicles": "Vehicles",
+    "newPartner": "New partner",
+    "newVehicle": "New vehicle",
+    "name": "Name",
+    "city": "City",
+    "location": "Delivery point",
+    "address": "Address",
+    "registration": "Registration number",
+    "kindLabel": "Type",
+    "kind": {
+      "truck": "Truck",
+      "trailer": "Trailer",
+      "van": "Van"
+    }
+  },
+  "sync": {
+    "title": "Sync",
+    "help": "Photos and documents are saved on the phone first and sent automatically. They are not deleted until the server confirms them.",
+    "pending": "{{n}} pending",
+    "conflicts": "{{n}} conflict(s)",
+    "allSent": "Everything was sent.",
+    "conflict": "Needs your decision",
+    "waiting": "Waiting",
+    "attempts": "{{n}} attempts",
+    "discard": "Discard",
+    "discardConfirm": "Discard it? It will be deleted from the phone."
   }
 }

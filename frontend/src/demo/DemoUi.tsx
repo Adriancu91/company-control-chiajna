@@ -1,11 +1,38 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import catalog from "./catalog.json";
 import { DEMO_USERS } from "./users";
 
 /** Visible on every screen of the GitHub Pages preview, so it is never mistaken for the real app. */
-export function DemoBanner() {
-  const { t } = useTranslation();
-  return <div className="banner demo">{t("demo.banner")}</div>;
+export function DemoBanner({ switcher = false }: { switcher?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    if (switcher) void import("./server").then((m) => setCurrent(m.demoCurrentUsername()));
+  }, [switcher]);
+  const roleName = (code: string) => {
+    const r = catalog.roles.find((x) => x.code === code);
+    return r ? (i18n.language === "en" ? r.name_en : r.name_ro) : code;
+  };
+  return (
+    <div className="banner demo">
+      {t("demo.banner")}
+      {switcher && current && (
+        <label className="demo-switch">
+          {t("demo.switch")}{" "}
+          <select value={current} onChange={async (e) => {
+            const next = e.target.value; // read now: React resets a controlled select before the await ends
+            setCurrent(next);
+            const m = await import("./server");
+            m.demoSwitch(next);
+            location.reload();
+          }}>
+            {DEMO_USERS.map(([u, , role]) => <option key={u} value={u}>{roleName(role)}</option>)}
+          </select>
+        </label>
+      )}
+    </div>
+  );
 }
 
 export function DemoLogin({ onPick }: { onPick: (username: string) => void }) {

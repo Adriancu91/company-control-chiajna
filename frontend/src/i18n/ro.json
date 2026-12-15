@@ -30,7 +30,10 @@
     "users": "Utilizatori",
     "roles": "Roluri",
     "audit": "Audit",
-    "profile": "Profil"
+    "profile": "Profil",
+    "transports": "Transporturi",
+    "incidents": "Incidente",
+    "admin": "Admin"
   },
   "login": {
     "title": "Autentificare",
@@ -55,15 +58,18 @@
   "home": {
     "hello": "Bună, {{name}}",
     "rolesLabel": "Rolurile tale",
-    "phaseNote": "Faza 1: fundația aplicației (conturi, roluri, audit). Modulele operaționale apar în fazele următoare.",
+    "phaseNote": "Faza 2 este activă: transporturi, sigilii, aprobarea plecării, poarta și verificarea la destinație. Urmează:",
     "upcoming": "Module în lucru",
     "modules": {
       "transports": "Transporturi și sigilii – Faza 2",
       "cargo": "Marfă, cântăriri și prețuri – Faza 3",
-      "security": "Poartă, ieșiri bunuri, ture, incidente – Faza 4",
+      "security": "Poartă vizitatori, ieșiri bunuri, ture – Faza 4",
       "dashboard": "Panou, rapoarte, notificări – Faza 5"
     },
-    "adminShortcuts": "Administrare"
+    "adminShortcuts": "Administrare",
+    "todo": "De făcut acum",
+    "nothingTodo": "Nimic nu așteaptă după tine acum.",
+    "openIncidents": "Incidente deschise ({{n}})"
   },
   "users": {
     "title": "Utilizatori",
@@ -177,12 +183,289 @@
     "system_role": "Rolurile de sistem nu pot fi șterse.",
     "role_code_taken": "Codul de rol există deja.",
     "validation_error": "Verifică datele introduse.",
-    "session_revoked": "Sesiunea a expirat. Autentifică-te din nou."
+    "session_revoked": "Sesiunea a expirat. Autentifică-te din nou.",
+    "invalid_transition": "Operațiunea nu mai este posibilă în starea actuală. Reîncarcă pagina.",
+    "invalid_status": "Operațiunea nu mai este posibilă în starea actuală. Reîncarcă pagina.",
+    "transport_incomplete": "Completează toate datele transportului înainte de atribuire.",
+    "documents_missing": "Atașează cel puțin un document.",
+    "self_approval": "Nu poți aproba sau verifica o operațiune creată, trimisă sau de care răspunzi tu.",
+    "seal_self_verification": "Cine a montat sigiliul nu îl poate verifica.",
+    "seal_number_used": "Acest număr de sigiliu a mai fost folosit. Un sigiliu nu se refolosește.",
+    "seal_already_active": "Transportul are deja un sigiliu activ.",
+    "attachment_invalid": "Poza nu este validă pentru acest pas.",
+    "online_required": "Această acțiune cere conexiune la server.",
+    "registration_mismatch": "Numărul camionului nu corespunde cu transportul aprobat.",
+    "delivery_not_announced": "Livrarea nu a fost anunțată.",
+    "delivery_exists": "Livrarea a fost deja anunțată.",
+    "no_verified_seal": "Nu există sigiliu verificat la plecare.",
+    "comment_required": "Scrie motivul.",
+    "not_assigned": "Transportul nu este atribuit ție.",
+    "file_type_not_allowed": "Sunt acceptate doar poze JPEG/PNG/HEIC, PDF sau Excel.",
+    "photo_required": "Este nevoie de o fotografie.",
+    "file_too_large": "Fișierul este prea mare.",
+    "checksum_mismatch": "Fișierul s-a modificat la transfer; se retrimite.",
+    "not_found": "Nu a fost găsit sau nu ai acces.",
+    "partner_exists": "Partenerul există deja.",
+    "vehicle_exists": "Vehiculul există deja.",
+    "unknown_location": "Punctul de livrare nu aparține partenerului.",
+    "idempotency_key_reused": "Conflict de sincronizare."
   },
   "demo": {
-    "banner": "DEMO – date fictive, salvate doar pe acest telefon. Nu este serverul real.",
+    "banner": "DEMO – date fictive, salvate doar pe acest telefon.",
     "pickTitle": "Intră rapid cu un rol",
     "pickHelp": "Parola pentru toate conturile demo este „demo”. Orice cod de 6 cifre e acceptat la MFA.",
-    "reset": "Resetează datele demo"
+    "reset": "Resetează datele demo",
+    "switch": "Schimbă rolul:"
+  },
+  "roleName": {
+    "admin": "Administrator",
+    "logistics_manager": "Manager logistică",
+    "receptionist": "Recepționer",
+    "commercial_negotiator": "Negociator comercial",
+    "driver": "Șofer",
+    "security_guard": "Agent pază",
+    "delivery_rep": "Reprezentant livrare",
+    "management_approver": "Aprobator management"
+  },
+  "tr": {
+    "title": "Transporturi",
+    "new": "Transport nou",
+    "edit": "Editează transportul",
+    "search": "Caută după cod sau partener",
+    "empty": "Niciun transport.",
+    "openIncidents": "{{n}} incident(e) deschis(e)",
+    "saveDraft": "Salvează ciorna",
+    "formHelp": "Poți salva ciorna incompletă. Pentru „Atribuie” trebuie completate partenerul, destinația, camionul, șoferul, responsabilul și reprezentantul.",
+    "filter": {
+      "active": "Active",
+      "done": "Finalizate",
+      "cancelled": "Anulate",
+      "all": "Toate"
+    },
+    "f": {
+      "scheduled_at": "Data și ora plecării",
+      "partner": "Partener (destinatar)",
+      "destination": "Punct de livrare",
+      "truck": "Camion",
+      "trailer": "Remorcă",
+      "driver": "Șofer",
+      "responsible": "Responsabil",
+      "delivery_rep": "Reprezentant livrare",
+      "type": "Tip transport",
+      "typeHint": "ex. fier vechi, carton",
+      "notes": "Observații"
+    },
+    "status": {
+      "draft": "Ciornă",
+      "pending_documentation": "Așteaptă documentația",
+      "pending_price_approval": "Documentație de aprobat",
+      "pending_seal_verification": "Așteaptă sigiliul",
+      "pending_departure_approval": "Așteaptă aprobarea plecării",
+      "approved_for_departure": "Aprobat pentru plecare",
+      "in_transit": "În drum",
+      "arrived": "Sosit la destinație",
+      "reception_verification": "Verificare la recepție",
+      "completed": "Finalizat",
+      "incident_reported": "Incident raportat",
+      "cancelled": "Anulat"
+    },
+    "step": {
+      "data": "Date transport",
+      "documents": "Documentație",
+      "prices": "Prețuri aprobate",
+      "seal": "Sigiliu",
+      "departure": "Aprobare plecare",
+      "gate": "Ieșire poartă",
+      "arrival": "Sosire la destinație",
+      "destination": "Verificare destinație"
+    },
+    "pricesPhase3": "modulul vine în Faza 3",
+    "incidentBanner": "Incident deschis:",
+    "onlineOnly": "Este nevoie de conexiune. Acțiunea nu se poate face offline.",
+    "a": {
+      "assign": "Atribuie transportul",
+      "assignHelp": "Verifică datele și trimite transportul către documentare.",
+      "documents": "Documentația transportului",
+      "documentsHelp": "Atașează avizul și celelalte documente (poză sau PDF). Se salvează pe telefon și se trimit automat.",
+      "addDocument": "Fotografiază / alege documentul",
+      "upload": "Încarcă",
+      "docUploaded": "Document salvat.",
+      "docsAttached": "{{n}} document(e) atașat(e)",
+      "submitDocs": "Trimite documentația spre aprobare",
+      "decideDocs": "Aprobare documentație",
+      "decideDocsHelp": "Verifică documentele atașate. Nu poți aproba ce ai trimis tu.",
+      "decideDeparture": "Aprobare plecare",
+      "decideDepartureHelp": "Sigiliul a fost montat și verificat de altă persoană. Aprobarea se face doar online, de cineva care nu a creat și nu răspunde de transport.",
+      "approve": "Aprobă",
+      "reject": "Respinge",
+      "confirmReject": "Confirmă respingerea",
+      "rejectReason": "Motivul respingerii",
+      "announce": "Anunță livrarea",
+      "announceHelp": "Reprezentantul de la destinație va vedea transportul și va putea confirma sosirea.",
+      "announced": "Livrare anunțată.",
+      "arrive": "Confirmă sosirea la destinație",
+      "notAnnounced": "Livrarea nu a fost anunțată încă de logistică."
+    },
+    "seal": {
+      "title": "Montare sigiliu",
+      "step": "Pas {{n}}/3",
+      "number": "Număr sigiliu",
+      "continue": "Continuă",
+      "photoHelp": "Fotografiază sigiliul montat, cu numărul vizibil.",
+      "takePhoto": "Fotografiază",
+      "serverTime": "Ora oficială este cea a serverului, la trimitere.",
+      "send": "Trimite",
+      "sent": "Sigiliu trimis.",
+      "queued": "Salvat pe telefon – se trimite automat când ai semnal.",
+      "newNeeded": "Sigiliul anterior nu a trecut verificarea. Montează un sigiliu nou.",
+      "hidden": "număr ascuns – se citește fizic",
+      "photo": "Poză sigiliu",
+      "installedBy": "montat de {{name}}",
+      "numberDiffers": "număr diferit",
+      "damaged": "deteriorat",
+      "stage": {
+        "origin": "Verificare plecare",
+        "destination": "Verificare destinație"
+      }
+    },
+    "sealStatus": {
+      "installed": "Montat",
+      "verified_origin": "Verificat la plecare",
+      "verified_destination": "Verificat la destinație",
+      "mismatch": "Nepotrivit",
+      "damaged": "Deteriorat",
+      "replaced": "Înlocuit"
+    },
+    "verify": {
+      "originTitle": "Verificare sigiliu la plecare",
+      "originHelp": "Citește numărul de pe sigiliu și verifică dacă e intact. Montat de {{name}}; nu îl poate verifica aceeași persoană.",
+      "readNumber": "Numărul citit pe sigiliu",
+      "intact": "Intact",
+      "damaged": "Deteriorat",
+      "photoOptional": "Poză (opțional)",
+      "confirm": "Confirmă verificarea"
+    },
+    "gate": {
+      "title": "Ieșire pe poartă",
+      "help": "Transportul este aprobat. Verifică numărul camionului și șoferul ({{driver}}).",
+      "registration": "Numărul camionului de la poartă",
+      "confirm": "Confirmă ieșirea"
+    },
+    "dest": {
+      "title": "Verificare la destinație",
+      "readNumber": "Numărul sigiliului citit",
+      "notShown": "Numărul original nu este afișat: scrie ce citești pe sigiliu.",
+      "integrity": "Integritate",
+      "photo": "Poză sigiliu (obligatorie)",
+      "quantities": "Cantitățile primite corespund?",
+      "qtyOk": "Da, corespund",
+      "qtyBad": "Nu, sunt diferențe",
+      "qtyPhase3": "În Faza 3 se introduc greutățile, iar diferența peste 0,5% sau 50 kg se calculează automat.",
+      "notes": "Observații",
+      "confirm": "Confirmă recepția",
+      "incidentTitle": "Incident creat",
+      "managementNotified": "Managementul vede incidentul în aplicație. Transportul rămâne „Incident raportat” până la închiderea incidentului."
+    },
+    "seals": "Sigilii",
+    "files": "Fișiere ({{n}})",
+    "approvals": "Aprobări",
+    "history": "Istoric",
+    "decision": {
+      "pending": "În așteptare",
+      "approved": "Aprobat",
+      "rejected": "Respins"
+    },
+    "approvalType": {
+      "documentation": "Documentație",
+      "departure": "Plecare"
+    },
+    "purpose": {
+      "seal_installed": "Sigiliu montat",
+      "seal_origin": "Sigiliu la plecare",
+      "seal_destination": "Sigiliu la destinație",
+      "document": "Document",
+      "ticket_destination": "Bon cântar destinație",
+      "cargo_photo": "Poză marfă",
+      "incident": "Incident",
+      "other": "Altul"
+    },
+    "cancel": "Anulează transportul",
+    "cancelReason": "Motivul anulării",
+    "cancelConfirm": "Confirmă anularea",
+    "retake": "Refă"
+  },
+  "inc": {
+    "title": "Incidente",
+    "report": "Raportează incident",
+    "empty": "Niciun incident.",
+    "auto": "creat automat",
+    "reportedBy": "raportat de {{name}}",
+    "resolution": "Rezolvare",
+    "close": "Închide incidentul",
+    "closeHelp": "Închiderea o face managementul, nu cine a raportat incidentul.",
+    "category": "Categorie",
+    "severity": "Gravitate",
+    "description": "Ce s-a întâmplat",
+    "send": "Trimite",
+    "filter": {
+      "open": "Deschise",
+      "closed": "Închise",
+      "all": "Toate"
+    },
+    "status": {
+      "open": "Deschis",
+      "under_investigation": "În investigare",
+      "awaiting_approval": "Așteaptă aprobare",
+      "resolved": "Rezolvat",
+      "closed": "Închis"
+    },
+    "sev": {
+      "low": "Mică",
+      "medium": "Medie",
+      "high": "Mare"
+    },
+    "cat": {
+      "seal_mismatch": "Sigiliu nepotrivit",
+      "seal_damaged": "Sigiliu deteriorat",
+      "weight_discrepancy": "Diferență de cantitate",
+      "missing_documents": "Documente lipsă",
+      "unauthorized_visitor": "Vizitator neautorizat",
+      "unauthorized_vehicle": "Vehicul neautorizat",
+      "unapproved_removal": "Ieșire bunuri neaprobată",
+      "missing_delivery_verification": "Livrare neverificată",
+      "missing_shift": "Tură neacoperită",
+      "other": "Altele"
+    }
+  },
+  "nom": {
+    "title": "Parteneri și vehicule",
+    "fictional": "În mediul de test folosește doar date fictive.",
+    "partners": "Parteneri",
+    "vehicles": "Vehicule",
+    "newPartner": "Partener nou",
+    "newVehicle": "Vehicul nou",
+    "name": "Denumire",
+    "city": "Oraș",
+    "location": "Punct de livrare",
+    "address": "Adresă",
+    "registration": "Număr de înmatriculare",
+    "kindLabel": "Tip",
+    "kind": {
+      "truck": "Camion",
+      "trailer": "Remorcă",
+      "van": "Dubă"
+    }
+  },
+  "sync": {
+    "title": "Sincronizare",
+    "help": "Pozele și documentele se salvează întâi pe telefon și se trimit automat. Nu se șterg până nu le confirmă serverul.",
+    "pending": "{{n}} în așteptare",
+    "conflicts": "{{n}} conflict(e)",
+    "allSent": "Totul a fost trimis.",
+    "conflict": "Necesită decizia ta",
+    "waiting": "În așteptare",
+    "attempts": "{{n}} încercări",
+    "discard": "Renunță la el",
+    "discardConfirm": "Sigur renunți? Elementul se șterge de pe telefon."
   }
 }

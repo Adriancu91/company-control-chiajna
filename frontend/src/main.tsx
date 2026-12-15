@@ -6,6 +6,9 @@ import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import "./i18n";
 import "./styles/app.css";
+import { startSync } from "./offline/queue";
+
+startSync();
 
 // GitHub Pages has no server-side routing, so the demo build uses hash URLs.
 const Router = DEMO ? HashRouter : BrowserRouter;

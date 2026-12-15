@@ -504,3 +504,12 @@ def test_permission_added_by_release_reaches_existing_roles(db):
     assert "transport.gate_exit" in {p.code for p in guard.permissions}
     assert "transport.gate_exit" not in {p.code for p in driver.permissions}
     assert db.execute(select(RolePermission)).first() is not None
+
+
+def test_todo_lists_what_waits_for_each_person(w):
+    t = w.to_seal_step()
+    todo = lambda h: [x["id"] for x in w.c.get(f"{API}/transports?todo=true", headers=h).json()]  # noqa: E731
+    assert todo(w.dr) == [t["id"]]
+    assert todo(w.gd) == []
+    w.seal(t["id"], "SG-700")
+    assert todo(w.dr) == [] and todo(w.gd) == [t["id"]]

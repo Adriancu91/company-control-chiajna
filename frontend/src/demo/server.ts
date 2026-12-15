@@ -7,6 +7,7 @@
  */
 import type { AuditOut, Me, PermissionOut, RoleOut, TokenOut, UserOut } from "../api/types";
 import catalog from "./catalog.json";
+import { handleOps, resetOps } from "./ops";
 import { DEMO_USERS } from "./users";
 
 const DEMO_PASSWORD = "demo";
@@ -111,7 +112,17 @@ const save = () => ls.set(KEY, JSON.stringify(state));
 export function resetDemo() {
   ls.del(KEY);
   ss.del(SESSION_KEY);
+  resetOps(ls);
   state = load();
+}
+
+/** Demo role switcher: become another fictional user without typing a password. */
+export function demoSwitch(username: string) {
+  const u = state.users.find((x) => x.username === username);
+  if (u) ss.set(SESSION_KEY, u.id);
+}
+export function demoCurrentUsername(): string | null {
+  return state.users.find((x) => x.id === ss.get(SESSION_KEY))?.username ?? null;
 }
 
 function addAudit(
@@ -215,7 +226,7 @@ const token = (u: DemoUser): TokenOut => {
 
 type Body = Record<string, unknown>;
 
-function handle(method: string, path: string, body: Body, headers: Record<string, string>): Response {
+async function handle(method: string, path: string, body: Body, headers: Record<string, string>, rawBody: unknown): Promise<Response> {
   const [p, qs] = path.split("?");
   const q = new URLSearchParams(qs ?? "");
   const m = (re: RegExp) => p.match(re);
@@ -445,13 +456,25 @@ function handle(method: string, path: string, body: Body, headers: Record<string
     need(actor, "audit.read");
     return json(200, { ok: true, first_broken_id: null });
   }
+  const ops = await handleOps(method, p, q, rawBody, headers, {
+    actor: { id: actor.id, full_name: actor.full_name, roles: actor.role_codes, perms: effective(actor) },
+    users: state.users.filter((u) => u.status === "active").map((u) => ({ id: u.id, full_name: u.full_name, roles: u.role_codes, perms: effective(u) })),
+    audit: (action, entityType, entityId, before, after) => addAudit(state, actor, action, entityType, entityId, before, after),
+    problem: (status, code) => new Problem(status, code),
+    json,
+    store: ls,
+  });
+  if (ops) {
+    save();
+    return ops;
+  }
   throw new Problem(404, "not_found");
 }
 
 export async function demoFetch(method: string, path: string, body: unknown, headers: Record<string, string>): Promise<Response> {
   await new Promise((r) => setTimeout(r, 120)); // feel like a network call
   try {
-    return handle(method, path, (body ?? {}) as Body, headers);
+    return await handle(method, path, (body instanceof FormData ? {} : (body ?? {})) as Body, headers, body);
   } catch (e) {
     if (e instanceof Problem) return json(e.status, { code: e.code, detail: e.code, ...e.extra });
     return json(500, { code: "generic", detail: String(e) });

@@ -11,6 +11,12 @@ import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/RolesPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import UsersPage, { NewUserPage } from "./pages/UsersPage";
+import AdminPage, { NomenclaturePage } from "./pages/AdminPage";
+import IncidentsPage, { IncidentDetailPage, NewIncidentPage } from "./pages/IncidentsPage";
+import TransportDetailPage from "./pages/TransportDetailPage";
+import TransportFormPage from "./pages/TransportFormPage";
+import TransportsPage from "./pages/TransportsPage";
+import { SyncPage } from "./components/Sync";
 
 function Guard({ perm, children }: { perm?: string; children: ReactNode }) {
   const { can } = useAuth();
@@ -39,6 +45,16 @@ export default function App() {
         <Route path="admin/roluri" element={<Guard perm="role.manage"><RolesPage /></Guard>} />
         <Route path="audit" element={<Guard perm="audit.read"><AuditPage /></Guard>} />
         <Route path="profil" element={<ProfilePage />} />
+        <Route path="transporturi" element={<Guard perm="transport.read"><TransportsPage /></Guard>} />
+        <Route path="transporturi/nou" element={<Guard perm="transport.create"><TransportFormPage /></Guard>} />
+        <Route path="transporturi/:id" element={<Guard perm="transport.read"><TransportDetailPage /></Guard>} />
+        <Route path="transporturi/:id/editare" element={<Guard perm="transport.edit"><TransportFormPage /></Guard>} />
+        <Route path="incidente" element={<IncidentsPage />} />
+        <Route path="incidente/nou" element={<Guard perm="incident.report"><NewIncidentPage /></Guard>} />
+        <Route path="incidente/:id" element={<IncidentDetailPage />} />
+        <Route path="admin" element={<AdminPage />} />
+        <Route path="admin/nomenclatoare" element={<Guard perm="nomenclature.manage"><NomenclaturePage /></Guard>} />
+        <Route path="sincronizare" element={<SyncPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
