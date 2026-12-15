@@ -27,9 +27,14 @@ from app.models import (
     PartnerLocation,
     PriceVersion,
     Role,
+    SecurityPost,
+    SecurityShift,
     User,
     UserRole,
     Vehicle,
+    VehicleAccessException,
+    Visit,
+    Visitor,
 )
 from app.rbac.catalog import DEFAULT_ROLE_PERMISSIONS, ROLE_NAMES
 from app.rbac.service import set_role_permissions, sync_permission_catalog
@@ -42,6 +47,7 @@ DEMO_USERS = [
     ("demo.comercial", "Corina Comercial", "commercial_negotiator"),
     ("demo.sofer", "Sorin Șofer", "driver"),
     ("demo.paza", "Paul Pază", "security_guard"),
+    ("demo.paza2", "Petra Pază", "security_guard"),
     ("demo.livrare", "Liviu Livrare", "delivery_rep"),
     ("demo.aprobator", "Ana Aprobator", "management_approver"),
 ]
@@ -151,6 +157,74 @@ def seed_demo_prices(db: Session) -> None:
     db.flush()
 
 
+def seed_demo_security(db: Session) -> None:
+    """A guard post, a week of fictional shifts (with deliberate gaps), one visitor waiting.
+
+    The current day shift starts in 10 minutes, so it can be started right away in the demo.
+    """
+    if db.execute(select(SecurityPost)).first():
+        return
+    users = {u.username: u for u in db.execute(select(User)).scalars()}
+    manager, guard1, guard2 = users["demo.aprobator"], users["demo.paza"], users["demo.paza2"]
+    post = SecurityPost(name="Poarta principală")
+    db.add(post)
+    db.flush()
+    now = datetime.now(UTC).replace(second=0, microsecond=0)
+    first = now + timedelta(minutes=10)
+    # three completed days before, then the coming days; Saturday/Sunday nights left uncovered
+    for day in range(-3, 6):
+        for half, guard in ((0, guard1), (1, guard2)):
+            start = first + timedelta(days=day, hours=12 * half)
+            if day >= 3 and half == 1:
+                continue  # gap: nobody planned (shows up in the coverage report)
+            sh = SecurityShift(
+                post_id=post.id,
+                planned_user_id=guard.id,
+                planned_start=start,
+                planned_end=start + timedelta(hours=12),
+                created_by=manager.id,
+            )
+            if start < now:
+                late = timedelta(minutes=5 if day != -2 else 40)
+                sh.status, sh.actual_user_id = "completed", guard.id
+                sh.actual_start = start + late
+                sh.actual_end = min(start + timedelta(hours=12), now)
+                sh.handover_notes = (
+                    "Poarta 2 se închide greu; cheia de rezervă e la recepție (demo)."
+                    if sh.actual_end == now
+                    else "Fără evenimente deosebite (demo)."
+                )
+            db.add(sh)
+    visitor = Visitor(full_name="Mihai Vizitator", company="Service Fictiv SRL")
+    db.add(visitor)
+    db.flush()
+    db.add(
+        Visit(
+            code="VIZ-DEMO-0001",
+            visitor_id=visitor.id,
+            purpose="meeting",
+            host_user_id=users["demo.receptie"].id,
+            entry_at=now - timedelta(minutes=3),
+            entry_guard_id=guard1.id,
+            authorization_status="pending",
+        )
+    )
+    db.add(
+        VehicleAccessException(
+            employee_user_id=users["demo.sofer"].id,
+            vehicle_registration="B123DEM",
+            reason="Mașină personală, tura de noapte (demo).",
+            valid_from=date.today() - timedelta(days=10),
+            valid_to=date.today() + timedelta(days=80),
+            status="approved",
+            requested_by=users["demo.sofer"].id,
+            approved_by=manager.id,
+            approved_at=now,
+        )
+    )
+    db.flush()
+
+
 def _create_user(
     db: Session, username: str, full_name: str, role_code: str, password: str, must_change: bool
 ) -> User | None:
@@ -206,6 +280,7 @@ def main(argv: list[str]) -> int:
                 _create_user(db, username, name, role, password, False)
             seed_demo_nomenclature(db)
             seed_demo_prices(db)
+            seed_demo_security(db)
             print(f"{len(DEMO_USERS)} fictional demo users, partners, vehicles, prices ensured")
         elif cmd != "roles":
             print(__doc__)

@@ -30,7 +30,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
+    environment: &api-env
       CCC_ENV: ${CCC_ENV:-staging}
       CCC_DATABASE_URL: postgresql+psycopg://ccc_app:${CCC_APP_DB_PASSWORD}@db:5432/${CCC_DB_NAME:-ccc}
       CCC_MIGRATOR_DATABASE_URL: postgresql+psycopg://${CCC_DB_OWNER:-ccc_owner}:${CCC_DB_OWNER_PASSWORD}@db:5432/${CCC_DB_NAME:-ccc}
@@ -47,6 +47,18 @@ services:
     volumes:
       - files:/var/lib/ccc/files
     networks: [backend, frontend]
+
+  # Scheduled checks every 5 minutes: guard shifts not started after 15 minutes,
+  # anonymisation of visitor data after 90 days. Same image, no open ports.
+  worker:
+    image: ccc-api:${CCC_VERSION:-local}
+    restart: unless-stopped
+    depends_on: [api]
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *api-env
+      CCC_RUN_MIGRATIONS: "0"
+    networks: [backend]
 
   web:
     build:
