@@ -33,7 +33,7 @@ Depozitul `company-control-chiajna` era **public și complet gol** (fără commi
 
 1. **Aprobarea arhitecturii** (sau modificări).
 2. ~~Server de producție~~ – **decis**: GitHub public cu date fictive până la gata de folosit, apoi server propriu de tip workstation (existent + unul nou asemănător, propus ca rezervă/backup).
-2b. **Hosting de test**: confirmi VPS în UE (ex. Hetzner) cu Docker Compose? Pe ce cont se deschide?
+2b. ~~Hosting de test~~ – **decis**: VPS mic în UE cu Docker Compose, doar date fictive (contul se deschide la Faza 1).
 3. **Domeniu** pentru URL-ul de test (ex. `control-test.<domeniul-firmei>.ro`).
 4. **Protecția ramurii `main`** și **Secret Scanning + Push Protection** din setările GitHub (doar proprietarul le poate activa; îți dau pașii exacți la Faza 1).
 5. **Praguri implicite** (le poți schimba oricând din admin): diferență de greutate 1% sau 50 kg; retenție date vizitatori 90 de zile; alertă tură neîncepută după 15 minute.
