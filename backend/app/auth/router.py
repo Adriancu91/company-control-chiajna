@@ -28,7 +28,7 @@ from app.auth.service import (
     verify_totp,
 )
 from app.core.config import get_settings
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError
 from app.core.security import (
     create_token,
@@ -58,7 +58,7 @@ def _require_csrf(request: Request) -> None:
 
 
 @router.post("/login", response_model=TokenOut)
-def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = USE_DB):
     s = get_settings()
     ip = request.client.host if request.client else "unknown"
     if not login_limiter.hit(f"ip:{ip}", s.login_rate_per_ip, s.login_rate_window_seconds):
@@ -127,9 +127,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/mfa/verify", response_model=TokenOut)
-def mfa_verify(
-    body: MfaVerifyIn, request: Request, response: Response, db: Session = Depends(get_db)
-):
+def mfa_verify(body: MfaVerifyIn, request: Request, response: Response, db: Session = USE_DB):
     s = get_settings()
     ip = request.client.host if request.client else "unknown"
     if not login_limiter.hit(f"ip:{ip}", s.login_rate_per_ip, s.login_rate_window_seconds):
@@ -157,7 +155,7 @@ def mfa_verify(
 
 
 @router.post("/refresh", response_model=TokenOut)
-def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+def refresh(request: Request, response: Response, db: Session = USE_DB):
     _require_csrf(request)
     raw = request.cookies.get(REFRESH_COOKIE)
     if not raw:
@@ -171,9 +169,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
 
 
 @router.post("/logout", status_code=204)
-def logout(
-    response: Response, p: Principal = Depends(get_principal), db: Session = Depends(get_db)
-):
+def logout(response: Response, p: Principal = Depends(get_principal), db: Session = USE_DB):
     p.session.revoked_at = now_utc()
     p.session.revoke_reason = "logout"
     record(db, actor=p.user, action="auth.logout", entity_type="user", entity_id=str(p.user.id))
@@ -188,9 +184,7 @@ def me(p: Principal = Depends(get_principal)):
 
 
 @router.post("/language", response_model=UserMe)
-def set_language(
-    body: LanguageIn, p: Principal = Depends(get_principal), db: Session = Depends(get_db)
-):
+def set_language(body: LanguageIn, p: Principal = Depends(get_principal), db: Session = USE_DB):
     p.user.language = body.language
     return user_me(p.user)
 
@@ -200,7 +194,7 @@ def change_password(
     body: ChangePasswordIn,
     response: Response,
     p: Principal = Depends(get_principal),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     if not verify_password(body.current_password, p.user.password_hash):
         raise AppError(400, "invalid_current_password", "Current password is incorrect")
@@ -238,7 +232,7 @@ def change_password(
 
 
 @router.post("/mfa/setup", response_model=MfaSetupOut)
-def mfa_setup(p: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+def mfa_setup(p: Principal = Depends(get_principal), db: Session = USE_DB):
     if p.user.mfa_enabled:
         raise AppError(409, "mfa_already_enabled", "MFA already enabled")
     secret = pyotp.random_base32()
@@ -251,9 +245,7 @@ def mfa_setup(p: Principal = Depends(get_principal), db: Session = Depends(get_d
 
 
 @router.post("/mfa/enable", response_model=UserMe)
-def mfa_enable(
-    body: MfaCodeIn, p: Principal = Depends(get_principal), db: Session = Depends(get_db)
-):
+def mfa_enable(body: MfaCodeIn, p: Principal = Depends(get_principal), db: Session = USE_DB):
     if p.user.mfa_enabled:
         raise AppError(409, "mfa_already_enabled", "MFA already enabled")
     if not p.user.mfa_secret or not verify_totp(p.user, body.code):
@@ -266,9 +258,7 @@ def mfa_enable(
 
 
 @router.post("/mfa/disable", response_model=UserMe)
-def mfa_disable(
-    body: MfaDisableIn, p: Principal = Depends(get_principal), db: Session = Depends(get_db)
-):
+def mfa_disable(body: MfaDisableIn, p: Principal = Depends(get_principal), db: Session = USE_DB):
     if not verify_password(body.password, p.user.password_hash):
         raise AppError(400, "invalid_current_password", "Password is incorrect")
     p.user.mfa_enabled = False

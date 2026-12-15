@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden, not_found
 from app.models import Partner, PartnerLocation, User, Vehicle
 from app.operations.common import normalize_registration
@@ -58,7 +58,7 @@ def vehicle_out(v: Vehicle) -> VehicleOut:
 
 
 @router.get("/partners", response_model=list[PartnerOut])
-def list_partners(p: Principal = Depends(_reader), db: Session = Depends(get_db)):
+def list_partners(p: Principal = Depends(_reader), db: Session = USE_DB):
     return [partner_out(x) for x in db.execute(select(Partner).order_by(Partner.name)).scalars()]
 
 
@@ -66,7 +66,7 @@ def list_partners(p: Principal = Depends(_reader), db: Session = Depends(get_db)
 def create_partner(
     body: PartnerIn,
     p: Principal = Depends(require("nomenclature.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     if db.execute(select(Partner).where(Partner.name == body.name.strip())).first():
         raise AppError(409, "partner_exists", "A partner with this name exists")
@@ -99,7 +99,7 @@ def add_location(
     partner_id: uuid.UUID,
     body: LocationIn,
     p: Principal = Depends(require("nomenclature.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     x = db.get(Partner, partner_id)
     if x is None:
@@ -122,7 +122,7 @@ def add_location(
 
 
 @router.get("/vehicles", response_model=list[VehicleOut])
-def list_vehicles(p: Principal = Depends(_reader), db: Session = Depends(get_db)):
+def list_vehicles(p: Principal = Depends(_reader), db: Session = USE_DB):
     return [
         vehicle_out(v) for v in db.execute(select(Vehicle).order_by(Vehicle.registration)).scalars()
     ]
@@ -132,7 +132,7 @@ def list_vehicles(p: Principal = Depends(_reader), db: Session = Depends(get_db)
 def create_vehicle(
     body: VehicleIn,
     p: Principal = Depends(require("nomenclature.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     reg = normalize_registration(body.registration)
     if len(reg) < 4:
@@ -169,9 +169,7 @@ def _people(db: Session, perm: str, role: str | None = None) -> list[PersonOut]:
 
 
 @router.get("/transport-options", response_model=TransportOptions)
-def transport_options(
-    p: Principal = Depends(require("transport.create")), db: Session = Depends(get_db)
-):
+def transport_options(p: Principal = Depends(require("transport.create")), db: Session = USE_DB):
     """Everything the 'new transport' form needs, in one call."""
     return TransportOptions(
         partners=[

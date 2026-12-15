@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.audit.service import verify_chain
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.models import AuditEvent, User
 from app.rbac.deps import Principal, require
 
@@ -52,7 +52,7 @@ def list_events(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
     p: Principal = Depends(require("audit.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     stmt = (
         select(AuditEvent, User.full_name)
@@ -97,6 +97,6 @@ def list_events(
 
 
 @router.get("/verify", response_model=ChainStatus)
-def verify(p: Principal = Depends(require("audit.read")), db: Session = Depends(get_db)):
+def verify(p: Principal = Depends(require("audit.read")), db: Session = USE_DB):
     ok, broken = verify_chain(db)
     return ChainStatus(ok=ok, first_broken_id=broken)

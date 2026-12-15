@@ -11,7 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, not_found
 from app.models import Attachment, Incident, IncidentStatusHistory, Transport, User
 from app.operations.attachments import attachment_out
@@ -121,7 +121,7 @@ def incident_out(db: Session, inc: Incident, p: Principal, full: bool = False) -
 def list_incidents(
     status: str | None = Query(default=None, pattern="^(open|closed)$"),
     p: Principal = Depends(require("incident.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     stmt = select(Incident).order_by(Incident.created_at.desc()).limit(300)
     if status == "open":
@@ -143,7 +143,7 @@ def list_incidents(
 def get_incident(
     incident_id: uuid.UUID,
     p: Principal = Depends(require("incident.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     inc = db.get(Incident, incident_id)
     if inc is None or not can_see_incident(db, p, inc):
@@ -155,7 +155,7 @@ def get_incident(
 def report_incident(
     body: IncidentCreate,
     p: Principal = Depends(require("incident.report")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     from app.operations.transports import create_incident, visible_transport
 
@@ -177,7 +177,7 @@ def close_incident(
     incident_id: uuid.UUID,
     body: IncidentClose,
     p: Principal = Depends(require("incident.approve_closure")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     from app.operations.transports import on_incident_closed
 

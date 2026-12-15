@@ -74,3 +74,32 @@ def test_validation_errors_are_problem_json(client):
 def test_oversized_inputs_rejected(client):
     r = client.post("/api/v1/auth/login", json={"username": "a" * 500, "password": "b"})
     assert r.status_code == 422
+
+
+def test_db_session_commits_before_the_response_is_sent():
+    """A request-scoped session would commit after the response: a client could see 201
+    and act on it before the row is visible, or even though the commit then failed."""
+    from fastapi.routing import APIRoute
+
+    from app.core.db import get_db
+
+    def walk(dep):
+        for sub in dep.dependencies:
+            if sub.call is get_db:
+                yield sub
+            yield from walk(sub)
+
+    def routes(items):
+        for r in items:
+            inner = getattr(r, "original_router", None)  # included routers are kept lazily
+            if inner is not None:
+                yield from routes(inner.routes)
+            elif isinstance(r, APIRoute):
+                yield r
+
+    found = 0
+    for route in routes(create_app().routes):
+        for dep in walk(route.dependant):
+            found += 1
+            assert dep.scope == "function", f"{route.path}: get_db must use scope='function'"
+    assert found > 50

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.auth.service import revoke_all_sessions
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, not_found
 from app.core.security import hash_password, validate_password_strength
 from app.models import Permission, Role, User, UserRole
@@ -117,7 +117,7 @@ def list_users(
     q: str | None = Query(default=None, max_length=64),
     status: str | None = Query(default=None, pattern="^(active|suspended)$"),
     p: Principal = Depends(require("user.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     stmt = select(User).order_by(User.full_name)
     if q:
@@ -132,14 +132,14 @@ def list_users(
 
 @router.get("/users/{user_id}", response_model=UserOut)
 def get_user(
-    user_id: uuid.UUID, p: Principal = Depends(require("user.read")), db: Session = Depends(get_db)
+    user_id: uuid.UUID, p: Principal = Depends(require("user.read")), db: Session = USE_DB
 ):
     return _user_out(_get_user(db, user_id))
 
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def create_user(
-    body: UserCreate, p: Principal = Depends(require("user.manage")), db: Session = Depends(get_db)
+    body: UserCreate, p: Principal = Depends(require("user.manage")), db: Session = USE_DB
 ):
     if db.execute(select(User).where(func.lower(User.username) == body.username.lower())).first():
         raise AppError(409, "username_taken", "Username already exists")
@@ -179,7 +179,7 @@ def update_user(
     user_id: uuid.UUID,
     body: UserUpdate,
     p: Principal = Depends(require("user.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     _check_version(u.version, body.version)
@@ -205,7 +205,7 @@ def set_user_roles(
     user_id: uuid.UUID,
     body: UserRolesIn,
     p: Principal = Depends(require("user.manage", "role.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     before = _snapshot(u)
@@ -233,7 +233,7 @@ def set_overrides(
     user_id: uuid.UUID,
     body: UserOverridesIn,
     p: Principal = Depends(require("user.manage", "role.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     before = _snapshot(u)
@@ -262,7 +262,7 @@ def set_overrides(
 def suspend_user(
     user_id: uuid.UUID,
     p: Principal = Depends(require("user.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     if u.id == p.user.id:
@@ -289,7 +289,7 @@ def suspend_user(
 def reactivate_user(
     user_id: uuid.UUID,
     p: Principal = Depends(require("user.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     before = _snapshot(u)
@@ -314,7 +314,7 @@ def reset_password(
     user_id: uuid.UUID,
     body: ResetPasswordIn,
     p: Principal = Depends(require("user.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     u = _get_user(db, user_id)
     problem = validate_password_strength(body.temporary_password)
@@ -350,7 +350,7 @@ def _role_out(db: Session, r: Role) -> RoleOut:
 
 
 @router.get("/permissions", response_model=list[PermissionOut])
-def list_permissions(p: Principal = Depends(require("user.read")), db: Session = Depends(get_db)):
+def list_permissions(p: Principal = Depends(require("user.read")), db: Session = USE_DB):
     rows = db.execute(select(Permission).order_by(Permission.module, Permission.code)).scalars()
     return [
         PermissionOut(
@@ -364,13 +364,13 @@ def list_permissions(p: Principal = Depends(require("user.read")), db: Session =
 
 
 @router.get("/roles", response_model=list[RoleOut])
-def list_roles(p: Principal = Depends(require("user.read")), db: Session = Depends(get_db)):
+def list_roles(p: Principal = Depends(require("user.read")), db: Session = USE_DB):
     return [_role_out(db, r) for r in db.execute(select(Role).order_by(Role.code)).scalars()]
 
 
 @router.post("/roles", response_model=RoleOut, status_code=201)
 def create_role(
-    body: RoleCreate, p: Principal = Depends(require("role.manage")), db: Session = Depends(get_db)
+    body: RoleCreate, p: Principal = Depends(require("role.manage")), db: Session = USE_DB
 ):
     if db.execute(select(Role).where(Role.code == body.code)).first():
         raise AppError(409, "role_code_taken", "Role code already exists")
@@ -397,7 +397,7 @@ def update_role(
     role_id: uuid.UUID,
     body: RoleUpdate,
     p: Principal = Depends(require("role.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     r = db.get(Role, role_id)
     if r is None:
@@ -441,7 +441,7 @@ def update_role(
 def delete_role(
     role_id: uuid.UUID,
     p: Principal = Depends(require("role.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     r = db.get(Role, role_id)
     if r is None:

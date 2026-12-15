@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.core.config import get_settings
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden, not_found
 from app.models import (
     Approval,
@@ -257,7 +257,7 @@ def list_prices(
     partner_id: uuid.UUID | None = None,
     pending: bool = Query(default=False, description="only sheets with a version to decide"),
     p: Principal = Depends(require("price.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     stmt = select(CommercialPrice)
     if partner_id:
@@ -273,7 +273,7 @@ def list_prices(
 def propose_price(
     body: PriceVersionIn,
     p: Principal = Depends(require("price.propose")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     if db.get(Partner, body.partner_id) is None:
         raise AppError(422, "unknown_partner", "Unknown partner")
@@ -341,7 +341,7 @@ def decide_price(
     body: Decision,
     request: Request,
     p: Principal = Depends(require("price.approve")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     ensure_online(request)
     v = db.execute(
@@ -421,7 +421,7 @@ def decide_price(
 
 
 @router.get("/prices/expiring", response_model=list[PriceSheetOut])
-def expiring_prices(p: Principal = Depends(require("price.read")), db: Session = Depends(get_db)):
+def expiring_prices(p: Principal = Depends(require("price.read")), db: Session = USE_DB):
     limit = today() + timedelta(days=get_settings().price_expiry_warning_days)
     sheet_ids = db.execute(
         select(PriceVersion.commercial_price_id).where(
@@ -444,7 +444,7 @@ def expiring_prices(p: Principal = Depends(require("price.read")), db: Session =
 def recompute_prices(
     transport_id: uuid.UUID,
     p: Principal = Depends(require("transport.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     from app.operations.transports import _get, can_see, detail
 

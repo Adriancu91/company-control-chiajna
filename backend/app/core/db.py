@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 
+from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -38,3 +39,9 @@ def get_db() -> Iterator[Session]:
         raise
     finally:
         db.close()
+
+
+# The session is committed when the endpoint returns, *before* the response is sent.
+# With the default "request" scope FastAPI would commit after sending, so a client
+# could act on a 201 before the row is visible (or even if the commit then failed).
+USE_DB = Depends(get_db, scope="function")

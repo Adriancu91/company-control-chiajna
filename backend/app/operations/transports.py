@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.core.config import get_settings
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden, not_found
 from app.models import (
     Approval,
@@ -532,7 +532,7 @@ def list_transports(
     limit: int = Query(default=100, ge=1, le=500),
     todo: bool = Query(default=False, description="only transports waiting for me"),
     p: Principal = Depends(require("transport.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     stmt = select(Transport).order_by(Transport.scheduled_at.desc()).limit(limit)
     if todo:
@@ -557,7 +557,7 @@ def list_transports(
 def get_transport(
     transport_id: uuid.UUID,
     p: Principal = Depends(get_active_principal),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     return detail(db, visible_transport(db, p, transport_id), p)
 
@@ -605,7 +605,7 @@ def create_transport(
     body: TransportCreate,
     request: Request,
     p: Principal = Depends(require("transport.create")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     def run():
         _validate_refs(db, body)
@@ -637,7 +637,7 @@ def update_transport(
     transport_id: uuid.UUID,
     body: TransportUpdate,
     p: Principal = Depends(require("transport.edit")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     t = _get(db, transport_id, lock=True)
     _require_status(t, *EDITABLE)
@@ -668,7 +668,7 @@ def update_transport(
 def assign(
     transport_id: uuid.UUID,
     p: Principal = Depends(require("transport.assign")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     t = _get(db, transport_id, lock=True)
     _require_status(t, "draft")
@@ -694,7 +694,7 @@ def assign(
 def submit_documentation(
     transport_id: uuid.UUID,
     p: Principal = Depends(get_active_principal),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     if not (p.has("transport.submit") or p.has("cargo.submit")):
         raise forbidden("missing_permission", "Missing permission: cargo.submit")
@@ -758,7 +758,7 @@ def decide_documentation(
     body: Decision,
     request: Request,
     p: Principal = Depends(require("documentation.approve")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     ensure_online(request)
     t = _get(db, transport_id, lock=True)
@@ -801,7 +801,7 @@ def register_seal(
     body: SealCreate,
     request: Request,
     p: Principal = Depends(require("seal.register", "seal.photo")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     def run():
         t = _get(db, transport_id, lock=True)
@@ -850,7 +850,7 @@ def verify_origin(
     seal_id: uuid.UUID,
     body: SealCheck,
     p: Principal = Depends(require("seal.verify_origin")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     seal = db.get(Seal, seal_id)
     if seal is None:
@@ -928,7 +928,7 @@ def decide_departure(
     body: Decision,
     request: Request,
     p: Principal = Depends(require("departure.approve")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     ensure_online(request)
     t = _get(db, transport_id, lock=True)
@@ -957,7 +957,7 @@ def gate_exit(
     body: GateExit,
     request: Request,
     p: Principal = Depends(require("transport.gate_exit")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     ensure_online(request)
     t = _get(db, transport_id, lock=True)
@@ -980,7 +980,7 @@ def announce_delivery(
     transport_id: uuid.UUID,
     body: DeliveryAnnounce,
     p: Principal = Depends(require("delivery.announce")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     t = _get(db, transport_id, lock=True)
     if t.status in {"cancelled", "completed", "incident_reported", "arrived"}:
@@ -1023,7 +1023,7 @@ def _delivery(db: Session, t: Transport) -> Delivery:
 def confirm_arrival(
     transport_id: uuid.UUID,
     p: Principal = Depends(require("delivery.verify")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     t = _get(db, transport_id, lock=True)
     if not can_see(p, t):
@@ -1042,7 +1042,7 @@ def verify_destination(
     body: DestinationCheck,
     request: Request,
     p: Principal = Depends(require("seal.verify_destination", "delivery.confirm")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     ensure_online(request)
     t = _get(db, transport_id, lock=True)
@@ -1172,7 +1172,7 @@ def cancel(
     transport_id: uuid.UUID,
     body: Reason,
     p: Principal = Depends(require("transport.cancel")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     t = _get(db, transport_id, lock=True)
     _require_status(t, *CANCELLABLE)

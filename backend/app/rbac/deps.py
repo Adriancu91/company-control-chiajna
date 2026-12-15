@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden
 from app.core.security import decode_token, now_utc
 from app.models import AuthSession, User
@@ -25,7 +25,7 @@ def _unauthorized(code: str = "not_authenticated") -> AppError:
     return AppError(401, code, "Authentication required")
 
 
-def get_principal(request: Request, db: Session = Depends(get_db)) -> Principal:
+def get_principal(request: Request, db: Session = USE_DB) -> Principal:
     auth = request.headers.get("authorization", "")
     if not auth.lower().startswith("bearer "):
         raise _unauthorized()

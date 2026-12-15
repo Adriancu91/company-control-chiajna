@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden, not_found
 from app.models import Attachment, CargoCategory, CargoItem, Transport, User, WeighingRecord
 from app.operations.common import idempotent
@@ -121,7 +121,7 @@ def _reader(p: Principal = Depends(get_active_principal)) -> Principal:
 
 
 @router.get("/cargo-categories", response_model=list[CategoryOut])
-def list_categories(p: Principal = Depends(_reader), db: Session = Depends(get_db)):
+def list_categories(p: Principal = Depends(_reader), db: Session = USE_DB):
     rows = db.execute(select(CargoCategory).order_by(CargoCategory.name_ro)).scalars()
     return [category_out(c) for c in rows]
 
@@ -130,7 +130,7 @@ def list_categories(p: Principal = Depends(_reader), db: Session = Depends(get_d
 def create_category(
     body: CategoryIn,
     p: Principal = Depends(require("nomenclature.manage")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     c = CargoCategory(**body.model_dump())
     db.add(c)
@@ -233,7 +233,7 @@ def add_cargo_line(
     body: CargoItemIn,
     request: Request,
     p: Principal = Depends(require("cargo.edit")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     def run():
         t = _transport_for_cargo(db, p, transport_id)
@@ -277,7 +277,7 @@ def update_cargo_line(
     cargo_id: uuid.UUID,
     body: CargoItemUpdate,
     p: Principal = Depends(require("cargo.edit")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     c = _line(db, cargo_id)
     t = _transport_for_cargo(db, p, c.transport_id)
@@ -321,7 +321,7 @@ def update_cargo_line(
 def delete_cargo_line(
     cargo_id: uuid.UUID,
     p: Principal = Depends(require("cargo.edit")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     c = _line(db, cargo_id)
     t = _transport_for_cargo(db, p, c.transport_id)

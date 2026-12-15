@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.core.config import get_settings
-from app.core.db import get_db
+from app.core.db import USE_DB
 from app.core.errors import AppError, not_found
 from app.models import Attachment, Incident, User
 from app.operations.common import idempotent
@@ -76,7 +76,7 @@ def upload(
     client_sha256: str | None = Form(default=None, max_length=64),
     client_captured_at: datetime | None = Form(default=None),
     p: Principal = Depends(require("attachment.upload")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     if purpose not in PURPOSES:
         raise AppError(422, "validation_error", "Unknown purpose")
@@ -142,7 +142,7 @@ def upload(
 def download(
     attachment_id: uuid.UUID,
     p: Principal = Depends(require("attachment.read")),
-    db: Session = Depends(get_db),
+    db: Session = USE_DB,
 ):
     a = db.get(Attachment, attachment_id)
     if a is None:
