@@ -136,6 +136,8 @@ test("negotiator proposes a price and another person approves it", async ({ brow
   await cm.locator("#pp").selectOption({ label: "Metal Test SA" });
   await cm.locator("#pk").selectOption({ label: category });
   await cm.locator("#pv").fill("2.50");
+  // the form must fit the phone screen (no sideways scrolling, which also breaks taps)
+  expect(await cm.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await cm.getByRole("button", { name: "Trimite spre aprobare" }).click();
   await expect(cm.getByText("Prețul a fost trimis spre aprobare.")).toBeVisible();
   // the negotiator cannot approve their own price
