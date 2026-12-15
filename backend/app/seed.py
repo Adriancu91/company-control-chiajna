@@ -160,7 +160,7 @@ def seed_demo_prices(db: Session) -> None:
 def seed_demo_security(db: Session) -> None:
     """A guard post, a week of fictional shifts (with deliberate gaps), one visitor waiting.
 
-    The current day shift starts in 10 minutes, so it can be started right away in the demo.
+    The current shift starts at the next half hour, so it can be started right away in the demo.
     """
     if db.execute(select(SecurityPost)).first():
         return
@@ -170,7 +170,8 @@ def seed_demo_security(db: Session) -> None:
     db.add(post)
     db.flush()
     now = datetime.now(UTC).replace(second=0, microsecond=0)
-    first = now + timedelta(minutes=10)
+    # the next half hour, so the guard can start it right away (30 minutes early is allowed)
+    first = now.replace(minute=0) + timedelta(minutes=30 if now.minute < 30 else 60)
     # three completed days before, then the coming days; Saturday/Sunday nights left uncovered
     for day in range(-3, 6):
         for half, guard in ((0, guard1), (1, guard2)):

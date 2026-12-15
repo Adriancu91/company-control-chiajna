@@ -27,7 +27,7 @@ export function DemoBanner({ switcher = false }: { switcher?: boolean }) {
             m.demoSwitch(next);
             location.reload();
           }}>
-            {DEMO_USERS.map(([u, , role]) => <option key={u} value={u}>{roleName(role)}</option>)}
+            {DEMO_USERS.map(([u, name, role]) => <option key={u} value={u}>{roleName(role)} · {name.split(" ")[0]}</option>)}
           </select>
         </label>
       )}

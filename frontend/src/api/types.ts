@@ -168,8 +168,51 @@ export interface PriceSheetOut {
 export interface IncidentOut {
   id: string; code: string; category: string; severity: "low" | "medium" | "high"; description: string;
   status: string; auto_generated: boolean; source_entity_type: string | null; source_entity_id: string | null;
-  source_code: string | null; reported_by: Ref; created_at: string; resolution_notes: string | null;
+  source_code: string | null; reported_by: Ref | null; responsible: Ref | null; investigator: Ref | null;
+  created_at: string; resolution_notes: string | null;
   closed_by: Ref | null; closed_at: string | null;
   history: { from_status: string | null; to_status: string; changed_by: Ref | null; changed_at: string; note: string | null }[];
-  attachments: AttachmentOut[]; can_close: boolean; version: number;
+  attachments: AttachmentOut[]; can_close: boolean; actions: ("assign" | "propose" | "decide" | "close")[]; version: number;
 }
+
+// ---------------------------------------------------------------- Phase 4: gate, removals, shifts
+
+export interface VisitorOut { id: string; full_name: string; company: string | null; id_document_last4: string | null; last_visit_at: string | null; anonymized: boolean }
+export interface VisitOut {
+  id: string; code: string; visitor: VisitorOut; purpose: string; host: Ref | null; vehicle_registration: string | null;
+  entry_at: string; entry_client_at: string | null; entry_guard: Ref; exit_at: string | null; exit_client_at: string | null;
+  exit_guard: Ref | null; authorization_status: "not_required" | "pending" | "authorized" | "refused";
+  authorized_by: Ref | null; authorized_at: string | null; notes: string | null;
+  can_authorize: boolean; can_exit: boolean; incidents: IncidentRef[]; version: number;
+}
+export interface VisitOptions { hosts: Ref[]; purposes: string[]; purposes_without_authorization: string[] }
+export interface VehicleCheck { registration: string; result: "company_vehicle" | "exception" | "none"; detail: string | null; valid_to: string | null }
+export interface VehicleExceptionOut {
+  id: string; employee: Ref; vehicle_registration: string; reason: string; valid_from: string; valid_to: string;
+  status: "pending" | "approved" | "rejected" | "revoked"; requested_by: Ref; requested_at: string;
+  approved_by: Ref | null; approved_at: string | null; decision_comment: string | null; can_decide: boolean;
+}
+export interface RemovalItem { id?: string; description: string; quantity: string; unit: string }
+export type RemovalAction = "edit" | "submit" | "cancel" | "decide" | "gate_check";
+export interface RemovalOut {
+  id: string; code: string; status: "draft" | "pending_approval" | "approved" | "rejected" | "completed" | "cancelled";
+  reason: string; destination: string | null; requested_by: Ref; created_at: string; submitted_at: string | null;
+  approved_by: Ref | null; approved_at: string | null; decision_comment: string | null;
+  gate_checked_by: Ref | null; gate_checked_at: string | null; gate_notes: string | null;
+  items: RemovalItem[]; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: RemovalAction[]; version: number;
+}
+export interface PostOut { id: string; name: string; active: boolean }
+export interface LogOut { id: number; kind: string; text: string; user: Ref; logged_at: string; client_logged_at: string | null }
+export interface ShiftOut {
+  id: string; post: PostOut; planned_user: Ref; planned_start: string; planned_end: string;
+  actual_user: Ref | null; actual_start: string | null; actual_end: string | null;
+  status: "planned" | "active" | "completed" | "missed" | "cancelled"; handover_notes: string | null;
+  previous_handover: string | null; previous_guard: Ref | null; logs: LogOut[]; incidents: IncidentRef[];
+  can_start: boolean; can_end: boolean; can_log: boolean; can_cancel: boolean; version: number;
+}
+export interface GapOut { post: PostOut; start: string; end: string; hours: number }
+export interface CoverageOut {
+  start: string; end: string; total_hours: number; planned_hours: number; actual_hours: number;
+  planned_pct: number; actual_pct: number; days: { day: string; planned_hours: number; actual_hours: number }[]; gaps: GapOut[];
+}
+export interface ShiftOptions { posts: PostOut[]; guards: Ref[] }

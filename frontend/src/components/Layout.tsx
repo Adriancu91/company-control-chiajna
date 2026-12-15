@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
 import { DemoBanner } from "../demo/DemoUi";
@@ -15,9 +15,9 @@ export default function Layout() {
     { to: "/", label: t("nav.home"), icon: "⌂", show: true },
     { to: "/transporturi", label: t("nav.transports"), icon: "🚚", show: can("transport.read") },
     { to: "/preturi", label: t("nav.prices"), icon: "🏷", show: can("price.read") },
+    { to: "/paza", label: t("nav.security"), icon: "🛡", show: true },
     { to: "/incidente", label: t("nav.incidents"), icon: "⚠", show: can("incident.read") || can("incident.report") },
     { to: "/admin", label: t("nav.admin"), icon: "⚙", show: admin },
-    { to: "/profil", label: t("nav.profile"), icon: "👤", show: true },
   ].filter((i) => i.show);
 
   return (
@@ -32,6 +32,7 @@ export default function Layout() {
           <span className={`dot ${online ? "" : "off"}`} />
           {online ? t("common.online") : t("common.offline")}
         </span>
+        <Link to="/profil" className="me" aria-label={t("nav.profile")} title={t("nav.profile")}>👤</Link>
       </header>
       {import.meta.env.VITE_DEMO === "1" && <DemoBanner switcher />}
       {!online && <div className="banner">{t("net.offline")}</div>}

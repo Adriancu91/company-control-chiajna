@@ -6,6 +6,8 @@ import type { IncidentOut, PriceSheetOut, RoleOut, TransportSummary } from "../a
 import { useAuth } from "../auth/AuthContext";
 import { Loading } from "../components/ui";
 import { TransportCard } from "./TransportsPage";
+import { PendingVisits } from "./GatePage";
+import type { RemovalOut, ShiftOut } from "../api/types";
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
@@ -15,6 +17,8 @@ export default function HomePage() {
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
   const [pricesPending, setPricesPending] = useState<PriceSheetOut[]>([]);
   const [pricesExpiring, setPricesExpiring] = useState<PriceSheetOut[]>([]);
+  const [shift, setShift] = useState<ShiftOut | null>(null);
+  const [removals, setRemovals] = useState<RemovalOut[]>([]);
 
   useEffect(() => {
     if (can("user.read")) get<RoleOut[]>("/roles").then(setRoles).catch(() => undefined);
@@ -23,6 +27,9 @@ export default function HomePage() {
     if (can("incident.read")) get<IncidentOut[]>("/incidents?status=open").then(setIncidents).catch(() => undefined);
     if (can("price.approve")) get<PriceSheetOut[]>("/prices?pending=true").then(setPricesPending).catch(() => undefined);
     if (can("price.read")) get<PriceSheetOut[]>("/prices/expiring").then(setPricesExpiring).catch(() => undefined);
+    if (can("shift.start_end")) get<ShiftOut | null>("/shifts/current").then(setShift).catch(() => undefined);
+    if (can("removal.approve")) get<RemovalOut[]>("/removals?scope=pending").then((r) => setRemovals(r.filter((x) => x.actions.includes("decide")))).catch(() => undefined);
+    else if (can("removal.gate_check")) get<RemovalOut[]>("/removals?scope=gate").then(setRemovals).catch(() => undefined);
   }, [can]);
 
   if (!user) return null;
@@ -42,6 +49,18 @@ export default function HomePage() {
       )}
       {can("transport.create") && <Link className="btn block" style={{ marginTop: ".8rem" }} to="/transporturi/nou">+ {t("tr.new")}</Link>}
 
+      {shift && (shift.can_start || shift.status === "active") && (
+        <Link className="listitem row" to="/ture" style={{ marginTop: ".8rem" }}>
+          <span>🕒 {shift.status === "active" ? t("home.shiftActive", { post: shift.post.name }) : t("home.shiftToStart", { post: shift.post.name })}</span>
+          <span className={`badge ${shift.status === "active" ? "ok" : "warn"}`}>{t(`shift.status.${shift.status}`)}</span>
+        </Link>
+      )}
+      {removals.length > 0 && (
+        <Link className="listitem row" to="/iesiri" style={{ marginTop: ".5rem" }}>
+          <span>📦 {t(can("removal.approve") ? "home.removalsPending" : "home.removalsGate", { n: removals.length })}</span><span className="badge warn">⏳</span>
+        </Link>
+      )}
+      {can("visitor.authorize") && <PendingVisits />}
       {pricesPending.some((s) => s.actions.includes("decide")) && (
         <Link className="listitem row" to="/preturi" style={{ marginTop: ".8rem" }}>
           <span>🏷 {t("home.pricesPending", { n: pricesPending.filter((s) => s.actions.includes("decide")).length })}</span><span className="badge warn">⏳</span>
@@ -69,7 +88,7 @@ export default function HomePage() {
       <h2>{t("home.upcoming")}</h2>
       <div className="alert info">{t("home.phaseNote")}</div>
       <div className="list">
-        {(["security", "dashboard"] as const).map((m) => (
+        {(["dashboard"] as const).map((m) => (
           <div key={m} className="listitem row"><span>{t(`home.modules.${m}`)}</span><span className="badge warn">⏳</span></div>
         ))}
       </div>

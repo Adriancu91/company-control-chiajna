@@ -6,6 +6,7 @@ export const DEMO_USERS: [username: string, fullName: string, role: string][] = 
   ["demo.comercial", "Corina Comercial", "commercial_negotiator"],
   ["demo.sofer", "Sorin Șofer", "driver"],
   ["demo.paza", "Paul Pază", "security_guard"],
+  ["demo.paza2", "Petra Pază", "security_guard"],
   ["demo.livrare", "Liviu Livrare", "delivery_rep"],
   ["demo.aprobator", "Ana Aprobator", "management_approver"],
 ];

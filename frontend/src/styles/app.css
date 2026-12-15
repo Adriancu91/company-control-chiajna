@@ -200,3 +200,26 @@ details.card summary { cursor: pointer; min-height: 32px; }
   .linkish { color: #93c5fd; }
 }
 .bottomnav:has(a:nth-child(6)) a { font-size: .68rem; }
+
+/* Phase 4: gate, removals, guard shifts */
+.topbar .me { text-decoration: none; font-size: 1.25rem; line-height: 1; padding: .3rem; border-radius: 999px; }
+.visit .actions, .removal .actions { margin-top: .4rem; }
+.items { margin: .4rem 0; padding-left: 1.2rem; }
+.removal-item { background: transparent; }
+.check { display: flex; align-items: center; gap: .5rem; font-weight: 600; margin-top: .5rem; }
+.check input { width: auto; min-height: 0; }
+.handover { margin: .6rem 0; }
+.log-form, .handover-form { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .4rem; }
+.log-form h3, .handover-form h3 { font-size: 1rem; margin: .4rem 0; }
+.logs { margin-top: .6rem; }
+.shift-row { padding: .35rem 0; border-bottom: 1px solid var(--line); gap: .5rem; }
+.shift-row:last-child { border-bottom: 0; }
+.shift-row > span:last-child { display: flex; gap: .3rem; align-items: center; flex-shrink: 0; }
+.coverage .bars { display: flex; gap: 4px; align-items: flex-end; height: 72px; margin: .6rem 0 .3rem; }
+.coverage .bar { position: relative; flex: 1; height: 100%; background: var(--line); border-radius: 4px; display: flex; align-items: flex-end; }
+.coverage .bar span { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 4px; }
+.coverage .bar .planned { background: #fcd34d; }
+.coverage .bar .actual { background: #16a34a; left: 25%; right: 25%; }
+.coverage .bar small { position: absolute; bottom: -1.1rem; left: 0; right: 0; text-align: center; font-size: .65rem; color: var(--muted); }
+.coverage .muted { margin-top: 1rem; }
+.gaps div { margin-top: .2rem; }

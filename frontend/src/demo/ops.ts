@@ -19,6 +19,7 @@ import type {
   TransportSummary,
   VehicleOut,
 } from "../api/types";
+import { canSeeRemoval, handleSecurity, incidentSource, seedSecurity, sourceCode, tick, type SecEnv, type SecState } from "./security";
 
 export interface DemoActor {
   id: string;
@@ -64,17 +65,18 @@ interface Snapshot { cargo_item_id: string; flag: SnapshotOut["flag"]; price_ver
 interface Version extends Omit<PriceVersionOut, "negotiator" | "approved_by" | "expiring"> { negotiator: string; approved_by: string | null }
 interface Sheet { id: string; partner_id: string; category_id: string; versions: Version[] }
 interface Attachment extends Omit<AttachmentOut, "uploaded_by_name"> { thumb: string | null }
-interface Incident extends Omit<IncidentOut, "reported_by" | "closed_by" | "history" | "attachments" | "can_close" | "source_code"> {
-  reported_by: string; responsible_user_id: string | null; closed_by: string | null;
+interface Incident extends Omit<IncidentOut, "reported_by" | "closed_by" | "history" | "attachments" | "can_close" | "source_code" | "responsible" | "investigator" | "actions"> {
+  reported_by: string | null; responsible_user_id: string | null; investigator_user_id: string | null; closed_by: string | null;
   history: { from_status: string | null; to_status: string; changed_by: string | null; changed_at: string; note: string | null }[];
 }
 interface Ops {
   partners: PartnerOut[]; vehicles: VehicleOut[]; transports: Transport[]; attachments: Attachment[]; incidents: Incident[];
   usedSeals: string[]; counters: Record<string, number>;
   categories: CategoryOut[]; cargo: Cargo[]; sheets: Sheet[];
+  sec: SecState;
 }
 
-const KEY = "ccc-demo-ops-v2";
+const KEY = "ccc-demo-ops-v3";
 const blobs = new Map<string, Blob>(); // full files live only in this tab's memory
 const uid = () => "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 const now = () => new Date().toISOString();
@@ -121,7 +123,7 @@ function seed(ctx: OpsCtx): Ops {
     transports: [], attachments: [], incidents: [], usedSeals: [], counters: {},
     categories: [["fier_vechi", "Fier vechi", "Scrap iron"], ["cupru", "Cupru", "Copper"], ["aluminiu", "Aluminiu", "Aluminium"], ["carton", "Carton", "Cardboard"]]
       .map(([code, name_ro, name_en]) => ({ id: uid(), code, name_ro, name_en, waste_code: null, default_unit: "kg" as const, active: true })),
-    cargo: [], sheets: [],
+    cargo: [], sheets: [], sec: seedSecurity(ctx.users, uid),
   };
   // FICTIONAL prices. Metal Test SA has no price for scrap iron on purpose ("price missing").
   const cm = byRole("commercial_negotiator") as string, apr = byRole("management_approver") as string;
@@ -329,7 +331,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     const inc: Incident = {
       id: uid(), code: code(ops, "INC"), category, severity, description, status: "open", auto_generated: auto,
       source_entity_type: t ? "transport" : null, source_entity_id: t?.id ?? null, reported_by: me.id,
-      responsible_user_id: t?.responsible_user_id ?? null, created_at: now(), resolution_notes: null, closed_by: null, closed_at: null,
+      responsible_user_id: t?.responsible_user_id ?? null, investigator_user_id: null, created_at: now(), resolution_notes: null, closed_by: null, closed_at: null,
       history: [{ from_status: null, to_status: "open", changed_by: me.id, changed_at: now(), note: null }], version: 1,
     };
     ops.incidents.push(inc);
@@ -423,17 +425,42 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
   const canSeeInc = (i: Incident) => {
     if (!has("incident.read")) return false;
     if (["incident.investigate", "incident.approve_closure", "audit.read"].some(has)) return true;
-    if ([i.reported_by, i.responsible_user_id].includes(me.id)) return true;
+    if ([i.reported_by, i.responsible_user_id, i.investigator_user_id].includes(me.id)) return true;
     const t = ops.transports.find((x) => x.id === i.source_entity_id);
     return !!t && [t.driver_user_id, t.delivery_rep_user_id, t.responsible_user_id].includes(me.id);
   };
+  const canCloseInc = (i: Incident) => i.status !== "closed" && has("incident.approve_closure") && ![i.reported_by, i.responsible_user_id, i.investigator_user_id].includes(me.id);
+  const incActions = (i: Incident): IncidentOut["actions"] => {
+    const a: IncidentOut["actions"] = [];
+    if (["open", "under_investigation"].includes(i.status) && has("incident.investigate") && ![i.reported_by, i.responsible_user_id].includes(me.id)) a.push("assign");
+    if (i.status === "under_investigation" && i.investigator_user_id === me.id) a.push("propose");
+    if (i.status === "awaiting_approval" && canCloseInc(i)) a.push("decide");
+    if (["open", "under_investigation"].includes(i.status) && canCloseInc(i)) a.push("close");
+    return a;
+  };
   const incOut = (i: Incident, full = false): IncidentOut => ({
-    ...i, reported_by: name(i.reported_by) as { id: string; name: string }, closed_by: name(i.closed_by),
-    source_code: ops.transports.find((t) => t.id === i.source_entity_id)?.code ?? null,
+    ...i, reported_by: name(i.reported_by), closed_by: name(i.closed_by), responsible: name(i.responsible_user_id), investigator: name(i.investigator_user_id),
+    source_code: ops.transports.find((t) => t.id === i.source_entity_id)?.code ?? sourceCode(ops.sec, i.source_entity_type, i.source_entity_id),
     history: full ? i.history.map((h) => ({ ...h, changed_by: name(h.changed_by) })) : [],
     attachments: full ? ops.attachments.filter((a) => a.entity_type === "incident" && a.entity_id === i.id).map(attOut) : [],
-    can_close: i.status !== "closed" && has("incident.approve_closure") && ![i.reported_by, i.responsible_user_id].includes(me.id),
+    can_close: canCloseInc(i), actions: incActions(i),
   });
+  const secEnv: SecEnv = {
+    method, p, q, b, headers, me, has, need, name, online, notSelf, problem: ctx.problem, json: ctx.json, save, uid, code: (prefix) => code(ops, prefix),
+    audit: ctx.audit, users: ctx.users, vehicles: ops.vehicles, attachments: ops.attachments, attOut: attOut as (a: never) => AttachmentOut, sec: ops.sec,
+    raise: (o) => {
+      const inc: Incident = {
+        id: uid(), code: code(ops, "INC"), category: o.category, severity: "high", description: o.description, status: "open", auto_generated: true,
+        source_entity_type: o.source_type, source_entity_id: o.source_id, reported_by: o.system ? null : me.id, responsible_user_id: o.responsible,
+        investigator_user_id: null, created_at: now(), resolution_notes: null, closed_by: null, closed_at: null,
+        history: [{ from_status: null, to_status: "open", changed_by: o.system ? null : me.id, changed_at: now(), note: null }], version: 1,
+      };
+      ops.incidents.push(inc);
+      ctx.audit("incident.created", "incident", inc.id, null, { category: o.category, auto: true, source: o.source_type });
+    },
+    incidentsFor: (type, id) => ops.incidents.filter((i) => i.source_entity_type === type && i.source_entity_id === id).map((i) => ({ id: i.id, code: i.code, category: i.category, status: i.status })),
+  };
+  tick(secEnv);
   const people = (perm: string, role?: string) => ctx.users.filter((u) => u.perms.includes(perm) && (!role || u.roles.includes(role))).map((u) => ({ id: u.id, full_name: u.full_name, roles: u.roles }));
   let m: RegExpMatchArray | null;
 
@@ -585,6 +612,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     const file = form.get("file") as File;
     const entityType = String(form.get("entity_type")), entityId = String(form.get("entity_id")), purpose = String(form.get("purpose"));
     if (entityType === "transport") getT(entityId);
+    else if (entityType === "removal" && !canSeeRemoval(secEnv, entityId)) throw ctx.problem(404, "not_found");
     const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     const isJpeg = head[0] === 0xff && head[1] === 0xd8, isPng = head[0] === 0x89 && head[1] === 0x50, isPdf = head[0] === 0x25 && head[1] === 0x50;
     const isHeic = file.type.includes("heic") || file.type.includes("heif");
@@ -604,6 +632,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     const a = ops.attachments.find((x) => x.id === m![1]);
     if (!a) throw ctx.problem(404, "not_found");
     if (a.entity_type === "transport") getT(a.entity_id);
+    if (a.entity_type === "removal" && !canSeeRemoval(secEnv, a.entity_id)) throw ctx.problem(404, "not_found");
     const blob = blobs.get(a.id) ?? (a.thumb ? await (await fetch(a.thumb)).blob()
       : new Blob([`Document demo (${a.original_filename ?? "fișier"}) – conținutul nu se păstrează după reîncărcarea paginii.`], { type: "text/plain" }));
     return new Response(blob, { status: 200, headers: { "Content-Type": blob.type } });
@@ -836,7 +865,56 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     return done(t);
   }
 
+  // ---------------- Phase 4: gate, removals, shifts
+  const secRes = handleSecurity(secEnv);
+  if (secRes) return secRes;
+
   // ---------------- incidents
+  if (method === "GET" && p === "/incident-investigators") {
+    need("incident.investigate");
+    return ctx.json(200, ctx.users.filter((u) => u.perms.includes("incident.investigate")).map((u) => ({ id: u.id, name: u.full_name })));
+  }
+  if (method === "POST" && (m = p.match(/^\/incidents\/([^/]+)\/(assign|propose|decision)$/))) {
+    const inc = ops.incidents.find((i) => i.id === m![1]);
+    if (!inc) throw ctx.problem(404, "not_found");
+    if (b.version !== inc.version) throw ctx.problem(409, "version_conflict");
+    const acts = incActions(inc);
+    const step = (to: string, note: string | null) => {
+      inc.history.push({ from_status: inc.status, to_status: to, changed_by: me.id, changed_at: now(), note });
+      inc.status = to;
+      inc.version += 1;
+      ctx.audit(`incident.${to}`, "incident", inc.id, null, { status: to });
+    };
+    if (m[2] === "assign") {
+      need("incident.investigate");
+      if (!acts.includes("assign")) throw ctx.problem(409, "invalid_status");
+      const who = ctx.users.find((u) => u.id === b.investigator_user_id && u.perms.includes("incident.investigate"));
+      if (!who) throw ctx.problem(422, "validation_error");
+      if ([inc.reported_by, inc.responsible_user_id].includes(who.id)) throw ctx.problem(403, "self_investigation");
+      inc.investigator_user_id = who.id;
+      step("under_investigation", null);
+    } else if (m[2] === "propose") {
+      if (!acts.includes("propose")) throw ctx.problem(409, "invalid_status");
+      inc.resolution_notes = String(b.resolution_notes);
+      step("awaiting_approval", inc.resolution_notes);
+    } else {
+      need("incident.approve_closure");
+      online();
+      if (inc.status !== "awaiting_approval") throw ctx.problem(409, "invalid_status");
+      notSelf("self_approval", inc.reported_by, inc.responsible_user_id, inc.investigator_user_id);
+      if (b.decision === "rejected") {
+        if (!String(b.comment ?? "").trim()) throw ctx.problem(422, "comment_required");
+        step("under_investigation", String(b.comment));
+      } else {
+        Object.assign(inc, { closed_by: me.id, closed_at: now() });
+        step("closed", (b.comment as string) ?? null);
+        const t = ops.transports.find((x) => x.id === inc.source_entity_id);
+        if (t && t.status === "incident_reported" && openIncidents(t) === 0) move(t, "completed", `incidents closed (${inc.code})`);
+      }
+    }
+    save();
+    return ctx.json(200, incOut(inc, true));
+  }
   if (method === "GET" && p === "/incidents") {
     need("incident.read");
     const st = q.get("status");
@@ -847,6 +925,10 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     need("incident.report");
     const t = b.transport_id ? getT(String(b.transport_id)) : null;
     const inc = incident(t, String(b.category ?? "other"), String(b.description ?? ""), false, (b.severity as "low") ?? "medium");
+    if (b.source_type) {
+      inc.responsible_user_id = incidentSource(secEnv, String(b.source_type), String(b.source_id));
+      Object.assign(inc, { source_entity_type: b.source_type, source_entity_id: b.source_id });
+    }
     save();
     return ctx.json(201, incOut(inc, true));
   }
@@ -858,7 +940,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     if (method === "POST" && m[2]) {
       need("incident.approve_closure");
       if (inc.status === "closed") throw ctx.problem(409, "invalid_status");
-      notSelf("self_approval", inc.reported_by, inc.responsible_user_id);
+      notSelf("self_approval", inc.reported_by, inc.responsible_user_id, inc.investigator_user_id);
       inc.history.push({ from_status: inc.status, to_status: "closed", changed_by: me.id, changed_at: now(), note: String(b.resolution_notes) });
       Object.assign(inc, { status: "closed", resolution_notes: b.resolution_notes, closed_by: me.id, closed_at: now(), version: inc.version + 1 });
       ctx.audit("incident.closed", "incident", inc.id, null, { resolution: b.resolution_notes });

@@ -18,10 +18,13 @@ import TransportFormPage from "./pages/TransportFormPage";
 import PricesPage from "./pages/PricesPage";
 import TransportsPage from "./pages/TransportsPage";
 import { SyncPage } from "./components/Sync";
+import GatePage, { SecurityHubPage, VehicleExceptionsPage } from "./pages/GatePage";
+import RemovalsPage, { NewRemovalPage, RemovalDetailPage } from "./pages/RemovalsPage";
+import ShiftsPage from "./pages/ShiftsPage";
 
 function Guard({ perm, children }: { perm?: string; children: ReactNode }) {
   const { can } = useAuth();
-  if (perm && !can(perm)) return <Navigate to="/" replace />;
+  if (perm && !perm.split("|").some((p) => can(p))) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -54,6 +57,13 @@ export default function App() {
         <Route path="incidente" element={<IncidentsPage />} />
         <Route path="incidente/nou" element={<Guard perm="incident.report"><NewIncidentPage /></Guard>} />
         <Route path="incidente/:id" element={<IncidentDetailPage />} />
+        <Route path="paza" element={<SecurityHubPage />} />
+        <Route path="poarta" element={<Guard perm="visitor.read|visitor.register"><GatePage /></Guard>} />
+        <Route path="poarta/exceptii" element={<VehicleExceptionsPage />} />
+        <Route path="iesiri" element={<Guard perm="removal.request|removal.read|removal.approve"><RemovalsPage /></Guard>} />
+        <Route path="iesiri/nou" element={<Guard perm="removal.request"><NewRemovalPage /></Guard>} />
+        <Route path="iesiri/:id" element={<RemovalDetailPage />} />
+        <Route path="ture" element={<Guard perm="shift.read|shift.start_end"><ShiftsPage /></Guard>} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/nomenclatoare" element={<Guard perm="nomenclature.manage"><NomenclaturePage /></Guard>} />
         <Route path="sincronizare" element={<SyncPage />} />

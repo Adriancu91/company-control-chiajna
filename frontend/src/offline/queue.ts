@@ -7,7 +7,7 @@
 import { api, ApiError } from "../api/client";
 import type { AttachmentOut } from "../api/types";
 
-export type OpKind = "upload" | "seal" | "incident";
+export type OpKind = "upload" | "seal" | "incident" | "request";
 
 export interface QueuedOp {
   id: string;
@@ -21,6 +21,8 @@ export interface QueuedOp {
   capturedAt?: string;
   sealNumber?: string;
   body?: Record<string, unknown>;
+  /** kind "request": a plain POST that the server accepts from the queue (visitor entry/exit, guard journal). */
+  path?: string;
   createdAt: string;
   state: "pending" | "conflict";
   error?: string;
@@ -105,6 +107,7 @@ async function execute(op: QueuedOp): Promise<unknown> {
     const photo = await uploadStep(op, "seal_installed");
     return api("POST", `/transports/${op.transportId}/seals`, { seal_number: op.sealNumber, photo_attachment_id: photo.id }, headers(op, "seal"));
   }
+  if (op.kind === "request") return api("POST", op.path as string, { ...op.body, client_at: op.createdAt }, headers(op, "request"));
   return api("POST", "/incidents", op.body, headers(op, "incident"));
 }
 

@@ -34,7 +34,8 @@
     "transports": "Transports",
     "incidents": "Incidents",
     "admin": "Admin",
-    "prices": "Prices"
+    "prices": "Prices",
+    "security": "Security"
   },
   "login": {
     "title": "Sign in",
@@ -59,12 +60,11 @@
   "home": {
     "hello": "Hello, {{name}}",
     "rolesLabel": "Your roles",
-    "phaseNote": "Phases 2 and 3 are live: transports, seals, cargo and weighings, approved prices and the weight check at destination. Coming next:",
+    "phaseNote": "Phases 2–4 are live: transports, seals, cargo, prices, gate, property removals, guard shifts and incidents. Next:",
     "upcoming": "Modules in progress",
     "modules": {
       "transports": "Transports and seals – Phase 2",
       "cargo": "Cargo, weighing and prices – Phase 3",
-      "security": "Visitors, property removal, shifts – Phase 4",
       "dashboard": "Dashboard, reports, notifications – Phase 5"
     },
     "adminShortcuts": "Administration",
@@ -72,7 +72,11 @@
     "nothingTodo": "Nothing is waiting for you right now.",
     "openIncidents": "Open incidents ({{n}})",
     "pricesPending": "Prices to approve ({{n}})",
-    "pricesExpiring": "Prices expiring soon ({{n}})"
+    "pricesExpiring": "Prices expiring soon ({{n}})",
+    "shiftToStart": "Your shift at {{post}} can start",
+    "shiftActive": "You are on duty at {{post}}",
+    "removalsPending": "Property removals to approve: {{n}}",
+    "removalsGate": "Property removals to check at the gate: {{n}}"
   },
   "users": {
     "title": "Users",
@@ -220,7 +224,17 @@
     "category_exists": "A category with this code already exists.",
     "price_pending_exists": "A version is already waiting for approval.",
     "price_overlap": "The period overlaps another approved price.",
-    "invalid_period": "The end date is before the start date."
+    "invalid_period": "The end date is before the start date.",
+    "host_required": "Choose the person visited: they must authorize the visit.",
+    "already_exited": "The exit was already registered.",
+    "not_approved": "Goods may leave only with an approved request.",
+    "no_planned_shift": "You have no planned shift at this post now.",
+    "shift_already_active": "Hand over your current shift first.",
+    "handover_ack_required": "Read and confirm the handover.",
+    "shift_overlap": "Overlaps another shift at this post or of this guard.",
+    "not_a_guard": "This person cannot take guard shifts.",
+    "self_investigation": "The reporter or the person responsible cannot investigate.",
+    "duplicate": "Already exists."
   },
   "demo": {
     "banner": "DEMO – fictional data, stored only on this device.",
@@ -494,6 +508,21 @@
       "missing_delivery_verification": "Delivery not verified",
       "missing_shift": "Uncovered shift",
       "other": "Other"
+    },
+    "responsible": "responsible: {{name}}",
+    "investigator": "investigator: {{name}}",
+    "proposed": "Proposed resolution",
+    "assign": "Assign investigator",
+    "assignHelp": "The investigator cannot be the reporter or the person responsible.",
+    "investigatorLabel": "Investigator",
+    "propose": "Propose resolution",
+    "decide": "Approve resolution",
+    "approveClose": "Approve and close",
+    "sendBack": "Send back to investigation",
+    "source": {
+      "visit": "🚧 About a gate visit",
+      "removal": "📦 About a property removal",
+      "shift": "🕒 About a guard shift"
     }
   },
   "nom": {
@@ -566,6 +595,201 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "superseded": "Superseded"
+    }
+  },
+  "sec": {
+    "title": "Security and gate",
+    "help": "Visitors, property removals, guard shifts and personal cars.",
+    "myShift": "My shift",
+    "gate": "Gate",
+    "removals": "Property removals",
+    "planning": "Shift planning",
+    "vehicles": "Personal cars"
+  },
+  "gate": {
+    "insideN": "{{n}} inside",
+    "newVisitor": "Visitor entry",
+    "inside": "Inside now",
+    "nobodyInside": "No visitor is inside.",
+    "leftToday": "Left today",
+    "exit": "Exit",
+    "report": "Report",
+    "exitOf": "Exit {{name}}",
+    "entryOf": "Entry {{name}}",
+    "queued": "Saved on the phone. It is sent when the network is back.",
+    "exited": "{{name}} left.",
+    "entered": "{{name}} entered.",
+    "enteredPending": "{{name}} entered and waits for the host's authorization.",
+    "since": "in since {{time}}",
+    "visits": "visiting {{name}}",
+    "search": "Find visitor (name or company)",
+    "searchHint": "at least 2 letters",
+    "name": "Full name",
+    "company": "Company",
+    "purposeLabel": "Purpose",
+    "host": "Person visited",
+    "needsAuth": "The person visited must authorize the visit.",
+    "registration": "Plate number",
+    "more": "More (optional)",
+    "last4": "Last 4 characters of the ID (optional)",
+    "gdpr": "No ID copy, no photos. Data is anonymised after 90 days.",
+    "registerEntry": "Register entry",
+    "vehicleCheck": "Check a car",
+    "check": "Check",
+    "noException": "No approved exception. The car may not enter.",
+    "companyVehicle": "Company vehicle.",
+    "exceptionOk": "Approved exception for {{name}}, valid until {{to}}.",
+    "removalsToCheck": "Property removals to check",
+    "waitingForYou": "Visitors waiting for you ({{n}})",
+    "authorize": "Authorize",
+    "refuse": "Refuse",
+    "auth": {
+      "not_required": "No authorization needed",
+      "pending": "Waiting for authorization",
+      "authorized": "Authorized",
+      "refused": "Refused"
+    },
+    "purpose": {
+      "delivery": "Delivery / pickup",
+      "meeting": "Meeting",
+      "service": "Service / maintenance",
+      "inspection": "Inspection",
+      "interview": "Interview",
+      "other": "Other"
+    }
+  },
+  "veh": {
+    "help": "An employee's personal car enters only with an exception approved by management and valid that day.",
+    "request": "Ask for an exception for your car",
+    "reason": "Reason",
+    "send": "Send request",
+    "sent": "The request was sent for approval.",
+    "none": "No requests.",
+    "approvedBy": "approved by {{name}} · {{at}}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "revoke": "Revoke",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "revoked": "Revoked"
+    },
+    "done": {
+      "approved": "Exception approved.",
+      "rejected": "Exception rejected.",
+      "revoked": "Exception revoked."
+    }
+  },
+  "rem": {
+    "new": "New request",
+    "help": "Any company property leaving through the gate (outside transports) needs an approved request.",
+    "none": "No requests.",
+    "newHelp": "Describe the goods, take a photo, then send it for approval. Someone else approves it.",
+    "reason": "Why it leaves",
+    "destination": "Where it goes",
+    "items": "Goods",
+    "item": "Item",
+    "qty": "Quantity",
+    "unit": "Unit",
+    "removeItem": "Remove",
+    "addItem": "Add an item",
+    "photoBefore": "Photo of the goods",
+    "takePhoto": "Take a photo of the goods",
+    "send": "Send for approval",
+    "sent": "The request was sent for approval.",
+    "requestedBy": "requested by {{name}}",
+    "approvedBy": "approved by {{name}}",
+    "checkedBy": "checked at the gate by {{name}}",
+    "cancel": "Cancel request",
+    "cancelled": "Request cancelled.",
+    "decide": "Approve property removal",
+    "decideHelp": "You cannot approve your own request. Give a reason when rejecting.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "gateCheck": "Gate check",
+    "gateHelp": "Compare the goods with the approved list and take a photo at the gate.",
+    "takeGatePhoto": "Take a photo at the gate",
+    "matches": "They match",
+    "mismatch": "They do not match",
+    "whatDiffers": "What does not match",
+    "confirmCheck": "Confirm check",
+    "letOut": "The goods may leave. The request is completed.",
+    "incidentRaised": "The goods stay. An incident was opened.",
+    "decided": {
+      "approved": "Removal approved.",
+      "rejected": "Removal rejected."
+    },
+    "scope": {
+      "all": "All",
+      "mine": "Mine",
+      "pending": "To approve",
+      "gate": "To check"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_approval": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "completed": "Left",
+      "cancelled": "Cancelled"
+    },
+    "purpose": {
+      "removal_before": "Before",
+      "removal_gate": "At the gate"
+    }
+  },
+  "shift": {
+    "title": "Guard shifts",
+    "none": "no shift",
+    "noneSoon": "You have no shift in the next 24 hours.",
+    "planned": "Planned",
+    "startedAt": "Started at {{time}}",
+    "handoverFrom": "Handover from {{name}}:",
+    "ack": "I have read the handover",
+    "start": "Start shift",
+    "started": "Shift started.",
+    "notYet": "The shift can start 30 minutes before {{time}}.",
+    "journal": "Guard journal",
+    "entry": "What happened",
+    "addEntry": "Add to journal",
+    "logged": "Added to the journal.",
+    "end": "Hand over shift",
+    "handoverNotes": "Handover notes",
+    "handoverHint": "What the next guard needs to know",
+    "ended": "Shift handed over.",
+    "planning": "Planning and coverage",
+    "coverage": "Real coverage",
+    "coverageLine": "Planned {{planned}}% · Actual {{actual}}% ({{hours}} h of {{total}} h)",
+    "legendPlanned": "planned",
+    "legendActual": "actual",
+    "threeGuards": "With 3 guards, 24/7 is not guaranteed; gaps show here.",
+    "gaps": "Hours with no shift planned ({{n}})",
+    "add": "Plan a shift",
+    "post": "Post",
+    "guard": "Guard",
+    "day": "Day",
+    "preset": "Schedule",
+    "save": "Save shift",
+    "real": "actual",
+    "presets": {
+      "day": "Day 07–19",
+      "night": "Night 19–07",
+      "eight": "8 hours 07–15"
+    },
+    "kind": {
+      "round": "Round",
+      "observation": "Observation",
+      "gate_event": "Gate",
+      "other": "Other",
+      "handover": "Handover"
+    },
+    "status": {
+      "planned": "Planned",
+      "active": "On duty",
+      "completed": "Completed",
+      "missed": "Not started",
+      "cancelled": "Cancelled"
     }
   }
 }

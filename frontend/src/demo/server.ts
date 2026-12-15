@@ -11,7 +11,7 @@ import { handleOps, resetOps } from "./ops";
 import { DEMO_USERS } from "./users";
 
 const DEMO_PASSWORD = "demo";
-const KEY = "ccc-demo-state-v1";
+const KEY = "ccc-demo-state-v2";
 const SESSION_KEY = "ccc-demo-session";
 
 interface DemoUser extends Omit<UserOut, "roles" | "effective_permissions"> {

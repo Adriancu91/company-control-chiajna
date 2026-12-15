@@ -34,7 +34,8 @@
     "transports": "Transporturi",
     "incidents": "Incidente",
     "admin": "Admin",
-    "prices": "Prețuri"
+    "prices": "Prețuri",
+    "security": "Pază"
   },
   "login": {
     "title": "Autentificare",
@@ -59,12 +60,11 @@
   "home": {
     "hello": "Bună, {{name}}",
     "rolesLabel": "Rolurile tale",
-    "phaseNote": "Fazele 2 și 3 sunt active: transporturi, sigilii, marfă și cântăriri, prețuri aprobate și verificarea greutății la destinație. Urmează:",
+    "phaseNote": "Fazele 2–4 sunt active: transporturi, sigilii, marfă, prețuri, poartă, ieșiri de bunuri, ture de pază și incidente. Urmează:",
     "upcoming": "Module în lucru",
     "modules": {
       "transports": "Transporturi și sigilii – Faza 2",
       "cargo": "Marfă, cântăriri și prețuri – Faza 3",
-      "security": "Poartă vizitatori, ieșiri bunuri, ture – Faza 4",
       "dashboard": "Panou, rapoarte, notificări – Faza 5"
     },
     "adminShortcuts": "Administrare",
@@ -72,7 +72,11 @@
     "nothingTodo": "Nimic nu așteaptă după tine acum.",
     "openIncidents": "Incidente deschise ({{n}})",
     "pricesPending": "Prețuri de aprobat ({{n}})",
-    "pricesExpiring": "Prețuri care expiră în curând ({{n}})"
+    "pricesExpiring": "Prețuri care expiră în curând ({{n}})",
+    "shiftToStart": "Tura ta la {{post}} poate începe",
+    "shiftActive": "Ești în tură la {{post}}",
+    "removalsPending": "Ieșiri de bunuri de aprobat: {{n}}",
+    "removalsGate": "Ieșiri de bunuri de verificat la poartă: {{n}}"
   },
   "users": {
     "title": "Utilizatori",
@@ -220,7 +224,17 @@
     "category_exists": "Există deja o categorie cu acest cod.",
     "price_pending_exists": "Există deja o versiune care așteaptă aprobarea.",
     "price_overlap": "Perioada se suprapune cu alt preț aprobat.",
-    "invalid_period": "Data de sfârșit este înaintea datei de început."
+    "invalid_period": "Data de sfârșit este înaintea datei de început.",
+    "host_required": "Alege persoana vizitată: ea trebuie să autorizeze vizita.",
+    "already_exited": "Ieșirea a fost deja înregistrată.",
+    "not_approved": "Bunurile pot ieși doar cu o cerere aprobată.",
+    "no_planned_shift": "Nu ai o tură planificată acum la acest post.",
+    "shift_already_active": "Predă mai întâi tura în curs.",
+    "handover_ack_required": "Citește și confirmă predarea.",
+    "shift_overlap": "Se suprapune cu altă tură la acest post sau a acestui paznic.",
+    "not_a_guard": "Persoana aleasă nu poate lua ture de pază.",
+    "self_investigation": "Cine a raportat sau persoana responsabilă nu poate investiga.",
+    "duplicate": "Există deja."
   },
   "demo": {
     "banner": "DEMO – date fictive, salvate doar pe acest telefon.",
@@ -494,6 +508,21 @@
       "missing_delivery_verification": "Livrare neverificată",
       "missing_shift": "Tură neacoperită",
       "other": "Altele"
+    },
+    "responsible": "responsabil: {{name}}",
+    "investigator": "investigator: {{name}}",
+    "proposed": "Rezolvare propusă",
+    "assign": "Atribuie investigator",
+    "assignHelp": "Investigatorul nu poate fi cine a raportat sau persoana responsabilă.",
+    "investigatorLabel": "Investigator",
+    "propose": "Propune rezolvarea",
+    "decide": "Aprobare rezolvare",
+    "approveClose": "Aprobă și închide",
+    "sendBack": "Trimite înapoi la investigare",
+    "source": {
+      "visit": "🚧 Despre o vizită la poartă",
+      "removal": "📦 Despre o ieșire de bunuri",
+      "shift": "🕒 Despre o tură de pază"
     }
   },
   "nom": {
@@ -566,6 +595,201 @@
       "approved": "Aprobat",
       "rejected": "Respins",
       "superseded": "Înlocuit"
+    }
+  },
+  "sec": {
+    "title": "Pază și poartă",
+    "help": "Vizitatori, ieșiri de bunuri, ture de pază și mașini personale.",
+    "myShift": "Tura mea",
+    "gate": "Poartă",
+    "removals": "Ieșiri de bunuri",
+    "planning": "Planificare ture",
+    "vehicles": "Mașini personale"
+  },
+  "gate": {
+    "insideN": "{{n}} înăuntru",
+    "newVisitor": "Intrare vizitator",
+    "inside": "Înăuntru acum",
+    "nobodyInside": "Nu e niciun vizitator înăuntru.",
+    "leftToday": "Au plecat azi",
+    "exit": "Ieșire",
+    "report": "Raportează",
+    "exitOf": "Ieșire {{name}}",
+    "entryOf": "Intrare {{name}}",
+    "queued": "Salvat pe telefon. Se trimite singur când revine rețeaua.",
+    "exited": "{{name}} a ieșit.",
+    "entered": "{{name}} a intrat.",
+    "enteredPending": "{{name}} a intrat și așteaptă autorizarea persoanei vizitate.",
+    "since": "intrat la {{time}}",
+    "visits": "la {{name}}",
+    "search": "Caută vizitator (nume sau firmă)",
+    "searchHint": "minim 2 litere",
+    "name": "Nume și prenume",
+    "company": "Firma",
+    "purposeLabel": "Scopul vizitei",
+    "host": "Persoana vizitată",
+    "needsAuth": "Persoana vizitată trebuie să autorizeze vizita.",
+    "registration": "Număr auto",
+    "more": "Mai multe (opțional)",
+    "last4": "Ultimele 4 caractere din act (opțional)",
+    "gdpr": "Nu se face copie după act, nu se fac poze. Datele se anonimizează după 90 de zile.",
+    "registerEntry": "Înregistrează intrarea",
+    "vehicleCheck": "Verifică o mașină",
+    "check": "Verifică",
+    "noException": "Fără excepție aprobată. Mașina nu intră.",
+    "companyVehicle": "Vehicul al firmei.",
+    "exceptionOk": "Excepție aprobată pentru {{name}}, valabilă până la {{to}}.",
+    "removalsToCheck": "Ieșiri de bunuri de verificat",
+    "waitingForYou": "Vizitatori care te așteaptă ({{n}})",
+    "authorize": "Autorizează",
+    "refuse": "Refuză",
+    "auth": {
+      "not_required": "Fără autorizare",
+      "pending": "Așteaptă autorizare",
+      "authorized": "Autorizat",
+      "refused": "Refuzat"
+    },
+    "purpose": {
+      "delivery": "Livrare / ridicare marfă",
+      "meeting": "Întâlnire",
+      "service": "Service / mentenanță",
+      "inspection": "Control / inspecție",
+      "interview": "Interviu",
+      "other": "Altul"
+    }
+  },
+  "veh": {
+    "help": "Mașina personală a unui angajat intră doar cu o excepție aprobată de management și valabilă în ziua respectivă.",
+    "request": "Cere o excepție pentru mașina ta",
+    "reason": "Motiv",
+    "send": "Trimite cererea",
+    "sent": "Cererea a fost trimisă spre aprobare.",
+    "none": "Nicio cerere.",
+    "approvedBy": "aprobată de {{name}} · {{at}}",
+    "approve": "Aprobă",
+    "reject": "Respinge",
+    "revoke": "Revocă",
+    "status": {
+      "pending": "În așteptare",
+      "approved": "Aprobată",
+      "rejected": "Respinsă",
+      "revoked": "Revocată"
+    },
+    "done": {
+      "approved": "Excepția a fost aprobată.",
+      "rejected": "Excepția a fost respinsă.",
+      "revoked": "Excepția a fost revocată."
+    }
+  },
+  "rem": {
+    "new": "Cerere nouă",
+    "help": "Orice bun al firmei care iese pe poartă (în afara transporturilor) are nevoie de o cerere aprobată.",
+    "none": "Nicio cerere.",
+    "newHelp": "Descrie bunurile, fă o poză, apoi trimite spre aprobare. Aprobă altcineva decât tine.",
+    "reason": "Motivul ieșirii",
+    "destination": "Unde merg bunurile",
+    "items": "Bunuri",
+    "item": "Bun",
+    "qty": "Cantitate",
+    "unit": "Unitate",
+    "removeItem": "Șterge",
+    "addItem": "Adaugă un bun",
+    "photoBefore": "Poză cu bunurile",
+    "takePhoto": "Fă o poză cu bunurile",
+    "send": "Trimite spre aprobare",
+    "sent": "Cererea a fost trimisă spre aprobare.",
+    "requestedBy": "cerută de {{name}}",
+    "approvedBy": "aprobată de {{name}}",
+    "checkedBy": "verificată la poartă de {{name}}",
+    "cancel": "Anulează cererea",
+    "cancelled": "Cererea a fost anulată.",
+    "decide": "Aprobare ieșire bunuri",
+    "decideHelp": "Nu poți aproba propria cerere. La respingere scrie motivul.",
+    "approve": "Aprobă",
+    "reject": "Respinge",
+    "gateCheck": "Verificare la poartă",
+    "gateHelp": "Compară bunurile cu lista aprobată și fă o poză la poartă.",
+    "takeGatePhoto": "Fă o poză la poartă",
+    "matches": "Corespund",
+    "mismatch": "Nu corespund",
+    "whatDiffers": "Ce nu corespunde",
+    "confirmCheck": "Confirmă verificarea",
+    "letOut": "Bunurile pot ieși. Cererea este finalizată.",
+    "incidentRaised": "Bunurile nu ies. S-a deschis un incident.",
+    "decided": {
+      "approved": "Ieșirea a fost aprobată.",
+      "rejected": "Ieșirea a fost respinsă."
+    },
+    "scope": {
+      "all": "Toate",
+      "mine": "Ale mele",
+      "pending": "De aprobat",
+      "gate": "De verificat"
+    },
+    "status": {
+      "draft": "Ciornă",
+      "pending_approval": "Așteaptă aprobare",
+      "approved": "Aprobată",
+      "rejected": "Respinsă",
+      "completed": "Ieșită",
+      "cancelled": "Anulată"
+    },
+    "purpose": {
+      "removal_before": "Înainte",
+      "removal_gate": "La poartă"
+    }
+  },
+  "shift": {
+    "title": "Ture de pază",
+    "none": "fără tură",
+    "noneSoon": "Nu ai nicio tură în următoarele 24 de ore.",
+    "planned": "Planificată",
+    "startedAt": "Începută la {{time}}",
+    "handoverFrom": "Predare de la {{name}}:",
+    "ack": "Am citit predarea",
+    "start": "Încep tura",
+    "started": "Tura a început.",
+    "notYet": "Tura se poate începe cu 30 de minute înainte de {{time}}.",
+    "journal": "Jurnal de pază",
+    "entry": "Ce s-a întâmplat",
+    "addEntry": "Adaugă în jurnal",
+    "logged": "Adăugat în jurnal.",
+    "end": "Predau tura",
+    "handoverNotes": "Note de predare",
+    "handoverHint": "Ce trebuie să știe colegul care preia",
+    "ended": "Tura a fost predată.",
+    "planning": "Planificare și acoperire",
+    "coverage": "Acoperire reală",
+    "coverageLine": "Planificat {{planned}}% · Realizat {{actual}}% ({{hours}} h din {{total}} h)",
+    "legendPlanned": "planificat",
+    "legendActual": "realizat",
+    "threeGuards": "Cu 3 paznici, 24/7 nu e garantat; golurile apar aici.",
+    "gaps": "Ore fără nicio tură planificată ({{n}})",
+    "add": "Planifică o tură",
+    "post": "Post",
+    "guard": "Paznic",
+    "day": "Ziua",
+    "preset": "Program",
+    "save": "Salvează tura",
+    "real": "real",
+    "presets": {
+      "day": "Zi 07–19",
+      "night": "Noapte 19–07",
+      "eight": "8 ore 07–15"
+    },
+    "kind": {
+      "round": "Rond",
+      "observation": "Observație",
+      "gate_event": "Poartă",
+      "other": "Altele",
+      "handover": "Predare"
+    },
+    "status": {
+      "planned": "Planificată",
+      "active": "În desfășurare",
+      "completed": "Încheiată",
+      "missed": "Neîncepută",
+      "cancelled": "Anulată"
     }
   }
 }
