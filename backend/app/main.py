@@ -15,8 +15,10 @@ from app.core.context import RequestContext, set_context
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError, app_error_handler, validation_error_handler
 from app.operations.attachments import router as attachments_router
+from app.operations.cargo import router as cargo_router
 from app.operations.incidents import router as incidents_router
 from app.operations.nomenclature import router as nomenclature_router
+from app.operations.prices import router as prices_router
 from app.operations.transports import router as transports_router
 from app.storage.base import get_storage
 from app.users.router import router as users_router
@@ -77,6 +79,8 @@ def create_app() -> FastAPI:
     api.include_router(transports_router)
     api.include_router(attachments_router)
     api.include_router(incidents_router)
+    api.include_router(cargo_router)
+    api.include_router(prices_router)
     app.include_router(api)
 
     @app.get("/healthz", include_in_schema=False)

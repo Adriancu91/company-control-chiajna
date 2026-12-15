@@ -28,6 +28,12 @@ BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASSWORD = "Parola-Test-2027"
 
 TABLES = [
+    "transport_price_snapshots",
+    "weighing_records",
+    "cargo_items",
+    "price_versions",
+    "commercial_prices",
+    "cargo_categories",
     "idempotency_keys",
     "incident_status_history",
     "incidents",
@@ -58,6 +64,7 @@ APPEND_ONLY = [
     "transport_status_history",
     "incident_status_history",
     "seal_verifications",
+    "weighing_records",
 ]
 
 

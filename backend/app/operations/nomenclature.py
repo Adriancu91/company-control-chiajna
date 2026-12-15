@@ -27,7 +27,7 @@ from app.rbac.service import effective_permissions
 
 router = APIRouter(tags=["nomenclature"])
 
-READERS = {"nomenclature.manage", "transport.read"}
+READERS = {"nomenclature.manage", "transport.read", "price.read"}
 
 
 def _reader(p: Principal = Depends(get_active_principal)) -> Principal:

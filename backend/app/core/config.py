@@ -42,6 +42,11 @@ class Settings(BaseSettings):
 
     api_docs_enabled: bool = True
     timezone_display: str = "Europe/Bucharest"
+    # Weight discrepancy at destination: alert when the difference exceeds EITHER limit
+    # (decided with the company: 0.5% or 50 kg, whichever is reached first).
+    weight_tolerance_pct: float = 0.5
+    weight_tolerance_kg: float = 50.0
+    price_expiry_warning_days: int = 14
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":

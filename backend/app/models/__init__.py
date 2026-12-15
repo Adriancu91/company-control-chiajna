@@ -1,4 +1,12 @@
 from app.models.audit import AuditEvent
+from app.models.commercial import (
+    CargoCategory,
+    CargoItem,
+    CommercialPrice,
+    PriceVersion,
+    TransportPriceSnapshot,
+    WeighingRecord,
+)
 from app.models.identity import (
     AuthSession,
     Permission,
@@ -27,6 +35,12 @@ from app.models.operations import (
 )
 
 __all__ = [
+    "CargoCategory",
+    "CargoItem",
+    "CommercialPrice",
+    "PriceVersion",
+    "TransportPriceSnapshot",
+    "WeighingRecord",
     "Approval",
     "Attachment",
     "CodeCounter",

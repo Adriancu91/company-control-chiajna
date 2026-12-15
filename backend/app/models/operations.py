@@ -163,6 +163,8 @@ class Transport(TimestampMixin, Base):
     currency: Mapped[str | None] = mapped_column(String(3))
     notes: Mapped[str | None] = mapped_column(Text)
     documentation_submitted_by: Mapped[uuid.UUID | None] = _fk_user()
+    # Set when the documentation is approved; the price check may still hold the transport.
+    documentation_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID] = _fk_user(False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
@@ -318,6 +320,14 @@ class DeliveryVerification(Base):
     )
     seal_ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
     quantities_ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Phase 3: weight received at destination vs. net weight loaded at origin (kg).
+    received_net_weight: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    expected_net_weight: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    difference_kg: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    difference_pct: Mapped[Decimal | None] = mapped_column(Numeric(7, 3))
+    ticket_attachment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDPK, ForeignKey("attachments.id", ondelete="RESTRICT")
+    )
     notes: Mapped[str | None] = mapped_column(Text)
     result: Mapped[str] = mapped_column(String(12), nullable=False)
 

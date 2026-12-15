@@ -25,6 +25,7 @@ PURPOSES = {
     "seal_origin",
     "seal_destination",
     "document",
+    "ticket_origin",
     "ticket_destination",
     "cargo_photo",
     "incident",

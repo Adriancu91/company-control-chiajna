@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -136,7 +136,9 @@ class DestinationCheck(BaseModel):
     observed_seal_number: str = Field(min_length=1, max_length=40)
     integrity: Literal["intact", "damaged"]
     photo_attachment_id: uuid.UUID
-    quantities_ok: bool
+    # Net weight on the destination scale ticket (kg) and the ticket itself.
+    received_net_weight: Decimal = Field(ge=0, le=1_000_000, decimal_places=2)
+    ticket_attachment_id: uuid.UUID
     notes: str | None = Field(default=None, max_length=1000)
 
 
@@ -198,6 +200,11 @@ class DeliveryVerificationOut(BaseModel):
     verified_at: datetime
     seal_ok: bool
     quantities_ok: bool
+    received_net_weight: Decimal | None = None
+    expected_net_weight: Decimal | None = None
+    difference_kg: Decimal | None = None
+    difference_pct: Decimal | None = None
+    ticket_attachment_id: uuid.UUID | None = None
     result: str
     notes: str | None
 
@@ -243,6 +250,11 @@ class TransportDetail(TransportSummary):
     attachments: list[AttachmentOut]
     delivery: DeliveryOut | None
     incidents: list[IncidentRef]
+    cargo: list["CargoItemOut"] = []
+    net_weight_total: Decimal | None = None
+    prices: list["SnapshotOut"] = []
+    price_status: str | None = None  # ok / blocked (missing, expired, unapproved) / None
+    documentation_approved_at: datetime | None = None
     actions: list[str]
 
 
@@ -303,3 +315,126 @@ class IncidentOut(BaseModel):
 
 
 DeliveryOut.model_rebuild()
+
+
+# ---------------------------------------------------------------- cargo (Phase 3)
+
+Unit = Literal["kg", "t", "buc"]
+
+
+class CategoryIn(BaseModel):
+    code: str = Field(min_length=1, max_length=32, pattern=r"^[a-z0-9_]+$")
+    name_ro: str = Field(min_length=1, max_length=100)
+    name_en: str = Field(min_length=1, max_length=100)
+    waste_code: str | None = Field(default=None, max_length=16)
+    default_unit: Unit = "kg"
+
+
+class CategoryOut(CategoryIn):
+    id: uuid.UUID
+    active: bool
+
+
+Kg = Field(default=None, ge=0, le=1_000_000, decimal_places=2)
+
+
+class CargoItemIn(BaseModel):
+    category_id: uuid.UUID
+    description: str | None = Field(default=None, max_length=300)
+    quantity: Decimal | None = Field(default=None, ge=0, le=10_000_000, decimal_places=3)
+    unit: Unit = "kg"
+    gross_weight: Decimal | None = Kg
+    tare_weight: Decimal | None = Kg
+    ticket_number: str | None = Field(default=None, max_length=40)
+    ticket_attachment_id: uuid.UUID | None = None
+
+
+class CargoItemUpdate(CargoItemIn):
+    version: int
+
+
+class WeighingOut(BaseModel):
+    kind: str
+    weight_kg: Decimal
+    source: str
+    ticket_number: str | None
+    recorded_by: Ref
+    recorded_at: datetime
+
+
+class CargoItemOut(BaseModel):
+    id: uuid.UUID
+    line_no: int
+    category: CategoryOut
+    description: str | None
+    quantity: Decimal | None
+    unit: str
+    gross_weight: Decimal | None
+    tare_weight: Decimal | None
+    net_weight: Decimal | None
+    ticket_number: str | None
+    ticket_attachment_id: uuid.UUID | None
+    responsible: Ref
+    status: str
+    version: int
+    weighings: list[WeighingOut]
+
+
+# ---------------------------------------------------------------- prices (Phase 3)
+
+
+class PriceVersionIn(BaseModel):
+    partner_id: uuid.UUID
+    category_id: uuid.UUID
+    price: Decimal = Field(gt=0, le=1_000_000, decimal_places=4)
+    currency: Literal["RON", "EUR"] = "RON"
+    unit: Unit = "kg"
+    negotiated_at: date
+    valid_from: date
+    valid_to: date | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class PriceVersionOut(BaseModel):
+    id: uuid.UUID
+    version_no: int
+    price: Decimal
+    currency: str
+    unit: str
+    negotiated_at: date
+    valid_from: date
+    valid_to: date | None
+    negotiator: Ref
+    status: str
+    approved_by: Ref | None
+    approved_at: datetime | None
+    decision_comment: str | None
+    notes: str | None
+    created_at: datetime
+    expiring: bool = False
+
+
+class PriceSheetOut(BaseModel):
+    id: uuid.UUID
+    partner: Ref
+    category: CategoryOut
+    current: PriceVersionOut | None
+    versions: list[PriceVersionOut]
+    actions: list[str]
+
+
+class SnapshotOut(BaseModel):
+    cargo_item_id: uuid.UUID
+    line_no: int
+    category: str
+    flag: str
+    net_weight: Decimal | None
+    # Only for price.read (price) / price.read_value (value); others see the flag only.
+    price: Decimal | None = None
+    currency: str | None = None
+    unit: str | None = None
+    estimated_value: Decimal | None = None
+    price_version_no: int | None = None
+
+
+TransportDetail.model_rebuild()

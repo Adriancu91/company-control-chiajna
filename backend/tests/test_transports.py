@@ -28,6 +28,7 @@ class World:
             ("gd", "security_guard"),
             ("rp", "delivery_rep"),
             ("ap", "management_approver"),
+            ("cm", "commercial_negotiator"),
         ]:
             u = make_user(name, [role])
             setattr(self, f"{name}_id", str(u.id))
@@ -46,6 +47,54 @@ class World:
         self.location = self.partner["locations"][0]["id"]
         self.truck = self._vehicle("B-01-TST", "truck")
         self.trailer = self._vehicle("B-02-TST", "trailer")
+        r = client.post(
+            f"{API}/cargo-categories",
+            json={"code": "fier_vechi", "name_ro": "Fier vechi", "name_en": "Scrap iron"},
+            headers=self.lm,
+        )
+        assert r.status_code == 201, r.text
+        self.category = r.json()["id"]
+        self.price(self.category, "1.20")
+
+    def price(self, category, price, valid_from="2020-01-01", valid_to=None, approve=True):
+        body = {
+            "partner_id": self.partner["id"],
+            "category_id": category,
+            "price": price,
+            "unit": "kg",
+            "negotiated_at": valid_from,
+            "valid_from": valid_from,
+            "valid_to": valid_to,
+        }
+        r = self.c.post(f"{API}/price-versions", json=body, headers=self.cm)
+        assert r.status_code == 201, r.text
+        sheet = r.json()
+        if approve:
+            vid = next(v["id"] for v in sheet["versions"] if v["status"] == "pending_approval")
+            r = self.c.post(
+                f"{API}/price-versions/{vid}/decision",
+                json={"decision": "approved"},
+                headers=self.ap,
+            )
+            assert r.status_code == 200, r.text
+            sheet = r.json()
+        return sheet
+
+    def cargo(self, tid, gross="12480", tare="8210", headers=None, category=None):
+        h = headers or self.rc
+        ticket = self.upload(tid, "ticket_origin", h, PDF, "bon.pdf")
+        return self.post(
+            f"/transports/{tid}/cargo",
+            h,
+            {
+                "category_id": category or self.category,
+                "gross_weight": gross,
+                "tare_weight": tare,
+                "ticket_number": "BC-0001",
+                "ticket_attachment_id": ticket["id"],
+            },
+            expect=201,
+        )
 
     def _vehicle(self, reg, kind):
         r = self.c.post(
@@ -89,6 +138,7 @@ class World:
         tid = t["id"]
         self.post(f"/transports/{tid}/assign", self.lm)
         self.upload(tid, "document", self.rc, PDF, "aviz.pdf")
+        self.cargo(tid)
         self.post(f"/transports/{tid}/submit-documentation", self.rc)
         out = self.post(
             f"/transports/{tid}/documentation-decision", self.ap, {"decision": "approved"}
@@ -117,6 +167,18 @@ class World:
         assert out["status"] == "pending_departure_approval"
         return out
 
+    def verify_destination(self, tid, seal, received="4270", expect=200, **over):
+        photo = self.upload(tid, "seal_destination", self.rp)
+        ticket = self.upload(tid, "ticket_destination", self.rp, PDF, "bon-dest.pdf")
+        body = {
+            "observed_seal_number": seal,
+            "integrity": "intact",
+            "photo_attachment_id": photo["id"],
+            "received_net_weight": received,
+            "ticket_attachment_id": ticket["id"],
+        } | over
+        return self.post(f"/transports/{tid}/destination-verification", self.rp, body, expect)
+
     def to_arrived(self, number="SG-100001"):
         t = self.to_departure(number)
         tid = t["id"]
@@ -137,18 +199,10 @@ def test_full_flow_from_draft_to_completed(w, db):
     t = w.create()
     assert t["code"].startswith("TR-") and t["status"] == "draft"
     tid = w.to_arrived()["id"]
-    photo = w.upload(tid, "seal_destination", w.rp)
-    out = w.post(
-        f"/transports/{tid}/destination-verification",
-        w.rp,
-        {
-            "observed_seal_number": "sg-100001",
-            "integrity": "intact",
-            "photo_attachment_id": photo["id"],
-            "quantities_ok": True,
-        },
-    )
+    # 4 270 kg net loaded; 4 260 kg received = 10 kg (0.23%) is within 0.5% / 50 kg
+    out = w.verify_destination(tid, "sg-100001", "4260")
     assert out["status"] == "completed"
+    assert out["delivery"]["verification"]["difference_kg"] == "10.00"
     assert out["incidents"] == []
     assert out["delivery"]["verification"]["result"] == "confirmed"
     steps = [h["to_status"] for h in out["history"]]
@@ -181,6 +235,7 @@ def test_documentation_needs_a_document_and_another_approver(w):
     r = w.c.post(f"{API}/transports/{tid}/submit-documentation", headers=w.rc)
     assert r.json()["code"] == "documents_missing"
     w.upload(tid, "document", w.lm, PDF, "aviz.pdf")
+    w.cargo(tid, headers=w.lm)
     w.post(f"/transports/{tid}/submit-documentation", w.lm)
     # the person who submitted cannot approve
     r = w.c.post(
@@ -343,18 +398,7 @@ def test_gate_checks_registration(w):
 
 def test_destination_mismatch_reports_incident_until_closed(w):
     tid = w.to_arrived("SG-500")["id"]
-    photo = w.upload(tid, "seal_destination", w.rp)
-    out = w.post(
-        f"/transports/{tid}/destination-verification",
-        w.rp,
-        {
-            "observed_seal_number": "SG-555",
-            "integrity": "intact",
-            "photo_attachment_id": photo["id"],
-            "quantities_ok": False,
-            "notes": "lipsesc 2 baloți",
-        },
-    )
+    out = w.verify_destination(tid, "SG-555", "4100", notes="lipsesc 2 baloți")
     assert out["status"] == "incident_reported"
     cats = sorted(i["category"] for i in out["incidents"])
     assert cats == ["seal_mismatch", "weight_discrepancy"]

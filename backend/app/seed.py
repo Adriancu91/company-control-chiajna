@@ -10,6 +10,8 @@ All demo data is fictional. Never put real employee data in this file.
 
 import os
 import sys
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,7 +20,17 @@ from app.audit.service import record
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.security import hash_password, validate_password_strength
-from app.models import Partner, PartnerLocation, Role, User, UserRole, Vehicle
+from app.models import (
+    CargoCategory,
+    CommercialPrice,
+    Partner,
+    PartnerLocation,
+    PriceVersion,
+    Role,
+    User,
+    UserRole,
+    Vehicle,
+)
 from app.rbac.catalog import DEFAULT_ROLE_PERMISSIONS, ROLE_NAMES
 from app.rbac.service import set_role_permissions, sync_permission_catalog
 
@@ -82,6 +94,63 @@ def seed_demo_nomenclature(db: Session) -> None:
     db.flush()
 
 
+DEMO_CATEGORIES = [
+    # code, ro, en (fictional demo nomenclature)
+    ("fier_vechi", "Fier vechi", "Scrap iron"),
+    ("cupru", "Cupru", "Copper"),
+    ("aluminiu", "Aluminiu", "Aluminium"),
+    ("carton", "Carton", "Cardboard"),
+]
+# FICTIONAL prices for the demo only (partner, category, RON per kg, days valid or None).
+# Metal Test SA has no price for scrap iron on purpose: it shows the "price missing" block.
+DEMO_PRICES = [
+    ("Reciclare Demo SRL", "fier_vechi", "1.20", None),
+    ("Reciclare Demo SRL", "cupru", "32.50", 10),
+    ("Reciclare Demo SRL", "carton", "0.45", None),
+    ("Metal Test SA", "aluminiu", "6.80", None),
+]
+
+
+def seed_demo_prices(db: Session) -> None:
+    for code, ro, en in DEMO_CATEGORIES:
+        if not db.execute(select(CargoCategory).where(CargoCategory.code == code)).first():
+            db.add(CargoCategory(code=code, name_ro=ro, name_en=en, default_unit="kg"))
+    db.flush()
+    negotiator = db.execute(select(User).where(User.username == "demo.comercial")).scalar_one()
+    approver = db.execute(select(User).where(User.username == "demo.aprobator")).scalar_one()
+    start = date(date.today().year, 1, 1)
+    for partner_name, code, price, days in DEMO_PRICES:
+        partner = db.execute(select(Partner).where(Partner.name == partner_name)).scalar_one()
+        cat = db.execute(select(CargoCategory).where(CargoCategory.code == code)).scalar_one()
+        if db.execute(
+            select(CommercialPrice).where(
+                CommercialPrice.partner_id == partner.id, CommercialPrice.category_id == cat.id
+            )
+        ).first():
+            continue
+        sheet = CommercialPrice(partner_id=partner.id, category_id=cat.id)
+        db.add(sheet)
+        db.flush()
+        db.add(
+            PriceVersion(
+                commercial_price_id=sheet.id,
+                version_no=1,
+                price=Decimal(price),
+                currency="RON",
+                unit="kg",
+                negotiated_at=start,
+                valid_from=start,
+                valid_to=date.today() + timedelta(days=days) if days else None,
+                negotiator_user_id=negotiator.id,
+                status="approved",
+                approved_by=approver.id,
+                approved_at=datetime.now(UTC),
+                notes="Preț fictiv pentru demo",
+            )
+        )
+    db.flush()
+
+
 def _create_user(
     db: Session, username: str, full_name: str, role_code: str, password: str, must_change: bool
 ) -> User | None:
@@ -136,7 +205,8 @@ def main(argv: list[str]) -> int:
             for username, name, role in DEMO_USERS:
                 _create_user(db, username, name, role, password, False)
             seed_demo_nomenclature(db)
-            print(f"{len(DEMO_USERS)} fictional demo users, partners and vehicles ensured")
+            seed_demo_prices(db)
+            print(f"{len(DEMO_USERS)} fictional demo users, partners, vehicles, prices ensured")
         elif cmd != "roles":
             print(__doc__)
             return 2

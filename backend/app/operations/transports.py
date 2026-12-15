@@ -6,6 +6,7 @@ history row and the audit event in the same transaction as the change itself.
 
 import uuid
 from datetime import UTC, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, or_, select
@@ -13,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
+from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.errors import AppError, forbidden, not_found
 from app.models import (
@@ -32,6 +34,7 @@ from app.models import (
     Vehicle,
 )
 from app.operations.attachments import attachment_out
+from app.operations.cargo import CARGO_EDITABLE, cargo_lines, cargo_out, line_problems
 from app.operations.common import (
     ensure_online,
     idempotent,
@@ -39,6 +42,7 @@ from app.operations.common import (
     next_code,
     normalize_registration,
 )
+from app.operations.prices import snapshots_out, try_advance
 from app.operations.schemas import (
     ApprovalOut,
     Decision,
@@ -112,6 +116,8 @@ GATE_STATUSES = {
 # Actions that mean "this transport is waiting for you" on the home screen.
 WORK_ACTIONS = {
     "assign",
+    "edit_cargo",
+    "fix_prices",
     "submit_documentation",
     "decide_documentation",
     "register_seal",
@@ -345,15 +351,23 @@ def actions_for(db: Session, t: Transport, p: Principal) -> list[str]:
         acts.append("edit")
     if s == "draft" and has("transport.assign"):
         acts.append("assign")
+    if s in CARGO_EDITABLE and has("cargo.edit"):
+        acts.append("edit_cargo")
     if s == "pending_documentation" and (has("transport.submit") or has("cargo.submit")):
         acts.append("submit_documentation")
     if s in {"draft", "pending_documentation", "pending_price_approval"} and has(
         "attachment.upload"
     ):
         acts.append("upload_document")
-    if s == "pending_price_approval" and has("documentation.approve"):
+    docs_approved = t.documentation_approved_at is not None
+    if s == "pending_price_approval" and has("documentation.approve") and not docs_approved:
         if t.documentation_submitted_by != uid:
             acts.append("decide_documentation")
+    if s == "pending_price_approval" and docs_approved:
+        if has("price.read") or has("documentation.approve"):
+            acts.append("recompute_prices")
+        if has("price.propose"):
+            acts.append("fix_prices")
     seal = _active_seal(t)
     if s == "pending_seal_verification":
         own_driver = t.driver_user_id == uid or not ({"driver"} & {r.code for r in p.user.roles})
@@ -437,6 +451,11 @@ def detail(db: Session, t: Transport, p: Principal) -> TransportDetail:
                 verified_at=dv.verified_at,
                 seal_ok=dv.seal_ok,
                 quantities_ok=dv.quantities_ok,
+                received_net_weight=dv.received_net_weight,
+                expected_net_weight=dv.expected_net_weight,
+                difference_kg=dv.difference_kg,
+                difference_pct=dv.difference_pct,
+                ticket_attachment_id=dv.ticket_attachment_id,
                 result=dv.result,
                 notes=dv.notes,
             )
@@ -449,6 +468,9 @@ def detail(db: Session, t: Transport, p: Principal) -> TransportDetail:
         .order_by(Incident.created_at)
     ).scalars()
     value_visible = p.has("price.read_value")
+    lines = cargo_lines(db, t.id)
+    nets = [c.net_weight for c in lines if c.net_weight is not None]
+    prices, price_status = snapshots_out(db, t, p)
     return TransportDetail(
         **_summary(db, t),
         transport_type=t.transport_type,
@@ -491,6 +513,11 @@ def detail(db: Session, t: Transport, p: Principal) -> TransportDetail:
             IncidentRef(id=i.id, code=i.code, category=i.category, status=i.status)
             for i in incidents
         ],
+        cargo=[cargo_out(db, c) for c in lines],
+        net_weight_total=sum(nets, Decimal(0)) if nets else None,
+        prices=prices,
+        price_status=price_status,
+        documentation_approved_at=t.documentation_approved_at,
         actions=actions_for(db, t, p),
     )
 
@@ -684,7 +711,21 @@ def submit_documentation(
     ).scalar_one()
     if docs == 0:
         raise AppError(422, "documents_missing", "Attach at least one transport document")
+    lines = cargo_lines(db, t.id)
+    if not lines:
+        raise AppError(422, "cargo_missing", "Add at least one cargo line")
+    problems = {c.line_no: line_problems(c) for c in lines if line_problems(c)}
+    if problems:
+        raise AppError(
+            422,
+            "cargo_incomplete",
+            "Every cargo line needs gross, tare, a positive net weight and a scale ticket",
+            lines=problems,
+        )
+    for c in lines:
+        c.status = "submitted"
     t.documentation_submitted_by = p.user.id
+    t.documentation_approved_at = None
     db.add(
         Approval(
             entity_type="transport",
@@ -727,19 +768,26 @@ def decide_documentation(
     a.decision, a.decided_by, a.comment = body.decision, p.user.id, body.comment
     a.decided_at = datetime.now(UTC)
     db.flush()
+    lines = cargo_lines(db, t.id)
     if body.decision == "approved":
-        # The price check (Module D) arrives in Phase 3; until then this step only
-        # approves the documentation, and the history says so.
-        _move(
+        t.documentation_approved_at = a.decided_at
+        for c in lines:
+            c.status = "approved"
+        record(
             db,
-            t,
-            "pending_seal_verification",
-            p.user,
-            "documentation approved; price check not active yet (Phase 3)",
+            actor=p.user,
+            action="transport.documentation_approved",
+            entity_type="transport",
+            entity_id=str(t.id),
+            operation_code=t.code,
         )
+        # Module D: apply the approved prices; a missing/expired price holds the transport.
+        try_advance(db, t, p.user)
     else:
         if not body.comment:
             raise AppError(422, "comment_required", "Say why it is rejected")
+        for c in lines:
+            c.status = "draft"
         _move(db, t, "pending_documentation", p.user, body.comment)
     return detail(db, t, p)
 
@@ -1007,6 +1055,15 @@ def verify_destination(
     if seal is None:
         raise AppError(409, "no_verified_seal", "No seal verified at origin")
     _attachment(db, body.photo_attachment_id, t, {"seal_destination"})
+    ticket = db.get(Attachment, body.ticket_attachment_id)
+    if (
+        ticket is None
+        or ticket.entity_type != "transport"
+        or ticket.entity_id != t.id
+        or ticket.purpose != "ticket_destination"
+    ):
+        raise AppError(422, "attachment_invalid", "The destination scale ticket is required")
+    weight = weight_check(db, t, body.received_net_weight)
     observed = body.observed_seal_number.strip().upper()
     matches = observed == seal.seal_number
     db.add(
@@ -1023,13 +1080,19 @@ def verify_destination(
     )
     seal_ok = matches and body.integrity == "intact"
     seal.status = "verified_destination" if seal_ok else ("mismatch" if not matches else "damaged")
-    ok = seal_ok and body.quantities_ok
+    quantities_ok = weight["ok"]
+    ok = seal_ok and quantities_ok
     db.add(
         DeliveryVerification(
             delivery_id=d.id,
             verified_by=p.user.id,
             seal_ok=seal_ok,
-            quantities_ok=body.quantities_ok,
+            quantities_ok=quantities_ok,
+            received_net_weight=body.received_net_weight,
+            expected_net_weight=weight["expected"],
+            difference_kg=weight["diff_kg"],
+            difference_pct=weight["diff_pct"],
+            ticket_attachment_id=ticket.id,
             notes=body.notes,
             result="confirmed" if ok else "discrepancy",
         )
@@ -1051,17 +1114,54 @@ def verify_destination(
             actor=p.user,
             transport=t,
         )
-    if not body.quantities_ok:
+    if not quantities_ok:
         create_incident(
             db,
             category="weight_discrepancy",
-            description=f"Recepție {t.code}: cantitățile primite nu corespund. {body.notes or ''}",
+            description=(
+                f"Recepție {t.code}: diferență de greutate {weight['diff_kg']} kg "
+                f"({weight['diff_pct']}%) – plecare {weight['expected']} kg, "
+                f"destinație {body.received_net_weight} kg. "
+                f"Prag: {weight['limit_kg']} kg. {body.notes or ''}"
+            ).strip(),
             actor=p.user,
             transport=t,
         )
     _move(db, t, "completed" if ok else "incident_reported", p.user)
     db.expire(t, ["seals"])
     return detail(db, t, p)
+
+
+def tolerance_kg(expected: Decimal) -> Decimal:
+    """The smaller of the two limits: EITHER one exceeded raises the alert."""
+    s = get_settings()
+    return min(
+        expected * Decimal(str(s.weight_tolerance_pct)) / 100,
+        Decimal(str(s.weight_tolerance_kg)),
+    ).quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
+def weight_check(db: Session, t: Transport, received: Decimal) -> dict:
+    """Compare destination net weight with origin net weight.
+
+    Alert when the difference exceeds EITHER the percentage OR the absolute limit, i.e.
+    the smaller of the two (0.5% / 50 kg: at 4 000 kg alert from 20 kg, at 20 000 kg
+    from 50 kg).
+    """
+    nets = [c.net_weight for c in cargo_lines(db, t.id) if c.net_weight is not None]
+    if not nets:
+        return {"ok": True, "expected": None, "diff_kg": None, "diff_pct": None, "limit_kg": None}
+    expected = sum(nets, Decimal(0))
+    diff = abs(received - expected)
+    limit = tolerance_kg(expected)
+    pct = (diff / expected * 100).quantize(Decimal("0.001"), ROUND_HALF_UP) if expected else None
+    return {
+        "ok": diff <= limit,
+        "expected": expected,
+        "diff_kg": diff,
+        "diff_pct": pct,
+        "limit_kg": limit,
+    }
 
 
 # ---------------------------------------------------------------- cancel
