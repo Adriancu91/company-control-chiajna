@@ -4,6 +4,7 @@ Usage:
   python -m app.seed roles                     # permissions + system roles (idempotent)
   python -m app.seed admin <username>          # first admin; password from CCC_SEED_ADMIN_PASSWORD
   python -m app.seed demo                      # fictional demo users (refused in production)
+  python -m app.seed demo-data                 # at start: newer fictional data if demo users exist
 
 All demo data is fictional. Never put real employee data in this file.
 """
@@ -417,6 +418,18 @@ def main(argv: list[str]) -> int:
             seed_demo_security(db)
             seed_demo_site(db)
             print(f"{len(DEMO_USERS)} fictional demo users, partners, vehicles, prices ensured")
+        elif cmd == "demo-data":
+            # Runs at every container start (docker-entrypoint.sh): a test server that already
+            # has the demo users gets the fictional data of newer phases. Never in production.
+            if get_settings().env == "production":
+                return 0
+            if db.execute(select(User.id).where(User.username == DEMO_USERS[0][0])).first() is None:
+                return 0
+            seed_demo_nomenclature(db)
+            seed_demo_prices(db)
+            seed_demo_security(db)
+            seed_demo_site(db)
+            print("fictional demo data refreshed")
         elif cmd != "roles":
             print(__doc__)
             return 2

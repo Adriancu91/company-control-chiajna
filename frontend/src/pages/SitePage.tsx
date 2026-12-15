@@ -215,7 +215,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!opt || f) return;
-    const emptyLine = (): LineForm => ({ category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? "", container_type: "" });
+    const emptyLine = (): LineForm => ({ category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" });
     setF(initial ? {
       partner_id: initial.partner.id, transport_id: initial.transport?.id ?? "", vehicle_plate: initial.vehicle_plate ?? "",
       driver_name: initial.driver_name ?? "", gross_kg: initial.gross_kg ?? "", tare_kg: initial.tare_kg ?? "",
@@ -232,6 +232,12 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    const bad = f!.lines.findIndex((l) => !l.category_id || !(Number(num(l.kg)) > 0) || !l.zone_id);
+    if (bad >= 0) {
+      const l = f!.lines[bad];
+      setError(t(!l.category_id ? "site.category_missing" : !(Number(num(l.kg)) > 0) ? "site.kg_missing" : opt!.zones.length ? "site.zone_missing" : "site.no_zones", { n: bad + 1 }));
+      return;
+    }
     setBusy(true); setError("");
     try {
       const body = recBody(f!);
@@ -243,6 +249,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
 
   return (
     <form className="card" onSubmit={save}>
+      {opt.zones.length === 0 && <Alert kind="info">{t("site.no_zones")}</Alert>}
       <label htmlFor="fp">{t("site.partner")}</label>
       <select id="fp" value={f.partner_id} onChange={(e) => set({ partner_id: e.target.value })} required>
         <option value="">—</option>{opt.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -290,6 +297,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
           <div className="grid2">
             <div><label htmlFor={`lz${i}`}>{t("site.zone")}</label>
               <select id={`lz${i}`} value={l.zone_id} onChange={(e) => setLine(i, { zone_id: e.target.value })}>
+                {!l.zone_id && <option value="">{t("site.chooseZone")}</option>}
                 {opt.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
               </select></div>
             <div><label htmlFor={`lt${i}`}>{t("site.container")}</label>
@@ -300,7 +308,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
           {f.lines.length > 1 && <button type="button" className="btn small secondary" onClick={() => set({ lines: f.lines.filter((_, n) => n !== i) })}>{t("site.removeLine")}</button>}
         </div>
       ))}
-      <button type="button" className="btn small secondary" onClick={() => set({ lines: [...f.lines, { category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? "", container_type: "" }] })}>＋ {t("site.addLine")}</button>
+      <button type="button" className="btn small secondary" onClick={() => set({ lines: [...f.lines, { category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" }] })}>＋ {t("site.addLine")}</button>
       <div className="card"><div className="row"><span>{t("site.linesPlusDed")}</span><strong>{fmtKg(linesKg + dedKg, i18n.language)}</strong></div>
         {net !== null && <div className="row"><span>{t("site.diff")}</span><strong>{fmtKg(net - linesKg - dedKg, i18n.language)}</strong></div>}</div>
       <label htmlFor="fn">{t("site.notes")}</label>

@@ -253,7 +253,8 @@
     "invalid_zone": "Unknown zone.",
     "gross_lt_tare": "Gross must be at least the tare.",
     "transport_has_reception": "The transport already has a reception sheet.",
-    "zone_not_empty": "Move the lots out of the zone first."
+    "zone_not_empty": "Move the lots out of the zone first.",
+    "validation_fields": "Check: {{fields}}."
   },
   "demo": {
     "banner": "DEMO – fictional data, stored only on this device.",
@@ -1092,6 +1093,33 @@
     "fractionsOut": "Fractions from treatment",
     "dayNotes": "Notes at closing",
     "closeDay": "Close the day",
-    "closeDayHelp": "After closing, the day can no longer change. Corrections are made on the current day."
+    "closeDayHelp": "After closing, the day can no longer change. Corrections are made on the current day.",
+    "zone_missing": "Choose the zone for line {{n}}.",
+    "category_missing": "Choose the category for line {{n}}.",
+    "kg_missing": "Enter the kg for line {{n}}.",
+    "no_zones": "There are no site zones yet (warehouse, hall, containers). Ask an administrator to add them.",
+    "chooseZone": "Choose a zone"
+  },
+  "fields": {
+    "line": "line {{n}}",
+    "partner_id": "Supplier",
+    "transport_id": "Transport",
+    "vehicle_plate": "Plate",
+    "driver_name": "Driver",
+    "gross_kg": "Gross",
+    "tare_kg": "Tare",
+    "ticket_number": "Scale ticket no.",
+    "deductions": "Deductions",
+    "lines": "Lines",
+    "category_id": "Category",
+    "kg": "kg",
+    "pieces": "Pieces",
+    "zone_id": "Zone",
+    "container_type": "Container",
+    "kind": "Type",
+    "notes": "Notes",
+    "reason": "Reason",
+    "lot_id": "Lot",
+    "diff_explanation": "Difference explanation"
   }
 }

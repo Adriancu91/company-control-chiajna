@@ -46,7 +46,7 @@ export default function Layout() {
             <span className="ic" aria-hidden>
               {i.icon}
             </span>
-            {i.label}
+            <span className="lbl">{i.label}</span>
           </NavLink>
         ))}
       </nav>

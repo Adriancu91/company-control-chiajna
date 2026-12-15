@@ -31,6 +31,9 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await rc.locator("#fd").fill("Șofer Fictiv");
   await rc.locator("#fg").fill("12000");
   await rc.locator("#fta").fill("10000");
+  // An incomplete line is named precisely, not with a generic error.
+  await rc.getByRole("button", { name: "Salvează" }).click();
+  await expect(rc.getByText("Alege categoria pentru linia 1.")).toBeVisible();
   await rc.locator("#lc0").selectOption({ label: "Echipamente mici (20 01 36)" });
   await rc.locator("#lk0").fill("2000");
   await rc.locator("#lt0").selectOption({ label: "Big-bag" });

@@ -253,7 +253,8 @@
     "invalid_zone": "Zonă necunoscută.",
     "gross_lt_tare": "Brutul trebuie să fie cel puțin cât tara.",
     "transport_has_reception": "Transportul are deja o fișă de recepție.",
-    "zone_not_empty": "Mută întâi loturile din zonă."
+    "zone_not_empty": "Mută întâi loturile din zonă.",
+    "validation_fields": "Verifică: {{fields}}."
   },
   "demo": {
     "banner": "DEMO – date fictive, salvate doar pe acest telefon.",
@@ -1092,6 +1093,33 @@
     "fractionsOut": "Fracții rezultate din tratare",
     "dayNotes": "Observații la închidere",
     "closeDay": "Închide ziua",
-    "closeDayHelp": "După închidere, ziua nu se mai poate modifica. Corecturile se fac în ziua curentă."
+    "closeDayHelp": "După închidere, ziua nu se mai poate modifica. Corecturile se fac în ziua curentă.",
+    "zone_missing": "Alege zona pentru linia {{n}}.",
+    "category_missing": "Alege categoria pentru linia {{n}}.",
+    "kg_missing": "Scrie câte kg are linia {{n}}.",
+    "no_zones": "Nu există încă zone pe amplasament (depozit, hală, containere). Cere administratorului să le adauge.",
+    "chooseZone": "Alege zona"
+  },
+  "fields": {
+    "line": "linia {{n}}",
+    "partner_id": "Furnizor",
+    "transport_id": "Transport",
+    "vehicle_plate": "Nr. auto",
+    "driver_name": "Șofer",
+    "gross_kg": "Brut",
+    "tare_kg": "Tară",
+    "ticket_number": "Nr. bon cântar",
+    "deductions": "Scăzăminte",
+    "lines": "Linii",
+    "category_id": "Categorie",
+    "kg": "kg",
+    "pieces": "Bucăți",
+    "zone_id": "Zonă",
+    "container_type": "Recipient",
+    "kind": "Tip",
+    "notes": "Observații",
+    "reason": "Motiv",
+    "lot_id": "Lot",
+    "diff_explanation": "Explicația diferenței"
   }
 }

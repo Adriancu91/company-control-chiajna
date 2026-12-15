@@ -276,3 +276,7 @@ details.card summary { cursor: pointer; min-height: 32px; }
   .card { border: 0; padding: 0; }
   .label { border: 1px solid #000; break-inside: avoid; }
 }
+
+/* bottom nav: long labels shrink instead of overlapping the next item */
+.bottomnav a .lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .1rem; }
+.bottomnav:has(a:nth-child(6)) a { font-size: .62rem; padding-left: 0; padding-right: 0; }
