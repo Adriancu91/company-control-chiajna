@@ -40,9 +40,10 @@ class S3Storage:
             buf.seek(0)
             try:
                 self.client.upload_fileobj(
-                    buf, self.bucket, key,
-                    ExtraArgs={"ContentType": content_type,
-                               "Metadata": {"sha256": digest()}},
+                    buf,
+                    self.bucket,
+                    key,
+                    ExtraArgs={"ContentType": content_type, "Metadata": {"sha256": digest()}},
                 )
             except (BotoCoreError, ClientError) as e:
                 raise StorageError(f"upload failed: {e}") from e

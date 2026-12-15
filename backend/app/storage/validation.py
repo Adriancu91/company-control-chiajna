@@ -17,8 +17,10 @@ def detect_type(head: bytes) -> str | None:
         return "png"
     if head.startswith(b"%PDF-"):
         return "pdf"
-    if len(head) >= 12 and head[4:8] == b"ftyp" and head[8:12] in (
-        b"heic", b"heix", b"mif1", b"msf1", b"hevc"
+    if (
+        len(head) >= 12
+        and head[4:8] == b"ftyp"
+        and head[8:12] in (b"heic", b"heix", b"mif1", b"msf1", b"hevc")
     ):
         return "heic"
     if head.startswith(b"PK\x03\x04") and b"[Content_Types].xml" in head[:2048]:
