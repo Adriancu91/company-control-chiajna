@@ -53,7 +53,7 @@ export function PhotoInput({ value, onChange, label, accept = "image/*" }: {
   }, [value]);
   return (
     <div className="photo-input">
-      <input ref={ref} type="file" accept={accept} capture={accept.startsWith("image") ? "environment" : undefined}
+      <input ref={ref} type="file" accept={accept} capture={accept === "image/*" ? "environment" : undefined}
         hidden onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
       {preview && <img src={preview} alt="" className="preview" />}
       {value && !preview && <div className="muted small">📄 {value.name}</div>}

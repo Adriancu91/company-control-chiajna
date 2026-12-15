@@ -14,6 +14,7 @@ export default function Layout() {
   const items = [
     { to: "/", label: t("nav.home"), icon: "⌂", show: true },
     { to: "/transporturi", label: t("nav.transports"), icon: "🚚", show: can("transport.read") },
+    { to: "/preturi", label: t("nav.prices"), icon: "🏷", show: can("price.read") },
     { to: "/incidente", label: t("nav.incidents"), icon: "⚠", show: can("incident.read") || can("incident.report") },
     { to: "/admin", label: t("nav.admin"), icon: "⚙", show: admin },
     { to: "/profil", label: t("nav.profile"), icon: "👤", show: true },

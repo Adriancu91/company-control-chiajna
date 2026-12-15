@@ -15,6 +15,7 @@ import AdminPage, { NomenclaturePage } from "./pages/AdminPage";
 import IncidentsPage, { IncidentDetailPage, NewIncidentPage } from "./pages/IncidentsPage";
 import TransportDetailPage from "./pages/TransportDetailPage";
 import TransportFormPage from "./pages/TransportFormPage";
+import PricesPage from "./pages/PricesPage";
 import TransportsPage from "./pages/TransportsPage";
 import { SyncPage } from "./components/Sync";
 
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="transporturi/nou" element={<Guard perm="transport.create"><TransportFormPage /></Guard>} />
         <Route path="transporturi/:id" element={<Guard perm="transport.read"><TransportDetailPage /></Guard>} />
         <Route path="transporturi/:id/editare" element={<Guard perm="transport.edit"><TransportFormPage /></Guard>} />
+        <Route path="preturi" element={<Guard perm="price.read"><PricesPage /></Guard>} />
         <Route path="incidente" element={<IncidentsPage />} />
         <Route path="incidente/nou" element={<Guard perm="incident.report"><NewIncidentPage /></Guard>} />
         <Route path="incidente/:id" element={<IncidentDetailPage />} />

@@ -116,6 +116,16 @@ Regula: `number_matches = false` sau `integrity = 'damaged'` ⇒ se creează aut
 | `price_versions` | id, commercial_price_id, version_no, price, currency, unit, negotiated_at, valid_from, valid_to, negotiator_user_id, status (`draft`/`pending_approval`/`approved`/`rejected`/`superseded`), approved_by, approved_at, notes | **Nu se fac UPDATE pe preț după aprobare**; o modificare = versiune nouă. Constrângere de excludere (`EXCLUDE USING gist`) ca să nu existe două versiuni aprobate suprapuse în timp pentru aceeași fișă. CHECK `approved_by <> negotiator_user_id` |
 | `transport_price_snapshots` | id, transport_id, cargo_item_id, price_version_id, price, currency, unit, estimated_value, flag (`ok`/`missing`/`expired`/`unapproved`) | Prețul aplicat se „îngheață” la momentul calculului |
 
+#### Implementare Faza 3 – abateri față de propunere (decise la implementare)
+
+- `cargo_documents` nu e tabelă separată: avizele și bonurile sunt în `attachments` (scopuri `document`, `ticket_origin`, `ticket_destination`), iar bonul fiecărei linii e legat prin `cargo_items.ticket_attachment_id`. Acceptă poză, PDF sau Excel (tip detectat după conținut).
+- Liniile de marfă nu au stare `rejected`: la respingerea documentației revin în `draft` și se pot corecta.
+- O linie cântărită nu se șterge (cântăririle sunt dovadă, `weighing_records` e append-only); se corectează, iar fiecare valoare nouă rămâne în istoric.
+- Prețul propus intră direct în `pending_approval` (starea `draft` rămâne rezervată); o singură versiune poate aștepta aprobarea pe fișă.
+- La aprobare, versiunile aprobate care se suprapun în timp devin `superseded`; o versiune `superseded` se aplică în continuare pentru datele pe care nicio versiune mai nouă nu le acoperă.
+- Verificarea la destinație compară **greutatea netă totală** primită cu suma neturilor de la plecare (`delivery_verifications.received_net_weight / expected_net_weight / difference_kg / difference_pct`); `delivery_received_items` pe linie rămâne pentru când destinația cântărește pe categorii.
+- Pragurile de alertă sunt configurabile: `CCC_WEIGHT_TOLERANCE_PCT=0.5`, `CCC_WEIGHT_TOLERANCE_KG=50` (se aplică limita mai strictă).
+
 ### 3.7 Aprobări (transversal)
 
 | Tabelă | Coloane principale | Note |

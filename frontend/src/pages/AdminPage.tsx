@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { get, post } from "../api/client";
-import type { PartnerOut, VehicleOut } from "../api/types";
+import type { CategoryOut, PartnerOut, VehicleOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, useErrorText } from "../components/ui";
 
@@ -30,10 +30,13 @@ export function NomenclaturePage() {
   const [vehicles, setVehicles] = useState<VehicleOut[]>([]);
   const [p, setP] = useState({ name: "", city: "", location: "", address: "" });
   const [v, setV] = useState({ registration: "", kind: "truck" });
+  const [cats, setCats] = useState<CategoryOut[]>([]);
+  const [c, setC] = useState({ code: "", name_ro: "", name_en: "", waste_code: "" });
   const [msg, setMsg] = useState({ error: "", ok: "" });
   const load = () => {
     get<PartnerOut[]>("/partners").then(setPartners).catch(() => undefined);
     get<VehicleOut[]>("/vehicles").then(setVehicles).catch(() => undefined);
+    get<CategoryOut[]>("/cargo-categories").then(setCats).catch(() => undefined);
   };
   useEffect(load, []);
   const wrap = (fn: () => Promise<unknown>) => async (e: FormEvent) => {
@@ -71,6 +74,15 @@ export function NomenclaturePage() {
         <select id="vk" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>
           {["truck", "trailer", "van"].map((k) => <option key={k} value={k}>{t(`nom.kind.${k}`)}</option>)}
         </select>
+        <button className="btn">{t("common.create")}</button>
+      </form>
+      <h2>{t("nom.categories")}</h2>
+      <div className="chips">{cats.map((x) => <span key={x.id} className="badge">{x.name_ro}{x.waste_code ? ` · ${x.waste_code}` : ""}</span>)}</div>
+      <form className="card" onSubmit={wrap(() => post("/cargo-categories", { ...c, code: c.code || c.name_ro.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), name_en: c.name_en || c.name_ro, waste_code: c.waste_code || null }).then(() => setC({ code: "", name_ro: "", name_en: "", waste_code: "" })))}>
+        <h3>{t("nom.newCategory")}</h3>
+        <label htmlFor="cr">{t("nom.name")}</label><input id="cr" value={c.name_ro} onChange={(e) => setC({ ...c, name_ro: e.target.value })} required />
+        <label htmlFor="ce">{t("nom.nameEn")}</label><input id="ce" value={c.name_en} onChange={(e) => setC({ ...c, name_en: e.target.value })} />
+        <label htmlFor="cw">{t("nom.wasteCode")}</label><input id="cw" value={c.waste_code} onChange={(e) => setC({ ...c, waste_code: e.target.value })} />
         <button className="btn">{t("common.create")}</button>
       </form>
     </>

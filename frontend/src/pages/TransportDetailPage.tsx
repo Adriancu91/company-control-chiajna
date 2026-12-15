@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { api, get, post } from "../api/client";
-import type { AttachmentOut, TransportDetail } from "../api/types";
+import { api, del, get, patch, post } from "../api/client";
+import type { AttachmentOut, CargoItemOut, CategoryOut, TransportDetail } from "../api/types";
 import { AuthImage, PhotoInput, openAttachment } from "../components/Photo";
 import { Alert, Loading, formatDateTime, useErrorText, useOnline } from "../components/ui";
 import { submit as queueSubmit } from "../offline/queue";
@@ -99,7 +99,7 @@ export default function TransportDetailPage() {
           <li key={s.key} className={s.state}>
             <span className="ic">{ICON[s.state]}</span>
             {t(`tr.step.${s.key}`)}
-            {s.key === "prices" && <span className="muted small"> · {t("tr.pricesPhase3")}</span>}
+            {s.key === "prices" && x.price_status === "blocked" && <span className="small bad-text"> · {t("tr.price.blockedShort")}</span>}
             {s.extra && <span className="muted small"> · {s.extra}</span>}
           </li>
         ))}
@@ -112,6 +112,7 @@ export default function TransportDetailPage() {
           <button className="btn block" disabled={busy} onClick={() => run(() => post(`/transports/${x.id}/assign`))}>{t("tr.a.assign")}</button>
         </Panel>
       )}
+      {can("edit_cargo") && <CargoPanel x={x} busy={busy} run={run} />}
       {(can("upload_document") || can("submit_documentation")) && (
         <DocumentsPanel x={x} busy={busy} run={run} />
       )}
@@ -141,6 +142,9 @@ export default function TransportDetailPage() {
       {can("verify_destination") && <VerifyDestination x={x} online={online} onResult={setX} />}
 
       {/* ---------------- record ---------------- */}
+      {x.prices.length > 0 && <PricesCard x={x} busy={busy} run={run} />}
+      {x.cargo.length > 0 && !can("edit_cargo") && <CargoCard x={x} onError={(e) => setError(errText(e))} />}
+      {x.delivery?.verification && <DestinationCard x={x} />}
       {x.seals.length > 0 && (
         <div className="card">
           <h2>{t("tr.seals")}</h2>
@@ -237,8 +241,11 @@ function DocumentsPanel({ x, busy, run }: { x: TransportDetail; busy: boolean; r
         </>
       )}
       {can("submit_documentation") && (
-        <button className="btn block" style={{ marginTop: ".6rem" }} disabled={busy || docs.length === 0}
-          onClick={() => run(() => post(`/transports/${x.id}/submit-documentation`))}>{t("tr.a.submitDocs")} ▸</button>
+        <>
+          {x.cargo.length === 0 && <div className="muted small">{t("tr.cargo.needLine")}</div>}
+          <button className="btn block" style={{ marginTop: ".6rem" }} disabled={busy || docs.length === 0 || x.cargo.length === 0}
+            onClick={() => run(() => post(`/transports/${x.id}/submit-documentation`))}>{t("tr.a.submitDocs")} ▸</button>
+        </>
       )}
     </Panel>
   );
@@ -384,7 +391,8 @@ function VerifyDestination({ x, online, onResult }: { x: TransportDetail; online
   const [observed, setObserved] = useState("");
   const [integrity, setIntegrity] = useState<"intact" | "damaged">("intact");
   const [photo, setPhoto] = useState<File | null>(null);
-  const [qty, setQty] = useState<boolean | null>(null);
+  const [received, setReceived] = useState("");
+  const [ticket, setTicket] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -394,6 +402,7 @@ function VerifyDestination({ x, online, onResult }: { x: TransportDetail; online
       <div className="card alarm">
         <h2>⚠ {t("tr.dest.incidentTitle")}</h2>
         {result.incidents.map((i) => <div key={i.id}><Link to={`/incidente/${i.id}`}><strong>{i.code}</strong></Link> · {t(`inc.cat.${i.category}`)}</div>)}
+        {result.delivery?.verification && !result.delivery.verification.quantities_ok && <WeightLine x={result} />}
         <p>{t("tr.dest.managementNotified")}</p>
         <button className="btn secondary" onClick={() => onResult(result)}>{t("common.close")}</button>
       </div>
@@ -409,22 +418,23 @@ function VerifyDestination({ x, online, onResult }: { x: TransportDetail; online
       <Integrity value={integrity} onChange={setIntegrity} />
       <label>3. {t("tr.dest.photo")}</label>
       <PhotoInput value={photo} onChange={setPhoto} label={t("tr.seal.takePhoto")} />
-      <label>4. {t("tr.dest.quantities")}</label>
-      <div className="radio-row">
-        <label className={`radio ${qty === true ? "on" : ""}`}><input type="radio" name="q" checked={qty === true} onChange={() => setQty(true)} /> {t("tr.dest.qtyOk")}</label>
-        <label className={`radio ${qty === false ? "on" : ""}`}><input type="radio" name="q" checked={qty === false} onChange={() => setQty(false)} /> {t("tr.dest.qtyBad")}</label>
-      </div>
-      <div className="muted small">{t("tr.dest.qtyPhase3")}</div>
+      <label htmlFor="rw">4. {t("tr.dest.receivedWeight")}</label>
+      <input id="rw" inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value.replace(",", "."))} placeholder="0" />
+      <div className="muted small">{t("tr.dest.weightHelp")}</div>
+      <label>5. {t("tr.dest.ticket")}</label>
+      <PhotoInput value={ticket} onChange={setTicket} label={t("tr.cargo.addTicket")} accept="image/*,application/pdf,.xlsx" />
       <label htmlFor="dn">{t("tr.dest.notes")}</label>
       <textarea id="dn" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <Alert kind="error">{error}</Alert>
-      <button className="btn block" disabled={busy || !online || !observed || !photo || qty === null} onClick={async () => {
+      <button className="btn block" disabled={busy || !online || !observed || !photo || !ticket || !isKg(received)} onClick={async () => {
         setBusy(true);
         setError("");
         try {
           const ph = await uploadNow(x.id, "seal_destination", photo as File);
+          const tk = await uploadNow(x.id, "ticket_destination", ticket as File);
           const r = await post<TransportDetail>(`/transports/${x.id}/destination-verification`, {
-            observed_seal_number: observed, integrity, photo_attachment_id: ph.id, quantities_ok: qty, notes: notes || null,
+            observed_seal_number: observed, integrity, photo_attachment_id: ph.id, received_net_weight: received,
+            ticket_attachment_id: tk.id, notes: notes || null,
           });
           if (r.status === "incident_reported") setResult(r);
           else onResult(r);
@@ -451,6 +461,202 @@ function CancelButton({ x, busy, run }: { x: TransportDetail; busy: boolean; run
         <button className="btn danger" disabled={busy || reason.trim().length < 3} onClick={() => run(() => post(`/transports/${x.id}/cancel`, { reason }))}>{t("tr.cancelConfirm")}</button>
         <button className="btn secondary" onClick={() => setOpen(false)}>{t("common.back")}</button>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Phase 3: cargo and prices
+
+const isKg = (v: string) => /^\d{1,7}(\.\d{1,2})?$/.test(v.trim());
+const kg = (v: string | null | undefined, lang = "ro") =>
+  v == null ? "—" : `${Number(v).toLocaleString(lang === "en" ? "en-GB" : "ro-RO", { maximumFractionDigits: 2 })} kg`;
+const money = (v: string | null | undefined, cur: string | null | undefined, lang = "ro") =>
+  v == null ? "—" : `${Number(v).toLocaleString(lang === "en" ? "en-GB" : "ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur ?? ""}`;
+
+function useCategories() {
+  const [cats, setCats] = useState<CategoryOut[]>([]);
+  useEffect(() => { get<CategoryOut[]>("/cargo-categories").then((c) => setCats(c.filter((x) => x.active))).catch(() => setCats([])); }, []);
+  return cats;
+}
+
+/** W5: the receptionist enters cargo lines with gross / tare and the scale ticket. */
+function CargoPanel({ x, busy, run }: { x: TransportDetail; busy: boolean; run: Run }) {
+  const { t, i18n } = useTranslation();
+  const [editing, setEditing] = useState<CargoItemOut | "new" | null>(x.cargo.length === 0 ? "new" : null);
+  return (
+    <Panel title={`${t("tr.cargo.title")}${x.cargo.length ? ` · ${kg(x.net_weight_total, i18n.language)}` : ""}`} tone="warn">
+      <p className="muted small">{t("tr.cargo.help")}</p>
+      <CargoLines x={x} onEdit={(c) => setEditing(c)} />
+      {editing ? (
+        <CargoForm key={editing === "new" ? "new" : editing.id} x={x} line={editing === "new" ? null : editing} busy={busy}
+          onCancel={() => setEditing(null)}
+          onSave={(fn) => run(async () => { const r = await fn(); setEditing(null); return r; }, t("tr.cargo.saved"))} />
+      ) : (
+        <button className="btn secondary block" onClick={() => setEditing("new")}>＋ {t("tr.cargo.add")}</button>
+      )}
+    </Panel>
+  );
+}
+
+function CargoLines({ x, onEdit, onError }: { x: TransportDetail; onEdit?: (c: CargoItemOut) => void; onError?: (e: unknown) => void }) {
+  const { t, i18n } = useTranslation();
+  if (x.cargo.length === 0) return null;
+  return (
+    <div className="list cargo-lines">
+      {x.cargo.map((c) => (
+        <div key={c.id} className="listitem cargo-line">
+          <div>
+            <strong>{c.line_no}. {i18n.language === "en" ? c.category.name_en : c.category.name_ro}</strong>
+            {c.description && <span className="muted small"> · {c.description}</span>}
+            <div className="small">
+              {t("tr.cargo.gross")} {kg(c.gross_weight, i18n.language)} − {t("tr.cargo.tare")} {kg(c.tare_weight, i18n.language)} = <strong>{kg(c.net_weight, i18n.language)}</strong>
+            </div>
+            <div className="muted small">
+              {c.ticket_attachment_id
+                ? <button className="linkish" onClick={() => void openAttachment(c.ticket_attachment_id as string).catch(onError)}>🧾 {t("tr.cargo.ticket")} {c.ticket_number ?? ""}</button>
+                : <span className="bad-text">⚠ {t("tr.cargo.noTicket")}</span>}
+              {" · "}{c.responsible.name}
+            </div>
+          </div>
+          {onEdit && <button className="btn small secondary" onClick={() => onEdit(c)}>{t("common.edit")}</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CargoCard({ x, onError }: { x: TransportDetail; onError: (e: unknown) => void }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="card">
+      <h2>{t("tr.cargo.title")} · {kg(x.net_weight_total, i18n.language)}</h2>
+      <CargoLines x={x} onError={onError} />
+    </div>
+  );
+}
+
+function CargoForm({ x, line, busy, onSave, onCancel }: {
+  x: TransportDetail; line: CargoItemOut | null; busy: boolean;
+  onSave: (fn: () => Promise<unknown>) => void; onCancel: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const cats = useCategories();
+  const [category, setCategory] = useState(line?.category.id ?? "");
+  const [description, setDescription] = useState(line?.description ?? "");
+  const [gross, setGross] = useState(line?.gross_weight ? String(Number(line.gross_weight)) : "");
+  const [tare, setTare] = useState(line?.tare_weight ? String(Number(line.tare_weight)) : "");
+  const [ticketNo, setTicketNo] = useState(line?.ticket_number ?? "");
+  const [ticket, setTicket] = useState<File | null>(null);
+  const net = isKg(gross) && isKg(tare) ? Number(gross) - Number(tare) : null;
+  const valid = category && isKg(gross) && isKg(tare) && net !== null && net > 0 && (ticket || line?.ticket_attachment_id);
+  return (
+    <div className="cargo-form">
+      <h3>{line ? t("tr.cargo.editLine", { n: line.line_no }) : t("tr.cargo.newLine")}</h3>
+      <label htmlFor="cat">{t("tr.cargo.category")}</label>
+      <select id="cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <option value="">—</option>
+        {cats.map((c) => <option key={c.id} value={c.id}>{i18n.language === "en" ? c.name_en : c.name_ro}</option>)}
+      </select>
+      <label htmlFor="desc">{t("tr.cargo.description")}</label>
+      <input id="desc" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <div className="grid2">
+        <div>
+          <label htmlFor="gross">{t("tr.cargo.grossKg")}</label>
+          <input id="gross" inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value.replace(",", "."))} />
+        </div>
+        <div>
+          <label htmlFor="tare">{t("tr.cargo.tareKg")}</label>
+          <input id="tare" inputMode="decimal" value={tare} onChange={(e) => setTare(e.target.value.replace(",", "."))} />
+        </div>
+      </div>
+      <div className={`net ${net !== null && net <= 0 ? "bad-text" : ""}`}>
+        {t("tr.cargo.net")}: <strong>{net === null ? "—" : kg(String(net), i18n.language)}</strong> <span className="muted small">({t("tr.cargo.computed")})</span>
+      </div>
+      <label htmlFor="tno">{t("tr.cargo.ticketNumber")}</label>
+      <input id="tno" value={ticketNo} onChange={(e) => setTicketNo(e.target.value)} />
+      {line?.ticket_attachment_id && !ticket && <div className="small">🧾 {t("tr.cargo.ticketAttached")}</div>}
+      <PhotoInput value={ticket} onChange={setTicket} label={t("tr.cargo.addTicket")} accept="image/*,application/pdf,.xlsx" />
+      <div className="muted small">{t("tr.cargo.scaleNote")}</div>
+      <div className="actions">
+        <button className="btn" disabled={busy || !valid} onClick={() => onSave(async () => {
+          const att = ticket ? await uploadNow(x.id, "ticket_origin", ticket) : null;
+          const body = {
+            category_id: category, description: description || null, unit: "kg",
+            gross_weight: gross, tare_weight: tare, ticket_number: ticketNo || null,
+            ticket_attachment_id: att?.id ?? line?.ticket_attachment_id ?? null,
+          };
+          return line ? patch(`/cargo/${line.id}`, { ...body, version: line.version }) : post(`/transports/${x.id}/cargo`, body);
+        })}>{t("common.save")}</button>
+        <button className="btn secondary" onClick={onCancel}>{t("common.cancel")}</button>
+        {line && line.weighings.length === 0 && (
+          <button className="btn danger small" disabled={busy} onClick={() => onSave(() => del(`/cargo/${line.id}`))}>{t("tr.cargo.delete")}</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PricesCard({ x, busy, run }: { x: TransportDetail; busy: boolean; run: Run }) {
+  const { t, i18n } = useTranslation();
+  const can = (a: string) => x.actions.includes(a as never);
+  const blocked = x.price_status === "blocked";
+  const showPrice = x.prices.some((p) => p.price !== null);
+  const showValue = x.prices.some((p) => p.estimated_value !== null);
+  return (
+    <div className={`card ${blocked ? "action-panel bad" : ""}`}>
+      <h2>{t("tr.price.title")}</h2>
+      {blocked && <div className="alert error">⚠ {t("tr.price.blocked")}</div>}
+      <table className="tbl">
+        <thead>
+          <tr><th>{t("tr.cargo.category")}</th><th>{t("tr.cargo.net")}</th>{showPrice && <th>{t("tr.price.price")}</th>}{showValue && <th>{t("tr.price.value")}</th>}<th></th></tr>
+        </thead>
+        <tbody>
+          {x.prices.map((p) => (
+            <tr key={p.cargo_item_id}>
+              <td>{p.line_no}. {p.category}</td>
+              <td>{kg(p.net_weight, i18n.language)}</td>
+              {showPrice && <td>{p.price ? `${Number(p.price)} ${p.currency}/${p.unit}` : "—"}{p.price_version_no ? <span className="muted small"> v{p.price_version_no}</span> : null}</td>}
+              {showValue && <td>{money(p.estimated_value, p.currency, i18n.language)}</td>}
+              <td><span className={`badge ${p.flag === "ok" ? "ok" : "bad"}`}>{t(`tr.price.flag.${p.flag}`)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {x.estimated_value && (
+        <div className="total">{t("tr.price.total")}: <strong>{money(x.estimated_value, x.currency, i18n.language)}</strong></div>
+      )}
+      <div className="actions">
+        {can("fix_prices") && <Link className="btn small" to="/preturi">{t("tr.price.goFix")}</Link>}
+        {can("recompute_prices") && <button className="btn small secondary" disabled={busy} onClick={() => run(() => post(`/transports/${x.id}/recompute-prices`))}>↻ {t("tr.price.recompute")}</button>}
+      </div>
+    </div>
+  );
+}
+
+function WeightLine({ x }: { x: TransportDetail }) {
+  const { t, i18n } = useTranslation();
+  const v = x.delivery?.verification;
+  if (!v || v.received_net_weight == null) return null;
+  return (
+    <div className={`small weight-line ${v.quantities_ok ? "" : "bad-text"}`}>
+      {t("tr.dest.loaded")}: <strong>{kg(v.expected_net_weight, i18n.language)}</strong> · {t("tr.dest.received")}: <strong>{kg(v.received_net_weight, i18n.language)}</strong>
+      {v.difference_kg != null && <> · {t("tr.dest.difference")}: <strong>{kg(v.difference_kg, i18n.language)}{v.difference_pct != null ? ` (${Number(v.difference_pct).toLocaleString(i18n.language === "en" ? "en-GB" : "ro-RO")}%)` : ""}</strong></>}
+    </div>
+  );
+}
+
+function DestinationCard({ x }: { x: TransportDetail }) {
+  const { t } = useTranslation();
+  const v = x.delivery?.verification;
+  if (!v) return null;
+  return (
+    <div className={`card ${v.quantities_ok ? "" : "action-panel bad"}`}>
+      <h2>{t("tr.dest.resultTitle")}</h2>
+      <div className="small">{v.seal_ok ? "✔" : "⚠"} {t(v.seal_ok ? "tr.dest.sealOk" : "tr.dest.sealBad")}</div>
+      <div className="small">{v.quantities_ok ? "✔" : "⚠"} {t(v.quantities_ok ? "tr.dest.weightOk" : "tr.dest.weightBad")}</div>
+      <WeightLine x={x} />
+      <div className="muted small">{v.verified_by.name}</div>
+      {v.notes && <div className="muted small">„{v.notes}”</div>}
     </div>
   );
 }

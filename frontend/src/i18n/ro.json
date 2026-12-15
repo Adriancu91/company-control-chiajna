@@ -33,7 +33,8 @@
     "profile": "Profil",
     "transports": "Transporturi",
     "incidents": "Incidente",
-    "admin": "Admin"
+    "admin": "Admin",
+    "prices": "Prețuri"
   },
   "login": {
     "title": "Autentificare",
@@ -58,7 +59,7 @@
   "home": {
     "hello": "Bună, {{name}}",
     "rolesLabel": "Rolurile tale",
-    "phaseNote": "Faza 2 este activă: transporturi, sigilii, aprobarea plecării, poarta și verificarea la destinație. Urmează:",
+    "phaseNote": "Fazele 2 și 3 sunt active: transporturi, sigilii, marfă și cântăriri, prețuri aprobate și verificarea greutății la destinație. Urmează:",
     "upcoming": "Module în lucru",
     "modules": {
       "transports": "Transporturi și sigilii – Faza 2",
@@ -69,7 +70,9 @@
     "adminShortcuts": "Administrare",
     "todo": "De făcut acum",
     "nothingTodo": "Nimic nu așteaptă după tine acum.",
-    "openIncidents": "Incidente deschise ({{n}})"
+    "openIncidents": "Incidente deschise ({{n}})",
+    "pricesPending": "Prețuri de aprobat ({{n}})",
+    "pricesExpiring": "Prețuri care expiră în curând ({{n}})"
   },
   "users": {
     "title": "Utilizatori",
@@ -208,7 +211,16 @@
     "partner_exists": "Partenerul există deja.",
     "vehicle_exists": "Vehiculul există deja.",
     "unknown_location": "Punctul de livrare nu aparține partenerului.",
-    "idempotency_key_reused": "Conflict de sincronizare."
+    "idempotency_key_reused": "Conflict de sincronizare.",
+    "cargo_missing": "Adaugă cel puțin o linie de marfă.",
+    "cargo_incomplete": "Fiecare linie de marfă are nevoie de brut, tara, net pozitiv și bon de cântar.",
+    "tare_exceeds_gross": "Tara nu poate fi mai mare decât brutul.",
+    "unknown_category": "Categorie de marfă necunoscută.",
+    "cargo_has_weighings": "O linie cântărită nu se șterge; corecteaz-o.",
+    "category_exists": "Există deja o categorie cu acest cod.",
+    "price_pending_exists": "Există deja o versiune care așteaptă aprobarea.",
+    "price_overlap": "Perioada se suprapune cu alt preț aprobat.",
+    "invalid_period": "Data de sfârșit este înaintea datei de început."
   },
   "demo": {
     "banner": "DEMO – date fictive, salvate doar pe acest telefon.",
@@ -279,7 +291,6 @@
       "arrival": "Sosire la destinație",
       "destination": "Verificare destinație"
     },
-    "pricesPhase3": "modulul vine în Faza 3",
     "incidentBanner": "Incident deschis:",
     "onlineOnly": "Este nevoie de conexiune. Acțiunea nu se poate face offline.",
     "a": {
@@ -357,14 +368,21 @@
       "notShown": "Numărul original nu este afișat: scrie ce citești pe sigiliu.",
       "integrity": "Integritate",
       "photo": "Poză sigiliu (obligatorie)",
-      "quantities": "Cantitățile primite corespund?",
-      "qtyOk": "Da, corespund",
-      "qtyBad": "Nu, sunt diferențe",
-      "qtyPhase3": "În Faza 3 se introduc greutățile, iar diferența peste 0,5% sau 50 kg se calculează automat.",
       "notes": "Observații",
       "confirm": "Confirmă recepția",
       "incidentTitle": "Incident creat",
-      "managementNotified": "Managementul vede incidentul în aplicație. Transportul rămâne „Incident raportat” până la închiderea incidentului."
+      "managementNotified": "Managementul vede incidentul în aplicație. Transportul rămâne „Incident raportat” până la închiderea incidentului.",
+      "receivedWeight": "Greutatea netă primită (kg, de pe bonul de la destinație)",
+      "weightHelp": "Diferența față de plecare se calculează automat. Peste 0,5% sau 50 kg se creează incident.",
+      "ticket": "Bon cântar destinație (obligatoriu)",
+      "loaded": "Plecare",
+      "received": "Primit",
+      "difference": "Diferență",
+      "resultTitle": "Rezultatul verificării la destinație",
+      "sealOk": "Sigiliul corespunde",
+      "sealBad": "Problemă la sigiliu",
+      "weightOk": "Greutatea corespunde",
+      "weightBad": "Diferență de greutate peste prag"
     },
     "seals": "Sigilii",
     "files": "Fișiere ({{n}})",
@@ -387,12 +405,53 @@
       "ticket_destination": "Bon cântar destinație",
       "cargo_photo": "Poză marfă",
       "incident": "Incident",
-      "other": "Altul"
+      "other": "Altul",
+      "ticket_origin": "Bon cântar plecare"
     },
     "cancel": "Anulează transportul",
     "cancelReason": "Motivul anulării",
     "cancelConfirm": "Confirmă anularea",
-    "retake": "Refă"
+    "retake": "Refă",
+    "cargo": {
+      "title": "Marfă",
+      "help": "Adaugă fiecare linie de marfă cu brut, tara și bonul de cântar (poză, PDF sau Excel). Netul se calculează automat.",
+      "add": "Adaugă linie de marfă",
+      "newLine": "Linie nouă",
+      "editLine": "Linia {{n}}",
+      "category": "Categorie",
+      "description": "Descriere (opțional)",
+      "gross": "Brut",
+      "tare": "Tara",
+      "net": "Net",
+      "grossKg": "Brut (kg)",
+      "tareKg": "Tara (kg)",
+      "computed": "calculat",
+      "ticketNumber": "Număr bon cântar",
+      "ticket": "Bon",
+      "addTicket": "Bon cântar (poză / PDF / Excel)",
+      "ticketAttached": "Bon atașat. Poți încărca altul ca să-l înlocuiești.",
+      "noTicket": "fără bon de cântar",
+      "scaleNote": "Greutățile se introduc manual de pe bon. Cântarul electronic se va conecta când există.",
+      "saved": "Linia de marfă a fost salvată.",
+      "delete": "Șterge linia",
+      "needLine": "Adaugă cel puțin o linie de marfă cu bon de cântar."
+    },
+    "price": {
+      "title": "Prețuri aplicate",
+      "blocked": "Transportul așteaptă un preț aprobat și valabil pentru toate liniile. Negociatorul propune prețul, iar un aprobator îl confirmă; apoi transportul trece automat mai departe.",
+      "blockedShort": "preț lipsă",
+      "price": "Preț",
+      "value": "Valoare estimată",
+      "total": "Valoare estimată totală",
+      "goFix": "Mergi la prețuri",
+      "recompute": "Recalculează",
+      "flag": {
+        "ok": "Aprobat",
+        "missing": "Preț lipsă",
+        "expired": "Preț expirat",
+        "unapproved": "Neaprobat"
+      }
+    }
   },
   "inc": {
     "title": "Incidente",
@@ -454,7 +513,11 @@
       "truck": "Camion",
       "trailer": "Remorcă",
       "van": "Dubă"
-    }
+    },
+    "categories": "Categorii de marfă",
+    "newCategory": "Categorie nouă",
+    "nameEn": "Nume în engleză",
+    "wasteCode": "Cod deșeu (opțional)"
   },
   "sync": {
     "title": "Sincronizare",
@@ -467,5 +530,42 @@
     "attempts": "{{n}} încercări",
     "discard": "Renunță la el",
     "discardConfirm": "Sigur renunți? Elementul se șterge de pe telefon."
+  },
+  "price": {
+    "title": "Prețuri comerciale",
+    "help": "Un preț aprobat nu se mai modifică: orice schimbare este o versiune nouă, care trebuie aprobată de altă persoană.",
+    "new": "Propune preț",
+    "newVersion": "Versiune nouă",
+    "proposeHelp": "Prețul nou intră în vigoare doar după aprobare. Folosește doar date fictive până la serverul de producție.",
+    "unit": "Monedă / unitate",
+    "validFrom": "Valabil de la",
+    "validTo": "Valabil până la (opțional)",
+    "negotiatedAt": "Data negocierii",
+    "submit": "Trimite spre aprobare",
+    "proposedMsg": "Prețul a fost trimis spre aprobare.",
+    "approvedMsg": "Preț aprobat. Transporturile care îl așteptau au fost actualizate.",
+    "rejectedMsg": "Preț respins.",
+    "expiringBanner": "Prețuri care expiră în următoarele 14 zile: {{n}}.",
+    "expiringSoon": "expiră curând",
+    "noCurrent": "fără preț valabil",
+    "none": "Nu există prețuri aici.",
+    "validRange": "Valabil {{from}} → {{to}}",
+    "openEnded": "nedeterminat",
+    "history": "Istoric versiuni ({{n}})",
+    "negotiatedBy": "negociat de {{name}} ({{date}})",
+    "approvedBy": "aprobat de {{name}} ({{date}})",
+    "waitingApproval": "Așteaptă aprobarea altei persoane.",
+    "filter": {
+      "all": "Toate",
+      "pending": "De aprobat",
+      "expiring": "Expiră curând"
+    },
+    "status": {
+      "draft": "Ciornă",
+      "pending_approval": "De aprobat",
+      "approved": "Aprobat",
+      "rejected": "Respins",
+      "superseded": "Înlocuit"
+    }
   }
 }

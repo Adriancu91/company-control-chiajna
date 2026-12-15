@@ -33,7 +33,8 @@
     "profile": "Profile",
     "transports": "Transports",
     "incidents": "Incidents",
-    "admin": "Admin"
+    "admin": "Admin",
+    "prices": "Prices"
   },
   "login": {
     "title": "Sign in",
@@ -58,7 +59,7 @@
   "home": {
     "hello": "Hello, {{name}}",
     "rolesLabel": "Your roles",
-    "phaseNote": "Phase 2 is active: transports, seals, departure approval, gate and destination check. Coming next:",
+    "phaseNote": "Phases 2 and 3 are live: transports, seals, cargo and weighings, approved prices and the weight check at destination. Coming next:",
     "upcoming": "Modules in progress",
     "modules": {
       "transports": "Transports and seals – Phase 2",
@@ -69,7 +70,9 @@
     "adminShortcuts": "Administration",
     "todo": "To do now",
     "nothingTodo": "Nothing is waiting for you right now.",
-    "openIncidents": "Open incidents ({{n}})"
+    "openIncidents": "Open incidents ({{n}})",
+    "pricesPending": "Prices to approve ({{n}})",
+    "pricesExpiring": "Prices expiring soon ({{n}})"
   },
   "users": {
     "title": "Users",
@@ -208,7 +211,16 @@
     "partner_exists": "Partner already exists.",
     "vehicle_exists": "Vehicle already exists.",
     "unknown_location": "The delivery point does not belong to the partner.",
-    "idempotency_key_reused": "Sync conflict."
+    "idempotency_key_reused": "Sync conflict.",
+    "cargo_missing": "Add at least one cargo line.",
+    "cargo_incomplete": "Every cargo line needs gross, tare, a positive net weight and a scale ticket.",
+    "tare_exceeds_gross": "Tare cannot exceed gross.",
+    "unknown_category": "Unknown cargo category.",
+    "cargo_has_weighings": "A weighed line is not deleted; correct it instead.",
+    "category_exists": "A category with this code already exists.",
+    "price_pending_exists": "A version is already waiting for approval.",
+    "price_overlap": "The period overlaps another approved price.",
+    "invalid_period": "The end date is before the start date."
   },
   "demo": {
     "banner": "DEMO – fictional data, stored only on this device.",
@@ -279,7 +291,6 @@
       "arrival": "Arrival",
       "destination": "Destination check"
     },
-    "pricesPhase3": "module arrives in Phase 3",
     "incidentBanner": "Open incident:",
     "onlineOnly": "A connection is required. This cannot be done offline.",
     "a": {
@@ -357,14 +368,21 @@
       "notShown": "The original number is not shown: type what you read on the seal.",
       "integrity": "Integrity",
       "photo": "Seal photo (required)",
-      "quantities": "Do the received quantities match?",
-      "qtyOk": "Yes, they match",
-      "qtyBad": "No, there are differences",
-      "qtyPhase3": "In Phase 3 weights are entered and a difference above 0.5% or 50 kg is computed automatically.",
       "notes": "Notes",
       "confirm": "Confirm reception",
       "incidentTitle": "Incident created",
-      "managementNotified": "Management sees the incident in the app. The transport stays “Incident reported” until it is closed."
+      "managementNotified": "Management sees the incident in the app. The transport stays “Incident reported” until it is closed.",
+      "receivedWeight": "Net weight received (kg, from the destination ticket)",
+      "weightHelp": "The difference from origin is computed automatically. Above 0.5% or 50 kg an incident is created.",
+      "ticket": "Destination scale ticket (required)",
+      "loaded": "Loaded",
+      "received": "Received",
+      "difference": "Difference",
+      "resultTitle": "Destination check result",
+      "sealOk": "Seal matches",
+      "sealBad": "Seal problem",
+      "weightOk": "Weight matches",
+      "weightBad": "Weight difference above the limit"
     },
     "seals": "Seals",
     "files": "Files ({{n}})",
@@ -387,12 +405,53 @@
       "ticket_destination": "Destination weighing ticket",
       "cargo_photo": "Cargo photo",
       "incident": "Incident",
-      "other": "Other"
+      "other": "Other",
+      "ticket_origin": "Origin scale ticket"
     },
     "cancel": "Cancel transport",
     "cancelReason": "Reason for cancelling",
     "cancelConfirm": "Confirm cancellation",
-    "retake": "Retake"
+    "retake": "Retake",
+    "cargo": {
+      "title": "Cargo",
+      "help": "Add each cargo line with gross, tare and the scale ticket (photo, PDF or Excel). Net is computed automatically.",
+      "add": "Add cargo line",
+      "newLine": "New line",
+      "editLine": "Line {{n}}",
+      "category": "Category",
+      "description": "Description (optional)",
+      "gross": "Gross",
+      "tare": "Tare",
+      "net": "Net",
+      "grossKg": "Gross (kg)",
+      "tareKg": "Tare (kg)",
+      "computed": "computed",
+      "ticketNumber": "Scale ticket number",
+      "ticket": "Ticket",
+      "addTicket": "Scale ticket (photo / PDF / Excel)",
+      "ticketAttached": "Ticket attached. Upload another one to replace it.",
+      "noTicket": "no scale ticket",
+      "scaleNote": "Weights are typed in from the ticket. An electronic scale will be connected when available.",
+      "saved": "Cargo line saved.",
+      "delete": "Delete line",
+      "needLine": "Add at least one cargo line with a scale ticket."
+    },
+    "price": {
+      "title": "Applied prices",
+      "blocked": "The transport waits for an approved, valid price for every line. The negotiator proposes it, an approver confirms it, and the transport then moves on automatically.",
+      "blockedShort": "price missing",
+      "price": "Price",
+      "value": "Estimated value",
+      "total": "Total estimated value",
+      "goFix": "Go to prices",
+      "recompute": "Recompute",
+      "flag": {
+        "ok": "Approved",
+        "missing": "Price missing",
+        "expired": "Price expired",
+        "unapproved": "Not approved"
+      }
+    }
   },
   "inc": {
     "title": "Incidents",
@@ -454,7 +513,11 @@
       "truck": "Truck",
       "trailer": "Trailer",
       "van": "Van"
-    }
+    },
+    "categories": "Cargo categories",
+    "newCategory": "New category",
+    "nameEn": "Name in English",
+    "wasteCode": "Waste code (optional)"
   },
   "sync": {
     "title": "Sync",
@@ -467,5 +530,42 @@
     "attempts": "{{n}} attempts",
     "discard": "Discard",
     "discardConfirm": "Discard it? It will be deleted from the phone."
+  },
+  "price": {
+    "title": "Commercial prices",
+    "help": "An approved price is never changed: every change is a new version, approved by another person.",
+    "new": "Propose price",
+    "newVersion": "New version",
+    "proposeHelp": "The new price applies only after approval. Use fictional data only until the production server.",
+    "unit": "Currency / unit",
+    "validFrom": "Valid from",
+    "validTo": "Valid until (optional)",
+    "negotiatedAt": "Negotiation date",
+    "submit": "Send for approval",
+    "proposedMsg": "Price sent for approval.",
+    "approvedMsg": "Price approved. Transports waiting for it were updated.",
+    "rejectedMsg": "Price rejected.",
+    "expiringBanner": "Prices expiring in the next 14 days: {{n}}.",
+    "expiringSoon": "expires soon",
+    "noCurrent": "no valid price",
+    "none": "No prices here.",
+    "validRange": "Valid {{from}} → {{to}}",
+    "openEnded": "open-ended",
+    "history": "Version history ({{n}})",
+    "negotiatedBy": "negotiated by {{name}} ({{date}})",
+    "approvedBy": "approved by {{name}} ({{date}})",
+    "waitingApproval": "Waiting for another person's approval.",
+    "filter": {
+      "all": "All",
+      "pending": "To approve",
+      "expiring": "Expiring soon"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_approval": "To approve",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "superseded": "Superseded"
+    }
   }
 }

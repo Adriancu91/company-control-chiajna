@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { get } from "../api/client";
-import type { IncidentOut, RoleOut, TransportSummary } from "../api/types";
+import type { IncidentOut, PriceSheetOut, RoleOut, TransportSummary } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Loading } from "../components/ui";
 import { TransportCard } from "./TransportsPage";
@@ -13,12 +13,16 @@ export default function HomePage() {
   const [roles, setRoles] = useState<RoleOut[]>([]);
   const [todo, setTodo] = useState<TransportSummary[] | null>(null);
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
+  const [pricesPending, setPricesPending] = useState<PriceSheetOut[]>([]);
+  const [pricesExpiring, setPricesExpiring] = useState<PriceSheetOut[]>([]);
 
   useEffect(() => {
     if (can("user.read")) get<RoleOut[]>("/roles").then(setRoles).catch(() => undefined);
     if (can("transport.read")) get<TransportSummary[]>("/transports?todo=true").then(setTodo).catch(() => setTodo([]));
     else setTodo([]);
     if (can("incident.read")) get<IncidentOut[]>("/incidents?status=open").then(setIncidents).catch(() => undefined);
+    if (can("price.approve")) get<PriceSheetOut[]>("/prices?pending=true").then(setPricesPending).catch(() => undefined);
+    if (can("price.read")) get<PriceSheetOut[]>("/prices/expiring").then(setPricesExpiring).catch(() => undefined);
   }, [can]);
 
   if (!user) return null;
@@ -38,6 +42,17 @@ export default function HomePage() {
       )}
       {can("transport.create") && <Link className="btn block" style={{ marginTop: ".8rem" }} to="/transporturi/nou">+ {t("tr.new")}</Link>}
 
+      {pricesPending.some((s) => s.actions.includes("decide")) && (
+        <Link className="listitem row" to="/preturi" style={{ marginTop: ".8rem" }}>
+          <span>🏷 {t("home.pricesPending", { n: pricesPending.filter((s) => s.actions.includes("decide")).length })}</span><span className="badge warn">⏳</span>
+        </Link>
+      )}
+      {pricesExpiring.length > 0 && (
+        <Link className="listitem row" to="/preturi" style={{ marginTop: ".5rem" }}>
+          <span>⏰ {t("home.pricesExpiring", { n: pricesExpiring.length })}</span><span className="badge warn">!</span>
+        </Link>
+      )}
+
       {incidents.length > 0 && (
         <>
           <h2>⚠ {t("home.openIncidents", { n: incidents.length })}</h2>
@@ -54,7 +69,7 @@ export default function HomePage() {
       <h2>{t("home.upcoming")}</h2>
       <div className="alert info">{t("home.phaseNote")}</div>
       <div className="list">
-        {(["cargo", "security", "dashboard"] as const).map((m) => (
+        {(["security", "dashboard"] as const).map((m) => (
           <div key={m} className="listitem row"><span>{t(`home.modules.${m}`)}</span><span className="badge warn">⏳</span></div>
         ))}
       </div>

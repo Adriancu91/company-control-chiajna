@@ -114,14 +114,18 @@ export interface ApprovalOut {
 }
 export interface DeliveryOut {
   announced_at: string; announced_by: Ref; expected_arrival_at: string | null; arrived_at: string | null;
-  verification: { verified_by: Ref; verified_at: string; seal_ok: boolean; quantities_ok: boolean; result: string; notes: string | null } | null;
+  verification: {
+    verified_by: Ref; verified_at: string; seal_ok: boolean; quantities_ok: boolean; result: string; notes: string | null;
+    received_net_weight: string | null; expected_net_weight: string | null; difference_kg: string | null;
+    difference_pct: string | null; ticket_attachment_id: string | null;
+  } | null;
 }
 export interface IncidentRef { id: string; code: string; category: string; status: string }
 
 export type TransportAction =
   | "edit" | "assign" | "submit_documentation" | "upload_document" | "decide_documentation" | "register_seal"
   | "verify_seal_origin" | "decide_departure" | "gate_exit" | "announce_delivery" | "confirm_arrival"
-  | "verify_destination" | "cancel" | "report_incident";
+  | "verify_destination" | "cancel" | "report_incident" | "edit_cargo" | "recompute_prices" | "fix_prices";
 
 export interface TransportDetail extends TransportSummary {
   transport_type: string | null; partner_id: string | null; destination_location_id: string | null;
@@ -129,6 +133,36 @@ export interface TransportDetail extends TransportSummary {
   created_by: Ref; created_at: string; estimated_value: string | null; currency: string | null;
   seals: SealOut[]; history: HistoryOut[]; approvals: ApprovalOut[]; attachments: AttachmentOut[];
   delivery: DeliveryOut | null; incidents: IncidentRef[]; actions: TransportAction[];
+  cargo: CargoItemOut[]; net_weight_total: string | null; prices: SnapshotOut[];
+  price_status: "ok" | "blocked" | null; documentation_approved_at: string | null;
+}
+
+// ---------------------------------------------------------------- Phase 3
+
+export type Unit = "kg" | "t" | "buc";
+export interface CategoryOut {
+  id: string; code: string; name_ro: string; name_en: string; waste_code: string | null; default_unit: Unit; active: boolean;
+}
+export interface WeighingOut { kind: "gross" | "tare"; weight_kg: string; source: string; ticket_number: string | null; recorded_by: Ref; recorded_at: string }
+export interface CargoItemOut {
+  id: string; line_no: number; category: CategoryOut; description: string | null; quantity: string | null; unit: Unit;
+  gross_weight: string | null; tare_weight: string | null; net_weight: string | null; ticket_number: string | null;
+  ticket_attachment_id: string | null; responsible: Ref; status: string; version: number; weighings: WeighingOut[];
+}
+export type PriceFlag = "ok" | "missing" | "expired" | "unapproved";
+export interface SnapshotOut {
+  cargo_item_id: string; line_no: number; category: string; flag: PriceFlag; net_weight: string | null;
+  price: string | null; currency: string | null; unit: string | null; estimated_value: string | null; price_version_no: number | null;
+}
+export interface PriceVersionOut {
+  id: string; version_no: number; price: string; currency: string; unit: Unit; negotiated_at: string; valid_from: string;
+  valid_to: string | null; negotiator: Ref; status: "draft" | "pending_approval" | "approved" | "rejected" | "superseded";
+  approved_by: Ref | null; approved_at: string | null; decision_comment: string | null; notes: string | null;
+  created_at: string; expiring: boolean;
+}
+export interface PriceSheetOut {
+  id: string; partner: Ref; category: CategoryOut; current: PriceVersionOut | null; versions: PriceVersionOut[];
+  actions: ("propose" | "decide")[];
 }
 
 export interface IncidentOut {
