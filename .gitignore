@@ -24,6 +24,7 @@ backups/
 dumps/
 uploads/
 storage/
+!backend/app/storage/
 media/
 data/real/
 **/real-data/
