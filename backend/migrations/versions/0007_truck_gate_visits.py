@@ -25,9 +25,7 @@ def upgrade() -> None:
     op.add_column("visits", sa.Column("seal_out", sa.String(length=40)))
     op.drop_constraint("ck_visits_who", "visits", type_="check")
     op.drop_constraint("ck_visits_kind", "visits", type_="check")
-    op.create_check_constraint(
-        "ck_visits_kind", "visits", "kind in ('visitor','employee','truck')"
-    )
+    op.create_check_constraint("ck_visits_kind", "visits", "kind in ('visitor','employee','truck')")
     op.create_check_constraint(
         "ck_visits_who",
         "visits",
