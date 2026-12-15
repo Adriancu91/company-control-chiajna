@@ -162,6 +162,8 @@ class Reception(Base):
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     day: Mapped[date] = mapped_column(Date, nullable=False)
     partner_id: Mapped[uuid.UUID] = _fk("partners", False)
+    # the transport firm that brought the goods (remembered for next time)
+    carrier_id: Mapped[uuid.UUID | None] = _fk("partners")
     transport_id: Mapped[uuid.UUID | None] = mapped_column(
         UUIDPK, ForeignKey("transports.id", ondelete="RESTRICT"), unique=True
     )

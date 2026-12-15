@@ -512,3 +512,38 @@ def test_category_stock_shows_where_each_kilogram_came_from(s):
     assert line["code"] == op["code"] and line["kg"] == "100.00"
     assert line["input_lots"] == [a["lines"][0]["lot"]["name"]]
     s.get(f"/stock/categories/{s.cat['fier']}/origin", s.dr, expect=403)
+
+
+def test_new_supplier_and_carrier_from_the_reception_are_remembered(s):
+    sup = s.post("/reception-options/partners", s.rc, {"name": "Furnizor  Nou Fictiv"}, expect=201)
+    car = s.post(
+        "/reception-options/partners",
+        s.rc,
+        {"name": "Transport Fictiv SRL", "type": "carrier"},
+        expect=201,
+    )
+    # the same name again (any letter case) is refused, so nothing is doubled
+    r = s.c.post(
+        f"{API}/reception-options/partners", json={"name": "furnizor nou fictiv"}, headers=s.rc
+    )
+    assert r.status_code == 409 and r.json()["code"] == "partner_exists"
+    assert sup["name"] == "Furnizor Nou Fictiv"
+    s.post("/reception-options/partners", s.dr, {"name": "Altul Fictiv"}, expect=403)
+    rec = s.post(
+        "/receptions",
+        s.rc,
+        {
+            "partner_id": sup["id"],
+            "carrier_id": car["id"],
+            "vehicle_plate": "if 22 trn",
+            "driver_name": "Șofer Transportator",
+            "lines": [],
+        },
+        expect=201,
+    )
+    assert rec["carrier"]["name"] == "Transport Fictiv SRL"
+    opts = s.get("/reception-options", s.rc)
+    assert sup["id"] in [p["id"] for p in opts["partners"]]
+    assert [c["id"] for c in opts["carriers"]] == [car["id"]]
+    truck = next(v for v in opts["recent_vehicles"] if v["plate"] == "IF22TRN")
+    assert truck["driver_name"] == "Șofer Transportator" and truck["carrier_id"] == car["id"]

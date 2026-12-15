@@ -21,7 +21,7 @@ class LocationOut(LocationIn):
 class PartnerIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     tax_id: str | None = Field(default=None, max_length=32)
-    type: Literal["recycler", "supplier", "other"] = "recycler"
+    type: Literal["recycler", "supplier", "carrier", "other"] = "recycler"
     city: str | None = Field(default=None, max_length=100)
     locations: list[LocationIn] = Field(default_factory=list, max_length=20)
 

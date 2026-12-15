@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { DEMO, api, get, getBlob, post, put } from "../api/client";
 import type {
-  AttachmentOut, CategoryOrigin, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut,
+  AttachmentOut, CategoryOrigin, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut, Ref,
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -85,6 +85,37 @@ function CatName({ c }: { c: CategoryRef }) {
 }
 
 const CAT_KINDS = ["equipment", "component", "fraction", "other"] as const;
+
+/** A supplier or carrier created on the spot from the reception sheet; it stays saved for next time. */
+function QuickPartner({ type, onCreated, onClose }: { type: "supplier" | "carrier"; onCreated: (p: Ref) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const errText = useErrorText();
+  const [f, setF] = useState({ name: "", tax_id: "", city: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function create() {
+    setBusy(true); setError("");
+    try { onCreated(await post<Ref>("/reception-options/partners", { type, name: f.name, tax_id: f.tax_id || null, city: f.city || null })); }
+    catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div className="card quick-cat">
+      <h3>{t(type === "supplier" ? "site.newSupplier" : "site.newCarrier")}</h3>
+      <label htmlFor={`qp-${type}`}>{t("site.partnerName")}</label>
+      <input id={`qp-${type}`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <div className="grid2">
+        <div><label htmlFor={`qp-tax-${type}`}>{t("site.taxId")}</label><input id={`qp-tax-${type}`} value={f.tax_id} onChange={(e) => setF({ ...f, tax_id: e.target.value })} /></div>
+        <div><label htmlFor={`qp-city-${type}`}>{t("site.city")}</label><input id={`qp-city-${type}`} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
+      </div>
+      <p className="muted small">{t("site.savedForNext")}</p>
+      <Alert kind="error">{error}</Alert>
+      <div className="actions">
+        <button type="button" className="btn small" disabled={busy || f.name.trim().length < 2} onClick={create}>{t("site.savePartner")}</button>
+        <button type="button" className="btn small secondary" onClick={onClose}>{t("common.cancel")}</button>
+      </div>
+    </div>
+  );
+}
 
 /** A category created on the spot from the reception sheet. */
 function QuickCategory({ onCreated, onClose }: { onCreated: (c: CategoryRef) => void; onClose: () => void }) {
@@ -252,14 +283,14 @@ function ReceptionsList() {
 
 interface LineForm { category_id: string; kg: string; pieces: string; zone_id: string; container_type: string }
 interface RecForm {
-  partner_id: string; transport_id: string; vehicle_plate: string; driver_name: string; gross_kg: string; tare_kg: string;
+  partner_id: string; carrier_id: string; transport_id: string; vehicle_plate: string; driver_name: string; gross_kg: string; tare_kg: string;
   ticket_number: string; notes: string; deductions: { kind: string; kg: string }[]; lines: LineForm[];
 }
 
 function recBody(f: RecForm) {
   const n = (s: string) => (s.trim() ? num(s) : null);
   return {
-    partner_id: f.partner_id, transport_id: f.transport_id || null, vehicle_plate: f.vehicle_plate || null,
+    partner_id: f.partner_id, carrier_id: f.carrier_id || null, transport_id: f.transport_id || null, vehicle_plate: f.vehicle_plate || null,
     driver_name: f.driver_name || null, gross_kg: n(f.gross_kg), tare_kg: n(f.tare_kg), ticket_number: f.ticket_number || null,
     notes: f.notes || null, deductions: f.deductions.filter((d) => Number(num(d.kg)) > 0).map((d) => ({ kind: d.kind, kg: num(d.kg) })),
     lines: f.lines.filter((l) => l.category_id && Number(num(l.kg)) > 0).map((l) => ({
@@ -279,15 +310,17 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
   const [busy, setBusy] = useState(false);
   const [extraCats, setExtraCats] = useState<CategoryRef[]>([]);
   const [newCatFor, setNewCatFor] = useState<number | null>(null);
+  const [extraPartners, setExtraPartners] = useState<{ supplier: Ref[]; carrier: Ref[] }>({ supplier: [], carrier: [] });
+  const [newPartner, setNewPartner] = useState<"supplier" | "carrier" | null>(null);
   useEffect(() => {
     if (!opt || f) return;
     const emptyLine = (): LineForm => ({ category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" });
     setF(initial ? {
-      partner_id: initial.partner.id, transport_id: initial.transport?.id ?? "", vehicle_plate: initial.vehicle_plate ?? "",
+      partner_id: initial.partner.id, carrier_id: initial.carrier?.id ?? "", transport_id: initial.transport?.id ?? "", vehicle_plate: initial.vehicle_plate ?? "",
       driver_name: initial.driver_name ?? "", gross_kg: initial.gross_kg ?? "", tare_kg: initial.tare_kg ?? "",
       ticket_number: initial.ticket_number ?? "", notes: initial.notes ?? "", deductions: initial.deductions,
       lines: initial.lines.length ? initial.lines.map((l) => ({ category_id: l.category.id, kg: l.kg, pieces: l.pieces?.toString() ?? "", zone_id: l.zone.id, container_type: l.container_type ?? "" })) : [emptyLine()],
-    } : { partner_id: "", transport_id: "", vehicle_plate: "", driver_name: "", gross_kg: "", tare_kg: "", ticket_number: "", notes: "", deductions: [], lines: [emptyLine()] });
+    } : { partner_id: "", carrier_id: "", transport_id: "", vehicle_plate: "", driver_name: "", gross_kg: "", tare_kg: "", ticket_number: "", notes: "", deductions: [], lines: [emptyLine()] });
   }, [opt, initial, f]);
   if (!opt || !f) return <Loading />;
   const set = (patch: Partial<RecForm>) => setF({ ...f, ...patch });
@@ -318,8 +351,23 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
       {opt.zones.length === 0 && <Alert kind="info">{t("site.no_zones")}</Alert>}
       <label htmlFor="fp">{t("site.partner")}</label>
       <select id="fp" value={f.partner_id} onChange={(e) => set({ partner_id: e.target.value })} required>
-        <option value="">—</option>{opt.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        <option value="">—</option>{[...opt.partners, ...extraPartners.supplier].map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
+      {newPartner === "supplier" ? (
+        <QuickPartner type="supplier" onClose={() => setNewPartner(null)} onCreated={(p) => {
+          setExtraPartners({ ...extraPartners, supplier: [...extraPartners.supplier, p] }); set({ partner_id: p.id }); setNewPartner(null);
+        }} />
+      ) : <button type="button" className="link small" onClick={() => setNewPartner("supplier")}>＋ {t("site.newSupplier")}</button>}
+      <label htmlFor="fc">{t("site.carrier")}</label>
+      <select id="fc" value={f.carrier_id} onChange={(e) => set({ carrier_id: e.target.value })}>
+        <option value="">{t("site.carrierSame")}</option>
+        {[...opt.carriers, ...extraPartners.carrier].map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      {newPartner === "carrier" ? (
+        <QuickPartner type="carrier" onClose={() => setNewPartner(null)} onCreated={(p) => {
+          setExtraPartners({ ...extraPartners, carrier: [...extraPartners.carrier, p] }); set({ carrier_id: p.id }); setNewPartner(null);
+        }} />
+      ) : <button type="button" className="link small" onClick={() => setNewPartner("carrier")}>＋ {t("site.newCarrier")}</button>}
       {opt.transports.length > 0 && <>
         <label htmlFor="ft">{t("site.transport")}</label>
         <select id="ft" value={f.transport_id} onChange={(e) => set({ transport_id: e.target.value })}>
@@ -327,7 +375,13 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
         </select>
       </>}
       <div className="grid2">
-        <div><label htmlFor="fv">{t("site.plate")}</label><input id="fv" value={f.vehicle_plate} onChange={(e) => set({ vehicle_plate: e.target.value.toUpperCase() })} /></div>
+        <div><label htmlFor="fv">{t("site.plate")}</label><input id="fv" list="recent-plates" autoComplete="off" value={f.vehicle_plate} onChange={(e) => {
+          const plate = e.target.value.toUpperCase();
+          const known = opt.recent_vehicles.find((v) => v.plate === plate.replace(/[^A-Z0-9]/g, ""));
+          // a truck that came before brings back its driver and carrier
+          set({ vehicle_plate: plate, ...(known ? { driver_name: f.driver_name || known.driver_name || "", carrier_id: f.carrier_id || known.carrier_id || "" } : {}) });
+        }} />
+          <datalist id="recent-plates">{opt.recent_vehicles.map((v) => <option key={v.plate} value={v.plate}>{v.driver_name ?? ""}</option>)}</datalist></div>
         <div><label htmlFor="fd">{t("site.driver")}</label><input id="fd" value={f.driver_name} onChange={(e) => set({ driver_name: e.target.value })} /></div>
       </div>
       <h2>{t("site.weighing")}</h2>
@@ -445,6 +499,7 @@ function ReceptionDetail() {
         <dl className="kv">
           <dt>{t("site.dayLbl")}</dt><dd>{r.day}</dd>
           <dt>{t("site.partner")}</dt><dd>{r.partner.name}</dd>
+          {r.carrier && <><dt>{t("site.carrier")}</dt><dd>{r.carrier.name}</dd></>}
           {r.transport && <><dt>{t("site.transport")}</dt><dd><Link to={`/transporturi/${r.transport.id}`}>{r.transport.name}</Link></dd></>}
           <dt>{t("site.plate")}</dt><dd>{r.vehicle_plate ?? "—"}</dd>
           <dt>{t("site.driver")}</dt><dd>{r.driver_name ?? "—"}</dd>

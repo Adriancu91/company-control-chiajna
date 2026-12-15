@@ -37,6 +37,8 @@ from app.operations.site_schemas import (
     CategoryRef,
     Deduction,
     QuickCategoryIn,
+    QuickPartnerIn,
+    RecentVehicle,
     ReceptionCancel,
     ReceptionFinalize,
     ReceptionIn,
@@ -141,6 +143,7 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
         day=r.day,
         status=r.status,
         partner=Ref(id=r.partner_id, name=partner.name if partner else "?"),
+        carrier=_partner_ref(db, r.carrier_id),
         transport=Ref(id=tr.id, name=tr.code) if tr else None,
         vehicle_plate=r.vehicle_plate,
         driver_name=r.driver_name,
@@ -177,6 +180,11 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
     )
 
 
+def _partner_ref(db: Session, partner_id: uuid.UUID | None) -> Ref | None:
+    x = db.get(Partner, partner_id) if partner_id else None
+    return Ref(id=x.id, name=x.name) if x else None
+
+
 def _lot_ref(db: Session, lot_id: uuid.UUID | None) -> Ref | None:
     if lot_id is None:
         return None
@@ -198,6 +206,12 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
     partner = db.get(Partner, body.partner_id)
     if partner is None or not partner.active:
         raise AppError(422, "invalid_partner", "Unknown or inactive partner")
+    if body.carrier_id is not None:
+        carrier = db.get(Partner, body.carrier_id)
+        if carrier is None or not carrier.active:
+            raise AppError(
+                422, "invalid_partner", "Unknown or inactive carrier", field="carrier_id"
+            )
     if body.transport_id:
         tr = db.get(Transport, body.transport_id)
         if tr is None or tr.direction != "incoming" or tr.status == "cancelled":
@@ -214,6 +228,7 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
     if body.gross_kg is not None and body.tare_kg is not None and body.gross_kg < body.tare_kg:
         raise AppError(422, "gross_lt_tare", "Gross must be at least the tare")
     r.partner_id = body.partner_id
+    r.carrier_id = body.carrier_id
     r.transport_id = body.transport_id
     r.vehicle_plate = normalize_registration(body.vehicle_plate) if body.vehicle_plate else None
     r.driver_name = (body.driver_name or "").strip() or None
@@ -276,13 +291,28 @@ def reception_options(p: Principal = Depends(require("reception.manage")), db: S
         ).scalars()
     )
     default = next((z.id for z in zones if z.kind == "warehouse"), zones[0].id if zones else None)
+    active = list(
+        db.execute(select(Partner).where(Partner.active.is_(True)).order_by(Partner.name)).scalars()
+    )
+    recent: dict[str, RecentVehicle] = {}
+    for r in db.execute(
+        select(Reception)
+        .where(Reception.vehicle_plate.is_not(None), Reception.status != "cancelled")
+        .order_by(Reception.created_at.desc())
+        .limit(300)
+    ).scalars():
+        if r.vehicle_plate and r.vehicle_plate not in recent and len(recent) < 100:
+            recent[r.vehicle_plate] = RecentVehicle(
+                plate=r.vehicle_plate,
+                driver_name=r.driver_name,
+                carrier_id=r.carrier_id,
+                partner_id=r.partner_id,
+            )
     return ReceptionOptions(
-        partners=[
-            Ref(id=x.id, name=x.name)
-            for x in db.execute(
-                select(Partner).where(Partner.active.is_(True)).order_by(Partner.name)
-            ).scalars()
-        ],
+        # suppliers first; a carrier can also be the supplier (it brings its own goods)
+        partners=[Ref(id=x.id, name=x.name) for x in active],
+        carriers=[Ref(id=x.id, name=x.name) for x in active if x.type in ("carrier", "other")],
+        recent_vehicles=list(recent.values()),
         transports=[Ref(id=t.id, name=t.code) for t in transports],
         categories=[
             cat_ref(c)
@@ -492,3 +522,28 @@ def quick_category(
         after={**body.model_dump(), "code": code, "from": "reception"},
     )
     return cat_ref(c)
+
+
+@router.post("/reception-options/partners", response_model=Ref, status_code=201)
+def quick_partner(
+    body: QuickPartnerIn,
+    p: Principal = Depends(require("reception.manage")),
+    db: Session = USE_DB,
+):
+    """A new supplier or carrier typed on the reception sheet is saved for next time."""
+    name = " ".join(body.name.split())
+    found = db.execute(select(Partner).where(func.lower(Partner.name) == name.lower())).scalar()
+    if found is not None:
+        raise AppError(409, "partner_exists", "A partner with this name exists", id=str(found.id))
+    x = Partner(name=name, tax_id=body.tax_id, type=body.type, city=body.city, created_by=p.user.id)
+    db.add(x)
+    db.flush()
+    record(
+        db,
+        actor=p.user,
+        action="partner.created",
+        entity_type="partner",
+        entity_id=str(x.id),
+        after={"name": x.name, "type": x.type, "from": "reception"},
+    )
+    return Ref(id=x.id, name=x.name)

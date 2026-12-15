@@ -1129,7 +1129,16 @@
     "originLots": "Lots",
     "originTreat_one": "from {{kind}} of lot {{lots}}",
     "originTreat_other": "from {{kind}} of lots {{lots}}",
-    "originTreat_few": "from {{kind}} of lots {{lots}}"
+    "originTreat_few": "from {{kind}} of lots {{lots}}",
+    "newSupplier": "New supplier",
+    "newCarrier": "New carrier",
+    "carrier": "Carrier",
+    "carrierSame": "— (the supplier brings the goods)",
+    "partnerName": "Company name",
+    "taxId": "Tax ID",
+    "city": "Town",
+    "savedForNext": "It stays saved and you pick it from the list next time.",
+    "savePartner": "Save"
   },
   "fields": {
     "line": "line {{n}}",
@@ -1161,9 +1170,9 @@
     "exit": "EXIT",
     "next": "Next",
     "back": "Back",
-    "stepId": "1. Take a photo of the ID card.",
+    "stepId": "2. Take a photo of the ID card (new visitors only).",
     "photoId": "ID card photo",
-    "stepName": "2. Type the name from the ID card.",
+    "stepName": "1. Type the name. If they came before, pick them from the list.",
     "stepCar": "3. On foot or by car?",
     "onFoot": "On foot",
     "byCar": "By car",
@@ -1181,7 +1190,8 @@
     "exitCarHelp": "Take a photo of plate {{plate}} and of the cargo space, then confirm.",
     "exitFootHelp": "The person leaves on foot. Confirm the exit.",
     "confirmExit": "Confirm exit",
-    "hostOptional": "Who they visit (if known)"
+    "hostOptional": "Who they visit (if known)",
+    "knownNoId": "Came before: no ID card photo needed."
   },
   "live": {
     "title": "Live central board",

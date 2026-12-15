@@ -37,7 +37,9 @@ def _fk_user(nullable: bool = True):
 class Partner(TimestampMixin, Base):
     __tablename__ = "partners"
     __table_args__ = (
-        CheckConstraint("type in ('recycler','supplier','other')", name="ck_partners_type"),
+        CheckConstraint(
+            "type in ('recycler','supplier','carrier','other')", name="ck_partners_type"
+        ),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)

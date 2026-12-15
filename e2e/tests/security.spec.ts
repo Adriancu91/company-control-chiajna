@@ -49,11 +49,12 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await gd.goto("/poarta");
   await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
   const next = gd.getByRole("button", { name: /Mai departe/ });
-  await expect(next).toBeDisabled(); // the ID card photo comes first
-  await gd.locator(".photo-input input[type=file]").setInputFiles(PNG);
-  await next.click();
+  await expect(next).toBeDisabled(); // the name comes first
   await gd.locator("#gname").fill(visitor);
   await gd.locator("#gcomp").fill("Firma Fictivă SRL");
+  await next.click();
+  await expect(next).toBeDisabled(); // a new visitor needs the ID card photo
+  await gd.locator(".photo-input input[type=file]").setInputFiles(PNG);
   await next.click();
   await gd.getByRole("button", { name: /Cu mașina/ }).click();
   await gd.locator("#gplate").fill("B 55 VIZ");
@@ -82,6 +83,19 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await gd.locator(".photo-input input[type=file]").nth(1).setInputFiles(PNG);
   await confirm.click();
   await expect(gd.getByText(`${visitor} a ieșit.`)).toBeVisible();
+
+  // next time the visitor is found by name and no new ID card photo is needed
+  await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
+  await gd.locator("#gname").fill(visitor.slice(0, 12));
+  await gd.locator(".listitem", { hasText: visitor }).first().click();
+  await expect(gd.getByText("A mai fost aici: nu mai trebuie poză la buletin.")).toBeVisible();
+  await next.click();
+  await expect(gd.getByRole("button", { name: /Cu mașina/ })).toBeVisible();
+  await gd.getByRole("button", { name: /Pe jos/ }).click();
+  await next.click();
+  await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
+  await expect(gd.getByText(`${visitor} a intrat.`)).toBeVisible();
+  await expect(gd.locator(".visit", { hasText: visitor })).toContainText("📷 0");
 });
 
 test("goods truck: the guard confirms only plate and seal", async ({ browser }, info) => {

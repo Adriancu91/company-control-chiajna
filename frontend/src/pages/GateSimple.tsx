@@ -181,12 +181,6 @@ function VisitorFlow({ onDone, onCancel }: { onDone: (m: string) => void; onCanc
   return (
     <Flow title={`🧑 ${t("g2.visitorIn")}`} step={step} of={4} onCancel={onCancel}>
       {step === 0 && <>
-        <p className="bighelp">{t("g2.stepId")}</p>
-        <PhotoInput value={idPhoto} onChange={setIdPhoto} label={t("g2.photoId")} />
-        <p className="muted small">{t("gate.gdpr")}</p>
-        {next(idPhoto)}
-      </>}
-      {step === 1 && <>
         <p className="bighelp">{t("g2.stepName")}</p>
         {known ? (
           <div className="row card"><span>👤 <strong>{known.full_name}</strong> · {known.company ?? "—"}</span>
@@ -200,7 +194,14 @@ function VisitorFlow({ onDone, onCancel }: { onDone: (m: string) => void; onCanc
           <label htmlFor="gcomp">{t("gate.company")}</label>
           <input id="gcomp" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="off" />
         </>}
-        {next(known || name.trim().length >= 3)}
+        {known && <p className="muted small">✅ {t("g2.knownNoId")}</p>}
+        <button className="btn block bignext" disabled={!(known || name.trim().length >= 3)} onClick={() => setStep(known ? 2 : 1)}>{t("g2.next")} ▶</button>
+      </>}
+      {step === 1 && <>
+        <p className="bighelp">{t("g2.stepId")}</p>
+        <PhotoInput value={idPhoto} onChange={setIdPhoto} label={t("g2.photoId")} />
+        <p className="muted small">{t("gate.gdpr")}</p>
+        <button className="btn block bignext" disabled={!idPhoto} onClick={() => setStep(2)}>{t("g2.next")} ▶</button>
       </>}
       {step === 2 && <>
         <p className="bighelp">{t("g2.stepCar")}</p>
@@ -231,7 +232,7 @@ function VisitorFlow({ onDone, onCancel }: { onDone: (m: string) => void; onCanc
           t("gate.entered", { name: who }),
         )}>✅ {t("gate.registerEntry")}</button>
       </>}
-      {step > 0 && <button className="btn secondary block" onClick={() => setStep(step - 1)}>◀ {t("g2.back")}</button>}
+      {step > 0 && <button className="btn secondary block" onClick={() => setStep(step === 2 && known ? 0 : step - 1)}>◀ {t("g2.back")}</button>}
     </Flow>
   );
 }

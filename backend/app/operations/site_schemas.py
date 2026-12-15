@@ -163,6 +163,7 @@ class ReceptionLineIn(BaseModel):
 
 class ReceptionIn(BaseModel):
     partner_id: uuid.UUID
+    carrier_id: uuid.UUID | None = None
     transport_id: uuid.UUID | None = None
     vehicle_plate: str | None = Field(default=None, max_length=20)
     driver_name: str | None = Field(default=None, max_length=120)
@@ -214,6 +215,7 @@ class ReceptionOut(BaseModel):
     day: date
     status: str
     partner: Ref
+    carrier: Ref | None = None
     transport: Ref | None
     vehicle_plate: str | None
     driver_name: str | None
@@ -237,8 +239,19 @@ class ReceptionOut(BaseModel):
     version: int
 
 
+class RecentVehicle(BaseModel):
+    """A truck that came before: plate, driver and carrier are offered again."""
+
+    plate: str
+    driver_name: str | None
+    carrier_id: uuid.UUID | None
+    partner_id: uuid.UUID
+
+
 class ReceptionOptions(BaseModel):
     partners: list[Ref]
+    carriers: list[Ref] = Field(default_factory=list)
+    recent_vehicles: list[RecentVehicle] = Field(default_factory=list)
     transports: list[Ref]
     categories: list[CategoryRef]
     zones: list[Ref]
@@ -449,6 +462,15 @@ class DayStatus(BaseModel):
 
 class DayCloseIn(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
+
+
+class QuickPartnerIn(BaseModel):
+    """A supplier or carrier created on the spot from the reception sheet and kept for next time."""
+
+    name: str = Field(min_length=2, max_length=200)
+    type: Literal["supplier", "carrier"] = "supplier"
+    tax_id: str | None = Field(default=None, max_length=32)
+    city: str | None = Field(default=None, max_length=100)
 
 
 class QuickCategoryIn(BaseModel):

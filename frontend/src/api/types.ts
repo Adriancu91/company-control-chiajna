@@ -249,13 +249,14 @@ export interface WeighCheck {
   truck_net_kg: string | null; lines_kg: string; deductions_kg: string; diff_kg: string | null; limit_kg: string | null; ok: boolean;
 }
 export interface ReceptionOut {
-  id: string; code: string; day: string; status: "draft" | "finalized" | "cancelled"; partner: Ref; transport: Ref | null;
+  id: string; code: string; day: string; status: "draft" | "finalized" | "cancelled"; partner: Ref; carrier?: Ref | null; transport: Ref | null;
   vehicle_plate: string | null; driver_name: string | null; gross_kg: string | null; tare_kg: string | null; ticket_number: string | null;
   deductions: Deduction[]; lines: ReceptionLineOut[]; notes: string | null; diff_explanation: string | null; check: WeighCheck;
   blocking: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
   cancel_reason: string | null; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: string[]; version: number;
 }
-export interface ReceptionOptions { partners: Ref[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null }
+export interface RecentVehicle { plate: string; driver_name: string | null; carrier_id: string | null; partner_id: string }
+export interface ReceptionOptions { partners: Ref[]; carriers: Ref[]; recent_vehicles: RecentVehicle[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null }
 export interface Balance { in_kg: string; out_kg: string; rest_kg: string; ok: boolean }
 export interface TreatmentInputOut { id: string; lot: Ref; source_lot: Ref; category: CategoryRef; kg: string; pieces: number | null }
 export interface TreatmentOutputOut {

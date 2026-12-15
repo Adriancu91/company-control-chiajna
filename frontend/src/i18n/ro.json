@@ -1129,7 +1129,16 @@
     "originLots": "Loturi",
     "originTreat_one": "din {{kind}}, lotul {{lots}}",
     "originTreat_other": "din {{kind}}, loturile {{lots}}",
-    "originTreat_few": "din {{kind}}, loturile {{lots}}"
+    "originTreat_few": "din {{kind}}, loturile {{lots}}",
+    "newSupplier": "Furnizor nou",
+    "newCarrier": "Transportator nou",
+    "carrier": "Transportator",
+    "carrierSame": "— (furnizorul își aduce marfa)",
+    "partnerName": "Denumire firmă",
+    "taxId": "CUI",
+    "city": "Localitate",
+    "savedForNext": "Rămâne salvat și îl alegi din listă data viitoare.",
+    "savePartner": "Salvează"
   },
   "fields": {
     "line": "linia {{n}}",
@@ -1161,9 +1170,9 @@
     "exit": "IEȘIRE",
     "next": "Mai departe",
     "back": "Înapoi",
-    "stepId": "1. Fă poză la buletin.",
+    "stepId": "2. Fă poză la buletin (doar pentru vizitator nou).",
     "photoId": "Poză buletin",
-    "stepName": "2. Scrie numele de pe buletin.",
+    "stepName": "1. Scrie numele. Dacă a mai fost, alege-l din listă.",
     "stepCar": "3. Vine pe jos sau cu mașina?",
     "onFoot": "Pe jos",
     "byCar": "Cu mașina",
@@ -1181,7 +1190,8 @@
     "exitCarHelp": "Fă poză la numărul {{plate}} și la spațiul de marfă, apoi confirmă.",
     "exitFootHelp": "Persoana pleacă pe jos. Confirmă ieșirea.",
     "confirmExit": "Confirmă ieșirea",
-    "hostOptional": "Pe cine vizitează (dacă știi)"
+    "hostOptional": "Pe cine vizitează (dacă știi)",
+    "knownNoId": "A mai fost aici: nu mai trebuie poză la buletin."
   },
   "live": {
     "title": "Panou central live",

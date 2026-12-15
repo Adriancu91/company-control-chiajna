@@ -251,6 +251,7 @@ def reception_pdf(
     pdf.kv(
         [
             ("Furnizor", r.partner.name),
+            ("Transportator", r.carrier.name if r.carrier else None),
             ("Vehicul", r.vehicle_plate),
             ("Șofer", r.driver_name),
             ("Bon de cântar", r.ticket_number),
