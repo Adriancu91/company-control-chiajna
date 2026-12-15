@@ -4,7 +4,9 @@ Platformă de control operațional (transporturi, sigilii, documentație marfă,
 
 > **Depozit public.** Conține doar cod sursă, șabloane de configurare, documentație, teste și **date fictive**. Nu se comit niciodată parole, chei, date reale ale companiei, angajaților sau vizitatorilor, prețuri comerciale reale ori exporturi de bază de date.
 
-Stadiu: **Faza 0 – Arhitectură** (fără implementare).
+Stadiu: **Faza 1 – Fundație** (conturi, roluri și permisiuni, autentificare cu MFA opțional, audit, PWA RO/EN).
+
+Pornire rapidă pentru dezvoltatori: [docs/dezvoltare.md](docs/dezvoltare.md).
 
 ## Documentație
 
