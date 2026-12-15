@@ -54,11 +54,20 @@ services:
   worker:
     image: ccc-api:${CCC_VERSION:-local}
     restart: unless-stopped
-    depends_on: [api]
+    depends_on:
+      api:
+        condition: service_healthy  # migrations are applied by the api at start-up
     command: ["python", "-m", "app.worker"]
     environment:
       <<: *api-env
       CCC_RUN_MIGRATIONS: "0"
+    # The image's own check calls the HTTP API, which the worker does not serve.
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--health"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
     networks: [backend]
 
   web:
