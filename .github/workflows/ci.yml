@@ -84,6 +84,8 @@ jobs:
             echo "CCC_DB_OWNER_PASSWORD=$(openssl rand -hex 24)"
             echo "CCC_APP_DB_PASSWORD=$(openssl rand -hex 24)"
             echo "CCC_JWT_SECRET=$(openssl rand -hex 32)"
+            # all mobile e2e logins come from one IP; production keeps the default (30 / 5 min)
+            echo "CCC_LOGIN_RATE_PER_IP=200"
           } > infra/compose/.env
       - name: Build and start stack
         working-directory: infra/compose

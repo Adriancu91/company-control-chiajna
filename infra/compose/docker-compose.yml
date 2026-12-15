@@ -44,6 +44,7 @@ services:
       CCC_STORAGE_S3_ACCESS_KEY: ${CCC_STORAGE_S3_ACCESS_KEY:-}
       CCC_STORAGE_S3_SECRET_KEY: ${CCC_STORAGE_S3_SECRET_KEY:-}
       CCC_API_DOCS_ENABLED: ${CCC_API_DOCS_ENABLED:-false}
+      CCC_LOGIN_RATE_PER_IP: ${CCC_LOGIN_RATE_PER_IP:-30}
     volumes:
       - files:/var/lib/ccc/files
     networks: [backend, frontend]
