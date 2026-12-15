@@ -477,6 +477,7 @@ export async function demoFetch(method: string, path: string, body: unknown, hea
     return await handle(method, path, (body instanceof FormData ? {} : (body ?? {})) as Body, headers, body);
   } catch (e) {
     if (e instanceof Problem) return json(e.status, { code: e.code, detail: e.code, ...e.extra });
-    return json(500, { code: "generic", detail: String(e) });
+    console.error("demo api", e); // details stay in the console, never in the response body
+    return json(500, { code: "generic", detail: "generic" });
   }
 }
