@@ -57,3 +57,6 @@ addopts = "-q"
 python_version = "3.12"
 ignore_missing_imports = true
 plugins = ["pydantic.mypy"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
