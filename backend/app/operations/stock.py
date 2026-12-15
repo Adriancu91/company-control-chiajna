@@ -23,12 +23,14 @@ from app.core.db import USE_DB
 from app.core.errors import AppError, forbidden, not_found
 from app.models import (
     CargoCategory,
+    Partner,
     Reception,
     SiteDayClose,
     SiteZone,
     StockContainer,
     StockLot,
     StockMove,
+    TreatmentInput,
     TreatmentOp,
     User,
 )
@@ -36,6 +38,7 @@ from app.models.site import LOT_ON_SITE
 from app.operations.common import local_tz, next_code
 from app.operations.schemas import Ref
 from app.operations.site_schemas import (
+    CategoryOrigin,
     CategoryRef,
     ContainerIn,
     ContainerOut,
@@ -43,6 +46,7 @@ from app.operations.site_schemas import (
     LotDetail,
     LotOut,
     MoveOut,
+    OriginLine,
     StockGroup,
     StockSummary,
     ZoneIn,
@@ -751,4 +755,85 @@ def stock_summary(
             groups.values(), key=lambda g: (order.get(g.category.kind, 9), g.category.name)
         ),
         zones=zones_out(db),
+    )
+
+
+TREATMENT_KIND = {"dismantling": "Dezmembrare", "retreatment": "Retratare", "sorting": "Sortare"}
+
+
+def _root_lot(db: Session, lot: StockLot) -> StockLot:
+    """A lot split off another one keeps the origin of the first lot."""
+    seen = 0
+    while lot.parent_lot_id and seen < 50:
+        parent = db.get(StockLot, lot.parent_lot_id)
+        if parent is None:
+            break
+        lot, seen = parent, seen + 1
+    return lot
+
+
+@router.get("/stock/categories/{category_id}/origin", response_model=CategoryOrigin)
+def category_origin(
+    category_id: uuid.UUID,
+    zone_id: uuid.UUID | None = None,
+    p: Principal = Depends(_reader),
+    db: Session = USE_DB,
+):
+    """The usable stock of one category, broken down by where it came from: each purchase
+    (reception sheet and supplier) and each treatment (with the lots that went in)."""
+    cat = get_category(db, category_id)
+    stmt = select(StockLot).where(
+        StockLot.category_id == category_id, StockLot.status.in_(("available", "reserved"))
+    )
+    if zone_id:
+        stmt = stmt.where(StockLot.zone_id == zone_id)
+    lines: dict[tuple[str, uuid.UUID | None], OriginLine] = {}
+    total = ZERO
+    for lot in db.execute(stmt.order_by(StockLot.created_at)).scalars():
+        root = _root_lot(db, lot)
+        total += lot.kg
+        if root.reception_id:
+            key: tuple[str, uuid.UUID | None] = ("reception", root.reception_id)
+        elif root.from_treatment_op_id:
+            key = ("treatment", root.from_treatment_op_id)
+        else:
+            key = ("opening", None)
+        line = lines.get(key)
+        if line is None:
+            line = OriginLine(
+                source=key[0],
+                label=None,
+                code=None,
+                doc_id=key[1],
+                day=None,
+                input_lots=[],
+                kg=ZERO,
+                lots=[],
+            )
+            if key[0] == "reception":
+                r = db.get(Reception, key[1])
+                if r is not None:
+                    partner = db.get(Partner, r.partner_id)
+                    line.label = partner.name if partner else None
+                    line.code, line.day = r.code, r.day
+            elif key[0] == "treatment":
+                op = db.get(TreatmentOp, key[1])
+                if op is not None:
+                    line.label = TREATMENT_KIND.get(op.kind, op.kind)
+                    line.code = op.code
+                    line.day = op.created_at.astimezone(local_tz()).date()
+                    codes = db.execute(
+                        select(StockLot.code)
+                        .join(TreatmentInput, TreatmentInput.source_lot_id == StockLot.id)
+                        .where(TreatmentInput.op_id == op.id)
+                        .order_by(StockLot.code)
+                    ).scalars()
+                    line.input_lots = list(dict.fromkeys(codes))
+            lines[key] = line
+        line.kg += lot.kg
+        line.lots.append(Ref(id=lot.id, name=lot.code))
+    return CategoryOrigin(
+        category=cat_ref(cat),
+        kg=total,
+        lines=sorted(lines.values(), key=lambda x: (-x.kg, x.code or "")),
     )

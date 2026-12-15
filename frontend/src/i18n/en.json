@@ -1122,7 +1122,14 @@
     "pdf": "Download the sheet (PDF)",
     "labelPdf": "Download the label (PDF)",
     "pdfReport": "Download the report (PDF)",
-    "pdfDay": "Download the day report (PDF)"
+    "pdfDay": "Download the day report (PDF)",
+    "origin": "Breakdown: where the {{kg}} came from",
+    "originBuy": "bought from {{who}}",
+    "originOpening": "opening stock",
+    "originLots": "Lots",
+    "originTreat_one": "from {{kind}} of lot {{lots}}",
+    "originTreat_other": "from {{kind}} of lots {{lots}}",
+    "originTreat_few": "from {{kind}} of lots {{lots}}"
   },
   "fields": {
     "line": "line {{n}}",

@@ -115,6 +115,25 @@ class StockGroup(BaseModel):
     in_treatment_kg: Decimal
 
 
+class OriginLine(BaseModel):
+    """Where part of a category's stock came from: one purchase (reception) or one treatment."""
+
+    source: str  # reception | treatment | opening
+    label: str | None  # supplier, or the kind of treatment
+    code: str | None  # reception sheet or treatment operation number
+    doc_id: uuid.UUID | None
+    day: date | None
+    input_lots: list[str]  # for a treatment: the lots that went in
+    kg: Decimal
+    lots: list[Ref]
+
+
+class CategoryOrigin(BaseModel):
+    category: CategoryRef
+    kg: Decimal
+    lines: list[OriginLine]
+
+
 class StockSummary(BaseModel):
     total_kg: Decimal  # usable: available + reserved
     lots: int

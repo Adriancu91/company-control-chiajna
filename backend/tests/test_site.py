@@ -474,3 +474,41 @@ def test_documents_download_as_pdf_with_the_same_access_rules(s):
         assert res.content.startswith(b"%PDF")
         # the driver sees none of these documents
         assert s.c.get(f"{API}{path}", headers=s.dr).status_code in (403, 404), path
+
+
+def test_category_stock_shows_where_each_kilogram_came_from(s):
+    a = s.reception([("frigidere", "300.00", None)], gross="700.00", tare="400.00")
+    s.reception([("frigidere", "200.00", None)], gross="600.00", tare="400.00")
+    # part of the first lot is dismantled into iron; the split keeps the purchase as origin
+    op = s.post("/treatment-ops", s.rc, {"kind": "dismantling"}, expect=201)
+    op = s.post(
+        f"/treatment-ops/{op['id']}/inputs",
+        s.rc,
+        {"category_id": s.cat["frigidere"], "kg": "100", "version": op["version"]},
+    )
+    op = s.post(
+        f"/treatment-ops/{op['id']}/outputs",
+        s.rc,
+        {
+            "category_id": s.cat["fier"],
+            "kg": "100",
+            "zone_id": s.zone["DEP"],
+            "version": op["version"],
+        },
+    )
+    s.post(f"/treatment-ops/{op['id']}/close", s.rc, {"version": op["version"]})
+    fr = s.get(f"/stock/categories/{s.cat['frigidere']}/origin", s.rc)
+    assert fr["kg"] == "400.00"
+    assert [(x["source"], x["kg"]) for x in fr["lines"]] == [
+        ("reception", "200.00"),
+        ("reception", "200.00"),
+    ]
+    assert fr["lines"][0]["code"] == a["code"]  # same weight: by document number
+    assert {x["label"] for x in fr["lines"]} == {"Colector Fictiv SRL"}
+    fe = s.get(f"/stock/categories/{s.cat['fier']}/origin", s.rc)
+    assert len(fe["lines"]) == 1
+    line = fe["lines"][0]
+    assert line["source"] == "treatment" and line["label"] == "Dezmembrare"
+    assert line["code"] == op["code"] and line["kg"] == "100.00"
+    assert line["input_lots"] == [a["lines"][0]["lot"]["name"]]
+    s.get(f"/stock/categories/{s.cat['fier']}/origin", s.dr, expect=403)

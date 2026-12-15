@@ -1122,7 +1122,14 @@
     "pdf": "Descarcă fișa (PDF)",
     "labelPdf": "Descarcă eticheta (PDF)",
     "pdfReport": "Descarcă procesul-verbal (PDF)",
-    "pdfDay": "Descarcă raportul zilei (PDF)"
+    "pdfDay": "Descarcă raportul zilei (PDF)",
+    "origin": "Desfășurător: de unde provin cele {{kg}}",
+    "originBuy": "achiziție de la {{who}}",
+    "originOpening": "stoc inițial",
+    "originLots": "Loturi",
+    "originTreat_one": "din {{kind}}, lotul {{lots}}",
+    "originTreat_other": "din {{kind}}, loturile {{lots}}",
+    "originTreat_few": "din {{kind}}, loturile {{lots}}"
   },
   "fields": {
     "line": "linia {{n}}",

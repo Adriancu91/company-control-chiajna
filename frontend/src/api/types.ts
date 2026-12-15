@@ -269,6 +269,10 @@ export interface TreatmentOpOut {
 export interface TreatmentOptions {
   today: string; day_closed: boolean; input_lots: LotOut[]; input_categories: { category: CategoryRef; kg: string; lots: number }[]; fractions: CategoryRef[]; zones: Ref[]; treatment_zone_id: string | null;
 }
+export interface CategoryOrigin {
+  category: CategoryRef; kg: string;
+  lines: { source: "reception" | "treatment" | "opening"; label: string | null; code: string | null; doc_id: string | null; day: string | null; input_lots: string[]; kg: string; lots: Ref[] }[];
+}
 export interface SiteNow {
   at: string; today: string; day_closed: boolean;
   visitors: { id: string; code: string; name: string; company: string | null; entry_at: string; authorization: string }[];

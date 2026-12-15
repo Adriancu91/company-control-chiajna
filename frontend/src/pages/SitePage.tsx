@@ -1,10 +1,10 @@
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { DEMO, api, get, getBlob, post, put } from "../api/client";
 import type {
-  AttachmentOut, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut,
+  AttachmentOut, CategoryOrigin, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut,
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -517,6 +517,7 @@ function StockView() {
   const { data: sum } = useLoad<StockSummary>(`/stock/summary${zone ? `?zone_id=${zone}` : ""}`, [zone]);
   const { data: lots, error } = useLoad<LotOut[]>(`/stock/lots?status=${status}${zone ? `&zone_id=${zone}` : ""}`, [zone, status]);
   const [code, setCode] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const setP = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
   return (
     <>
@@ -540,7 +541,12 @@ function StockView() {
           <table className="tbl">
             <thead><tr><th>{t("site.category")}</th><th>kg</th><th>{t("site.free")}</th></tr></thead>
             <tbody>{sum.groups.map((g) => (
-              <tr key={g.category.id}><td><CatName c={g.category} /> <span className="muted small">({g.lots})</span></td><td>{fmtKg(g.kg, i18n.language)}</td><td>{fmtKg(g.available_kg, i18n.language)}</td></tr>
+              <Fragment key={g.category.id}>
+                <tr><td><CatName c={g.category} /> <span className="muted small">({g.lots})</span></td>
+                  <td><button className="link kgbtn" aria-expanded={open === g.category.id} onClick={() => setOpen(open === g.category.id ? null : g.category.id)}>{fmtKg(g.kg, i18n.language)} {open === g.category.id ? "▴" : "▾"}</button></td>
+                  <td className="nowrap">{fmtKg(g.available_kg, i18n.language)}</td></tr>
+                {open === g.category.id && <tr className="origin-row"><td colSpan={3}><Origin categoryId={g.category.id} zone={zone} /></td></tr>}
+              </Fragment>
             ))}</tbody>
           </table>
         </>
@@ -554,6 +560,36 @@ function StockView() {
         <div className="list" style={{ marginTop: ".5rem" }}>{lots.map((l) => <LotItem key={l.id} l={l} />)}</div>
       )}
     </>
+  );
+}
+
+/** Where the usable stock of one category came from: each purchase and each treatment. */
+function Origin({ categoryId, zone }: { categoryId: string; zone: string }) {
+  const { t, i18n } = useTranslation();
+  const { data, error } = useLoad<CategoryOrigin>(`/stock/categories/${categoryId}/origin${zone ? `?zone_id=${zone}` : ""}`, [categoryId, zone]);
+  if (error) return <Alert kind="error">{error}</Alert>;
+  if (!data) return <Loading />;
+  const docLink = (l: CategoryOrigin["lines"][number]) =>
+    l.source === "reception" && l.doc_id ? `/receptii/${l.doc_id}` : l.source === "treatment" && l.doc_id ? `/tratare/${l.doc_id}` : null;
+  return (
+    <div className="origin">
+      <div className="muted small">{t("site.origin", { kg: fmtKg(data.kg, i18n.language) })}</div>
+      {data.lines.map((l, i) => {
+        const link = docLink(l);
+        const what = l.source === "reception" ? t("site.originBuy", { who: l.label ?? "—" })
+          : l.source === "treatment" ? t("site.originTreat", { kind: (l.label ?? "").toLowerCase(), lots: l.input_lots.join(", ") || "—", count: l.input_lots.length })
+          : t("site.originOpening");
+        return (
+          <div key={i} className="row origin-line">
+            <span><strong>{fmtKg(l.kg, i18n.language)}</strong> {what}
+              {l.code && <> · {link ? <Link to={link}>{l.code}</Link> : l.code}</>}
+              {l.day && <span className="muted small"> · {new Date(`${l.day}T12:00:00`).toLocaleDateString(i18n.language === "en" ? "en-GB" : "ro-RO")}</span>}
+              <div className="muted small">{t("site.originLots")}: {l.lots.map((x, j) => <Fragment key={x.id}>{j ? ", " : ""}<Link to={`/stoc/${x.id}`}>{x.name}</Link></Fragment>)}</div>
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
