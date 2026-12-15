@@ -10,9 +10,8 @@ RUN npm run build
 # Rebuild Caddy so that vulnerable Go dependencies can be bumped without
 # waiting for an upstream release (Trivy blocks HIGH/CRITICAL findings).
 FROM caddy:2-builder-alpine AS caddy
-RUN xcaddy build \
-      --with github.com/klauspost/compress@v1.20.2 \
-      --with golang.org/x/net@v0.62.0
+# Building from source already pulls a patched golang.org/x/net; compress is pinned here.
+RUN xcaddy build --with github.com/klauspost/compress@v1.20.2
 
 FROM caddy:2-alpine
 RUN apk upgrade --no-cache
