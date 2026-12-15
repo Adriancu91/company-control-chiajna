@@ -62,23 +62,55 @@ function seed(): State {
   return s;
 }
 
+// Storage can be missing or throw (private mode, sandboxed frames): fall back to memory.
+const mem = new Map<string, string>();
+function store(kind: "local" | "session") {
+  return {
+    get(k: string): string | null {
+      try {
+        return (kind === "local" ? localStorage : sessionStorage).getItem(k);
+      } catch {
+        return mem.get(kind + k) ?? null;
+      }
+    },
+    set(k: string, v: string) {
+      mem.set(kind + k, v);
+      try {
+        (kind === "local" ? localStorage : sessionStorage).setItem(k, v);
+      } catch {
+        /* memory only */
+      }
+    },
+    del(k: string) {
+      mem.delete(kind + k);
+      try {
+        (kind === "local" ? localStorage : sessionStorage).removeItem(k);
+      } catch {
+        /* memory only */
+      }
+    },
+  };
+}
+const ls = store("local");
+const ss = store("session");
+
 let state: State = load();
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = ls.get(KEY);
     if (raw) return JSON.parse(raw) as State;
   } catch {
     /* ignore */
   }
   const s = seed();
-  localStorage.setItem(KEY, JSON.stringify(s));
+  ls.set(KEY, JSON.stringify(s));
   return s;
 }
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => ls.set(KEY, JSON.stringify(state));
 
 export function resetDemo() {
-  localStorage.removeItem(KEY);
-  sessionStorage.removeItem(SESSION_KEY);
+  ls.del(KEY);
+  ss.del(SESSION_KEY);
   state = load();
 }
 
@@ -153,7 +185,7 @@ const json = (status: number, body: unknown) =>
   });
 
 function currentUser(headers: Record<string, string>): DemoUser {
-  const sid = sessionStorage.getItem(SESSION_KEY);
+  const sid = ss.get(SESSION_KEY);
   const token = headers.Authorization?.replace("Bearer ", "");
   const u = state.users.find((x) => x.id === sid);
   if (!u || !token || token !== `demo.${sid}` || u.status !== "active") throw new Problem(401, "session_revoked");
@@ -177,7 +209,7 @@ function checkPassword(p: string) {
   if (!/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/\d/.test(p)) throw new Problem(422, "password_too_weak");
 }
 const token = (u: DemoUser): TokenOut => {
-  sessionStorage.setItem(SESSION_KEY, u.id);
+  ss.set(SESSION_KEY, u.id);
   return { access_token: `demo.${u.id}`, expires_in: 900, mfa_required: false, mfa_token: null, user: me(u) };
 };
 
@@ -212,7 +244,7 @@ function handle(method: string, path: string, body: Body, headers: Record<string
     return json(200, token(u));
   }
   if (method === "POST" && p === "/auth/refresh") {
-    const u = state.users.find((x) => x.id === sessionStorage.getItem(SESSION_KEY));
+    const u = state.users.find((x) => x.id === ss.get(SESSION_KEY));
     if (!u || u.status !== "active") return json(401, { code: "session_revoked" });
     return json(200, token(u));
   }
@@ -222,7 +254,7 @@ function handle(method: string, path: string, body: Body, headers: Record<string
   if (method === "POST" && p === "/auth/logout") {
     addAudit(state, actor, "auth.logout", "user", actor.id, null, null);
     save();
-    sessionStorage.removeItem(SESSION_KEY);
+    ss.del(SESSION_KEY);
     return json(204, null);
   }
   if (method === "GET" && p === "/auth/me") return json(200, me(actor));
