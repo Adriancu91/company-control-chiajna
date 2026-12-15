@@ -36,7 +36,7 @@ Depozitul `company-control-chiajna` era **public și complet gol** (fără commi
 2b. ~~Hosting de test~~ – **decis**: VPS mic în UE cu Docker Compose, doar date fictive (contul se deschide la Faza 1).
 3. **Domeniu** pentru URL-ul de test (ex. `control-test.<domeniul-firmei>.ro`).
 4. **Protecția ramurii `main`** și **Secret Scanning + Push Protection** din setările GitHub (doar proprietarul le poate activa; îți dau pașii exacți la Faza 1).
-5. **Praguri implicite** (le poți schimba oricând din admin): diferență de greutate **decis: 0,5% sau max. 50 kg, oricare e atinsă prima → incident + evidențiere**; retenție date vizitatori 90 de zile; alertă tură neîncepută după 15 minute.
+5. **Praguri implicite** (le poți schimba oricând din admin): diferență de greutate **decis: 0,5% sau max. 50 kg, oricare e atinsă prima → incident + evidențiere**; retenție date vizitatori **decis: 90 de zile**; alertă tură neîncepută **decis: după 15 minute**.
 6. **Limba documentației**: propun documentația tehnică în română, iar codul și numele din baza de date în engleză.
 
 ## Progres

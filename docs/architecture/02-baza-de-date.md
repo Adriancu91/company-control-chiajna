@@ -131,7 +131,7 @@ Regula: `number_matches = false` sau `integrity = 'damaged'` ⇒ se creează aut
 | `visits` | id, code, visitor_id, visitor_vehicle_id, purpose, host_user_id (persoana vizitată), entry_at, exit_at, authorization_status (`pending`/`authorized`/`refused`), authorized_by, guard_user_id | Index pe `exit_at IS NULL` („cine e înăuntru acum”) |
 | `vehicle_access_exceptions` | id, employee_user_id, vehicle_registration, reason, valid_from, valid_to, approved_by | Excepții pentru mașini personale ale angajaților |
 
-Retenție: datele personale ale vizitatorilor se anonimizează automat după un termen configurabil (propunere: 90 zile, de confirmat cu responsabilul GDPR), păstrând înregistrarea statistică.
+Retenție: datele personale ale vizitatorilor se anonimizează automat după un termen configurabil (decis: 90 de zile), păstrând înregistrarea statistică.
 
 ### 3.9 Ieșiri de bunuri (Modul G) – Faza 4
 
