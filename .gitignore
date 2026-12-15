@@ -1,0 +1,65 @@
+# ==== Secrete și configurări locale (NU se comit niciodată) ====
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+secrets/
+**/secrets/
+credentials*.json
+service-account*.json
+
+# ==== Date reale / exporturi (NU se comit niciodată) ====
+*.sql.gz
+*.dump
+*.backup
+backups/
+dumps/
+uploads/
+storage/
+media/
+data/real/
+**/real-data/
+
+# ==== Python ====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ==== Node / Frontend ====
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# ==== Docker / infra ====
+docker-compose.override.yml
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# ==== Editor / OS ====
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
