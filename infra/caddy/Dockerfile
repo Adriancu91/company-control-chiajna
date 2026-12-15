@@ -7,6 +7,15 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
+# Rebuild Caddy so that vulnerable Go dependencies can be bumped without
+# waiting for an upstream release (Trivy blocks HIGH/CRITICAL findings).
+FROM caddy:2-builder-alpine AS caddy
+RUN xcaddy build \
+      --with github.com/klauspost/compress@v1.20.2 \
+      --with golang.org/x/net@v0.62.0
+
 FROM caddy:2-alpine
+RUN apk upgrade --no-cache
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=web /web/dist /srv/www
