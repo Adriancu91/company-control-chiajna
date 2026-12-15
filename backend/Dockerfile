@@ -9,9 +9,12 @@ COPY app ./app
 RUN pip install --prefix=/install .
 
 FROM base AS runtime
-RUN groupadd --system ccc && useradd --system --gid ccc --home /app --shell /usr/sbin/nologin ccc \
+# Security updates for the OS layer; pip/setuptools are not needed at runtime (smaller attack surface).
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system ccc && useradd --system --gid ccc --home /app --shell /usr/sbin/nologin ccc \
  && mkdir -p /var/lib/ccc/files && chown ccc:ccc /var/lib/ccc/files
 COPY --from=build /install /usr/local
+RUN python -m pip uninstall -y pip setuptools wheel 2>/dev/null || true
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
