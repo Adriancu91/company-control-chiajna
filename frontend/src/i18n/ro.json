@@ -527,6 +527,7 @@
       "unapproved_removal": "Ieșire bunuri neaprobată",
       "missing_delivery_verification": "Livrare neverificată",
       "missing_shift": "Tură neacoperită",
+      "stock_shortage": "Lipsă în stoc la livrare",
       "other": "Altele"
     },
     "responsible": "responsabil: {{name}}",
@@ -652,7 +653,7 @@
     "registration": "Număr auto",
     "more": "Mai multe (opțional)",
     "last4": "Ultimele 4 caractere din act (opțional)",
-    "gdpr": "Nu se face copie după act, nu se fac poze. Datele se anonimizează după 90 de zile.",
+    "gdpr": "Poza buletinului o văd doar conducerea. Pozele și datele se șterg după 90 de zile.",
     "registerEntry": "Înregistrează intrarea",
     "vehicleCheck": "Verifică o mașină",
     "check": "Verifică",
@@ -924,7 +925,7 @@
     "scan": "Cod lot sau recipient",
     "scanPh": "LOT-… sau CNT-… (sau scanează QR-ul cu camera)",
     "find": "Caută",
-    "total": "total",
+    "total": "Stoc utilizabil",
     "ckind": {
       "equipment": "echipamente",
       "component": "componente",
@@ -939,9 +940,11 @@
       "available": "Disponibil",
       "reserved": "Rezervat",
       "blocked": "Blocat",
-      "in_treatment": "În tratare",
+      "in_treatment": "Blocat – în tratare",
       "consumed": "Consumat în tratare",
-      "shipped": "Plecat"
+      "shipped": "Plecat",
+      "in_stock": "În stoc",
+      "held": "Blocat"
     },
     "emptyContainer": "Recipientul e gol (tot ce era în el a fost tratat sau a plecat).",
     "source": "Proveniență",
@@ -1098,7 +1101,21 @@
     "category_missing": "Alege categoria pentru linia {{n}}.",
     "kg_missing": "Scrie câte kg are linia {{n}}.",
     "no_zones": "Nu există încă zone pe amplasament (depozit, hală, containere). Cere administratorului să le adauge.",
-    "chooseZone": "Alege zona"
+    "chooseZone": "Alege zona",
+    "held": "Blocat ({{n}} loturi)",
+    "newCategory": "Categorie nouă",
+    "catName": "Denumire",
+    "catKind": "Tip",
+    "wasteCode": "Cod deșeu",
+    "productCode": "Cod produs",
+    "refLot": "Lot de referință (opțional)",
+    "createCategory": "Creează categoria",
+    "inMode": {
+      "lot": "Dintr-un lot",
+      "category": "Din stoc fără lot"
+    },
+    "addInputCat": "Categorie din stoc",
+    "fifoHelp": "Se ia din cele mai vechi loturi ale categoriei. Ce intră la tratare iese din stoc și apare la „Blocat” până închizi operațiunea."
   },
   "fields": {
     "line": "linia {{n}}",
@@ -1121,5 +1138,34 @@
     "reason": "Motiv",
     "lot_id": "Lot",
     "diff_explanation": "Explicația diferenței"
+  },
+  "g2": {
+    "visitorIn": "Vizitator – intrare",
+    "employeeIn": "Angajat cu mașina",
+    "truckIn": "Camion marfă – intrare",
+    "trucksLeaving": "Camioane de plecare",
+    "exit": "IEȘIRE",
+    "next": "Mai departe",
+    "back": "Înapoi",
+    "stepId": "1. Fă poză la buletin.",
+    "photoId": "Poză buletin",
+    "stepName": "2. Scrie numele de pe buletin.",
+    "stepCar": "3. Vine pe jos sau cu mașina?",
+    "onFoot": "Pe jos",
+    "byCar": "Cu mașina",
+    "photoPlate": "Poză număr auto",
+    "photoCargo": "Poză spațiu de marfă (portbagaj / bena)",
+    "photoPlateOut": "Poză număr auto la ieșire",
+    "photoCargoOut": "Poză spațiu de marfă la ieșire",
+    "stepPurpose": "4. De ce a venit?",
+    "employeeHelp": "Angajații și persoanele cunoscute se trec doar când intră cu mașina.",
+    "whoIsIt": "Cine este? (scrie numele)",
+    "truckHelp": "Pentru camioane cu marfă confirmi doar sigiliul și numărul auto. Restul îl face recepția.",
+    "seal": "Număr sigiliu",
+    "sealOut": "Număr sigiliu la ieșire",
+    "noSeal": "fără sigiliu – lasă gol",
+    "exitCarHelp": "Fă poză la numărul {{plate}} și la spațiul de marfă, apoi confirmă.",
+    "exitFootHelp": "Persoana pleacă pe jos. Confirmă ieșirea.",
+    "confirmExit": "Confirmă ieșirea"
   }
 }

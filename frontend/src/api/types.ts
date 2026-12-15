@@ -141,7 +141,7 @@ export interface TransportDetail extends TransportSummary {
 
 export type Unit = "kg" | "t" | "buc";
 export interface CategoryOut {
-  id: string; code: string; name_ro: string; name_en: string; waste_code: string | null; default_unit: Unit; active: boolean;
+  id: string; code: string; name_ro: string; name_en: string; waste_code: string | null; product_code?: string | null; ref_lot?: string | null; default_unit: Unit; active: boolean;
 }
 export interface WeighingOut { kind: "gross" | "tare"; weight_kg: string; source: string; ticket_number: string | null; recorded_by: Ref; recorded_at: string }
 export interface CargoItemOut {
@@ -179,11 +179,11 @@ export interface IncidentOut {
 
 export interface VisitorOut { id: string; full_name: string; company: string | null; id_document_last4: string | null; last_visit_at: string | null; anonymized: boolean }
 export interface VisitOut {
-  id: string; code: string; visitor: VisitorOut; purpose: string; host: Ref | null; vehicle_registration: string | null;
+  id: string; code: string; kind: "visitor" | "employee" | "truck"; visitor: VisitorOut | null; employee: Ref | null; name: string; seal_in: string | null; seal_out: string | null; purpose: string; host: Ref | null; vehicle_registration: string | null;
   entry_at: string; entry_client_at: string | null; entry_guard: Ref; exit_at: string | null; exit_client_at: string | null;
   exit_guard: Ref | null; authorization_status: "not_required" | "pending" | "authorized" | "refused";
   authorized_by: Ref | null; authorized_at: string | null; notes: string | null;
-  can_authorize: boolean; can_exit: boolean; incidents: IncidentRef[]; version: number;
+  can_authorize: boolean; can_exit: boolean; incidents: IncidentRef[]; photos: AttachmentOut[]; can_view_id: boolean; version: number;
 }
 export interface VisitOptions { hosts: Ref[]; purposes: string[]; purposes_without_authorization: string[] }
 export interface VehicleCheck { registration: string; result: "company_vehicle" | "exception" | "none"; detail: string | null; valid_to: string | null }
@@ -218,7 +218,10 @@ export interface CoverageOut {
 export interface ShiftOptions { posts: PostOut[]; guards: Ref[] }
 
 // ---------------------------------------------------------------- Phase 5A: site, stock, treatment
-export interface CategoryRef { id: string; code: string; name: string; kind: "equipment" | "component" | "fraction" | "other"; waste_code: string | null }
+export interface CategoryRef {
+  id: string; code: string; name: string; kind: "equipment" | "component" | "fraction" | "other"; waste_code: string | null;
+  product_code?: string | null; ref_lot?: string | null;
+}
 export interface ZoneOut {
   id: string; code: string; name: string; kind: string; capacity_kg: string | null; sort: number; active: boolean;
   lots: number; kg: string; containers: number;
@@ -237,7 +240,7 @@ export interface LotDetail extends LotOut { moves: MoveOut[]; children: Ref[] }
 export interface StockGroup {
   category: CategoryRef; kg: string; lots: number; available_kg: string; reserved_kg: string; blocked_kg: string; in_treatment_kg: string;
 }
-export interface StockSummary { total_kg: string; lots: number; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
+export interface StockSummary { total_kg: string; lots: number; blocked_kg: string; blocked_lots: number; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
 export interface Deduction { kind: string; kg: string }
 export interface ReceptionLineOut {
   id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container_type: string | null; lot: Ref | null;
@@ -264,7 +267,7 @@ export interface TreatmentOpOut {
   created_at: string; closed_by: Ref | null; closed_at: string | null; cancel_reason: string | null; actions: string[]; version: number;
 }
 export interface TreatmentOptions {
-  today: string; day_closed: boolean; input_lots: LotOut[]; fractions: CategoryRef[]; zones: Ref[]; treatment_zone_id: string | null;
+  today: string; day_closed: boolean; input_lots: LotOut[]; input_categories: { category: CategoryRef; kg: string; lots: number }[]; fractions: CategoryRef[]; zones: Ref[]; treatment_zone_id: string | null;
 }
 export interface SiteNow {
   at: string; today: string; day_closed: boolean;

@@ -31,7 +31,7 @@ export function NomenclaturePage() {
   const [p, setP] = useState({ name: "", city: "", location: "", address: "" });
   const [v, setV] = useState({ registration: "", kind: "truck" });
   const [cats, setCats] = useState<CategoryOut[]>([]);
-  const [c, setC] = useState({ code: "", name_ro: "", name_en: "", waste_code: "" });
+  const [c, setC] = useState({ code: "", name_ro: "", name_en: "", waste_code: "", product_code: "", ref_lot: "" });
   const [msg, setMsg] = useState({ error: "", ok: "" });
   const load = () => {
     get<PartnerOut[]>("/partners").then(setPartners).catch(() => undefined);
@@ -77,12 +77,14 @@ export function NomenclaturePage() {
         <button className="btn">{t("common.create")}</button>
       </form>
       <h2>{t("nom.categories")}</h2>
-      <div className="chips">{cats.map((x) => <span key={x.id} className="badge">{x.name_ro}{x.waste_code ? ` · ${x.waste_code}` : ""}</span>)}</div>
-      <form className="card" onSubmit={wrap(() => post("/cargo-categories", { ...c, code: c.code || c.name_ro.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), name_en: c.name_en || c.name_ro, waste_code: c.waste_code || null }).then(() => setC({ code: "", name_ro: "", name_en: "", waste_code: "" })))}>
+      <div className="chips">{cats.map((x) => <span key={x.id} className="badge">{x.name_ro}{x.waste_code ? ` · ${x.waste_code}` : ""}{x.product_code ? ` · ${x.product_code}` : ""}</span>)}</div>
+      <form className="card" onSubmit={wrap(() => post("/cargo-categories", { ...c, code: c.code || c.name_ro.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), name_en: c.name_en || c.name_ro, waste_code: c.waste_code || null, product_code: c.product_code || null, ref_lot: c.ref_lot || null }).then(() => setC({ code: "", name_ro: "", name_en: "", waste_code: "", product_code: "", ref_lot: "" })))}>
         <h3>{t("nom.newCategory")}</h3>
         <label htmlFor="cr">{t("nom.name")}</label><input id="cr" value={c.name_ro} onChange={(e) => setC({ ...c, name_ro: e.target.value })} required />
         <label htmlFor="ce">{t("nom.nameEn")}</label><input id="ce" value={c.name_en} onChange={(e) => setC({ ...c, name_en: e.target.value })} />
         <label htmlFor="cw">{t("nom.wasteCode")}</label><input id="cw" value={c.waste_code} onChange={(e) => setC({ ...c, waste_code: e.target.value })} />
+        <label htmlFor="cpc">{t("site.productCode")}</label><input id="cpc" value={c.product_code} onChange={(e) => setC({ ...c, product_code: e.target.value })} />
+        <label htmlFor="crl">{t("site.refLot")}</label><input id="crl" value={c.ref_lot} onChange={(e) => setC({ ...c, ref_lot: e.target.value })} />
         <button className="btn">{t("common.create")}</button>
       </form>
     </>

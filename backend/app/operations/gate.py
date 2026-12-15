@@ -16,7 +16,7 @@ from app.audit.service import record
 from app.core.config import get_settings
 from app.core.db import USE_DB
 from app.core.errors import AppError, not_found
-from app.models import Incident, User, Vehicle, VehicleAccessException, Visit, Visitor
+from app.models import Attachment, Incident, User, Vehicle, VehicleAccessException, Visit, Visitor
 from app.operations.common import ensure_online, idempotent, next_code, normalize_registration
 from app.operations.schemas import IncidentRef, Ref
 from app.operations.security_schemas import (
@@ -83,12 +83,32 @@ def _incident_refs(db: Session, entity_type: str, entity_id: uuid.UUID) -> list[
 
 
 def visit_out(db: Session, v: Visit, p: Principal) -> VisitOut:
-    visitor = db.get(Visitor, v.visitor_id)
-    assert visitor is not None
+    from app.operations.attachments import attachment_out
+
+    visitor = db.get(Visitor, v.visitor_id) if v.visitor_id else None
+    employee = _ref(db, v.employee_user_id)
+    photos = db.execute(
+        select(Attachment)
+        .where(Attachment.entity_type == "visit", Attachment.entity_id == v.id)
+        .order_by(Attachment.uploaded_at)
+    ).scalars()
     return VisitOut(
         id=v.id,
         code=v.code,
-        visitor=visitor_out(visitor),
+        kind=v.kind,
+        visitor=visitor_out(visitor) if visitor else None,
+        employee=employee,
+        name=(
+            visitor.full_name
+            if visitor
+            else employee.name
+            if employee
+            else (v.vehicle_registration or "?")
+        ),
+        seal_in=v.seal_in,
+        seal_out=v.seal_out,
+        photos=[attachment_out(db, a) for a in photos],
+        can_view_id=p.has("visitor.read_id"),
         purpose=v.purpose,
         host=_ref(db, v.host_user_id),
         vehicle_registration=v.vehicle_registration,
@@ -218,6 +238,10 @@ def register_entry(
     """Allowed offline: the phone's time is kept separately as `entry_client_at`."""
 
     def run() -> VisitOut:
+        if body.kind == "employee":
+            return _employee_entry(db, p, body)
+        if body.kind == "truck":
+            return _truck_entry(db, p, body)
         if body.visitor_id:
             visitor = db.get(Visitor, body.visitor_id)
             if visitor is None or visitor.anonymized_at is not None:
@@ -272,6 +296,75 @@ def register_entry(
     return idempotent(request, db, p.user, body, run, 201)
 
 
+def _employee_entry(db: Session, p: Principal, body: VisitIn) -> VisitOut:
+    """Own staff (or a known person with an account) coming in by car: plate + photos only."""
+    emp = db.get(User, body.employee_user_id)
+    if emp is None or emp.status != "active":
+        raise AppError(422, "validation_error", "Unknown employee", field="employee_user_id")
+    reg = normalize_registration(body.vehicle_registration or "")
+    if not reg:
+        raise AppError(
+            422, "validation_error", "Registration required", field="vehicle_registration"
+        )
+    v = Visit(
+        code=next_code(db, "VIZ"),
+        kind="employee",
+        employee_user_id=emp.id,
+        vehicle_registration=reg,
+        purpose="other",
+        entry_at=datetime.now(UTC),
+        entry_client_at=body.client_at,
+        entry_guard_id=p.user.id,
+        authorization_status="not_required",
+        notes=body.notes,
+    )
+    db.add(v)
+    db.flush()
+    record(
+        db,
+        actor=p.user,
+        action="visit.entry",
+        entity_type="visit",
+        entity_id=str(v.id),
+        operation_code=v.code,
+        after={"kind": "employee", "employee": str(emp.id), "queued": bool(body.client_at)},
+    )
+    return visit_out(db, v, p)
+
+
+def _truck_entry(db: Session, p: Principal, body: VisitIn) -> VisitOut:
+    """A goods truck: the guard confirms the plate and the seal; the receptionist does the rest."""
+    reg = normalize_registration(body.vehicle_registration or "")
+    if not reg:
+        raise AppError(
+            422, "validation_error", "Registration required", field="vehicle_registration"
+        )
+    v = Visit(
+        code=next_code(db, "VIZ"),
+        kind="truck",
+        vehicle_registration=reg,
+        seal_in=(body.seal_number or "").strip().upper() or None,
+        purpose="delivery",
+        entry_at=datetime.now(UTC),
+        entry_client_at=body.client_at,
+        entry_guard_id=p.user.id,
+        authorization_status="not_required",
+        notes=body.notes,
+    )
+    db.add(v)
+    db.flush()
+    record(
+        db,
+        actor=p.user,
+        action="visit.entry",
+        entity_type="visit",
+        entity_id=str(v.id),
+        operation_code=v.code,
+        after={"kind": "truck", "seal": bool(v.seal_in), "queued": bool(body.client_at)},
+    )
+    return visit_out(db, v, p)
+
+
 @router.post("/visits/{visit_id}/exit", response_model=VisitOut)
 def register_exit(
     visit_id: uuid.UUID,
@@ -286,6 +379,8 @@ def register_exit(
             raise AppError(409, "already_exited", "Exit already registered")
         v.exit_at = max(datetime.now(UTC), v.entry_at)
         v.exit_client_at = body.client_at
+        if v.kind == "truck":
+            v.seal_out = (body.seal_number or "").strip().upper() or None
         v.exit_guard_id = p.user.id
         v.version += 1
         db.flush()

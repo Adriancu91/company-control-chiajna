@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { get, post } from "../api/client";
 import type {
-  RemovalOut, ShiftOut, VehicleCheck, VehicleExceptionOut, VisitOptions, VisitOut, VisitorOut,
+  RemovalOut, ShiftOut, VehicleCheck, VehicleExceptionOut, VisitOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
-import { submit as queueSubmit } from "../offline/queue";
 
 export const authClass = (s: string) => (s === "pending" ? "warn" : s === "refused" ? "bad" : "ok");
 
@@ -50,177 +49,7 @@ export function SecurityHubPage() {
   );
 }
 
-/** The guard's gate screen: visitor entry (≤ 4 taps), who is inside, vehicle check. */
-export default function GatePage() {
-  const { t, i18n } = useTranslation();
-  const errText = useErrorText();
-  const { can } = useAuth();
-  const [inside, setInside] = useState<VisitOut[] | null>(null);
-  const [today, setToday] = useState<VisitOut[]>([]);
-  const [entry, setEntry] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const load = useCallback(() => {
-    get<VisitOut[]>("/visits?scope=inside").then(setInside).catch((e) => setError(errText(e)));
-    get<VisitOut[]>("/visits?scope=today").then(setToday).catch(() => undefined);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(load, [load]);
-  const fmt = (s: string | null) => formatDateTime(s, i18n.language);
-
-  async function exit(v: VisitOut) {
-    setError("");
-    setNotice("");
-    try {
-      const r = await queueSubmit({ kind: "request", label: t("gate.exitOf", { name: v.visitor.full_name }), path: `/visits/${v.id}/exit`, body: {} });
-      setNotice(r === "queued" ? t("gate.queued") : t("gate.exited", { name: v.visitor.full_name }));
-      load();
-    } catch (e) { setError(errText(e)); }
-  }
-
-  async function authorize(v: VisitOut, decision: "authorized" | "refused") {
-    setError("");
-    setNotice("");
-    try {
-      await post(`/visits/${v.id}/authorization`, { decision });
-      setNotice(t(`gate.auth.${decision}`));
-      load();
-    } catch (e) { setError(errText(e)); }
-  }
-
-  return (
-    <>
-      <Link to="/paza" className="muted small">← {t("sec.title")}</Link>
-      <h1>{t("sec.gate")}</h1>
-      <Alert kind="success">{notice}</Alert>
-      <Alert kind="error">{error}</Alert>
-      {can("visitor.register") && (entry
-        ? <VisitorEntry onDone={(msg) => { setEntry(false); setNotice(msg); load(); }} onCancel={() => setEntry(false)} />
-        : <button className="btn block" onClick={() => { setNotice(""); setEntry(true); }}>＋ {t("gate.newVisitor")}</button>)}
-      {can("visitor.register") && <VehicleCheckCard />}
-      {can("removal.gate_check") && <Link to="/iesiri?scope=gate" className="listitem row" style={{ marginTop: ".6rem" }}>
-        <span>📦 {t("gate.removalsToCheck")}</span><span className="badge">→</span></Link>}
-
-      <h2>{t("gate.inside")} {inside && <span className="badge">{inside.length}</span>}</h2>
-      {!inside ? <Loading /> : inside.length === 0 ? <p className="muted">{t("gate.nobodyInside")}</p> : (
-        <div className="list">
-          {inside.map((v) => (
-            <div key={v.id} className="card visit">
-              <div className="row">
-                <strong>{v.visitor.full_name}</strong>
-                <span className={`badge ${authClass(v.authorization_status)}`}>{t(`gate.auth.${v.authorization_status}`)}</span>
-              </div>
-              <div className="small">{v.visitor.company ?? "—"} · {t(`gate.purpose.${v.purpose}`)}{v.host ? ` · ${t("gate.visits", { name: v.host.name })}` : ""}</div>
-              <div className="muted small">{v.code} · {t("gate.since", { time: fmt(v.entry_at) })}{v.vehicle_registration ? ` · 🚗 ${v.vehicle_registration}` : ""}</div>
-              {v.incidents.length > 0 && <div className="small">⚠ {v.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`}>{i.code} </Link>)}</div>}
-              <div className="actions">
-                {v.can_authorize && <button className="btn" onClick={() => authorize(v, "authorized")}>{t("gate.authorize")}</button>}
-                {v.can_authorize && <button className="btn secondary" onClick={() => authorize(v, "refused")}>{t("gate.refuse")}</button>}
-                {v.can_exit && <button className="btn" onClick={() => exit(v)}>{t("gate.exit")}</button>}
-                <Link className="btn secondary" to={`/incidente/nou?source_type=visit&source_id=${v.id}&category=unauthorized_visitor`}>{t("gate.report")}</Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {today.some((v) => v.exit_at) && (
-        <details className="card"><summary><strong>{t("gate.leftToday")}</strong></summary>
-          {today.filter((v) => v.exit_at).map((v) => (
-            <div key={v.id} className="small hist">{v.visitor.full_name} · {v.visitor.company ?? "—"} · {fmt(v.entry_at)} → {fmt(v.exit_at)}</div>
-          ))}
-        </details>
-      )}
-    </>
-  );
-}
-
-function VisitorEntry({ onDone, onCancel }: { onDone: (msg: string) => void; onCancel: () => void }) {
-  const { t } = useTranslation();
-  const errText = useErrorText();
-  const [opts, setOpts] = useState<VisitOptions | null>(null);
-  const [q, setQ] = useState("");
-  const [found, setFound] = useState<VisitorOut[]>([]);
-  const [known, setKnown] = useState<VisitorOut | null>(null);
-  const [f, setF] = useState({ full_name: "", company: "", purpose: "delivery", host_user_id: "", vehicle_registration: "", id_document_last4: "", notes: "" });
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { get<VisitOptions>("/visit-options").then(setOpts).catch((e) => setError(errText(e))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (q.trim().length < 2) { setFound([]); return; }
-    const h = setTimeout(() => get<VisitorOut[]>(`/visitors?q=${encodeURIComponent(q.trim())}`).then(setFound).catch(() => setFound([])), 250);
-    return () => clearTimeout(h);
-  }, [q]);
-  if (!opts) return error ? <Alert kind="error">{error}</Alert> : <Loading />;
-  const needsHost = !opts.purposes_without_authorization.includes(f.purpose);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const valid = (known || f.full_name.trim().length >= 3) && (!needsHost || f.host_user_id)
-    && (!f.id_document_last4 || /^[0-9A-Za-z]{4}$/.test(f.id_document_last4));
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    const body: Record<string, unknown> = {
-      purpose: f.purpose, host_user_id: f.host_user_id || null,
-      vehicle_registration: f.vehicle_registration || null, notes: f.notes || null,
-    };
-    if (known) body.visitor_id = known.id;
-    else Object.assign(body, { full_name: f.full_name.trim(), company: f.company.trim() || null, id_document_last4: f.id_document_last4 || null });
-    const name = known?.full_name ?? f.full_name.trim();
-    try {
-      const r = await queueSubmit({ kind: "request", label: t("gate.entryOf", { name }), path: "/visits", body });
-      onDone(r === "queued" ? t("gate.queued") : needsHost ? t("gate.enteredPending", { name }) : t("gate.entered", { name }));
-    } catch (err) { setError(errText(err)); } finally { setBusy(false); }
-  }
-
-  return (
-    <form className="card action-panel" onSubmit={save}>
-      <h2>{t("gate.newVisitor")}</h2>
-      {known ? (
-        <div className="row"><span>👤 <strong>{known.full_name}</strong> · {known.company ?? "—"}</span>
-          <button type="button" className="btn small secondary" onClick={() => setKnown(null)}>✕</button></div>
-      ) : (
-        <>
-          <label htmlFor="vq">{t("gate.search")}</label>
-          <input id="vq" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("gate.searchHint")} autoComplete="off" />
-          {found.length > 0 && <div className="list">{found.map((v) => (
-            <button type="button" key={v.id} className="listitem demo-user" onClick={() => { setKnown(v); setQ(""); }}>
-              <strong>{v.full_name}</strong><span className="muted small">{v.company ?? "—"}</span></button>
-          ))}</div>}
-          <label htmlFor="vn">{t("gate.name")}</label>
-          <input id="vn" value={f.full_name} onChange={set("full_name")} autoComplete="off" />
-          <label htmlFor="vc">{t("gate.company")}</label>
-          <input id="vc" value={f.company} onChange={set("company")} autoComplete="off" />
-        </>
-      )}
-      <label htmlFor="vp">{t("gate.purposeLabel")}</label>
-      <select id="vp" value={f.purpose} onChange={set("purpose")}>
-        {opts.purposes.map((p) => <option key={p} value={p}>{t(`gate.purpose.${p}`)}</option>)}
-      </select>
-      <label htmlFor="vh">{t("gate.host")}{needsHost ? " *" : ""}</label>
-      <select id="vh" value={f.host_user_id} onChange={set("host_user_id")}>
-        <option value="">—</option>
-        {opts.hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-      </select>
-      {needsHost && <p className="muted small">{t("gate.needsAuth")}</p>}
-      <label htmlFor="vr">{t("gate.registration")}</label>
-      <input id="vr" value={f.vehicle_registration} onChange={set("vehicle_registration")} autoCapitalize="characters" />
-      <details><summary className="small">{t("gate.more")}</summary>
-        {!known && <><label htmlFor="vl">{t("gate.last4")}</label>
-          <input id="vl" value={f.id_document_last4} onChange={set("id_document_last4")} maxLength={4} inputMode="text" />
-          <p className="muted small">{t("gate.gdpr")}</p></>}
-        <label htmlFor="vno">{t("tr.f.notes")}</label>
-        <textarea id="vno" rows={2} value={f.notes} onChange={set("notes")} />
-      </details>
-      <Alert kind="error">{error}</Alert>
-      <div className="actions">
-        <button className="btn" disabled={busy || !valid}>{t("gate.registerEntry")}</button>
-        <button type="button" className="btn secondary" onClick={onCancel}>{t("common.cancel")}</button>
-      </div>
-    </form>
-  );
-}
-
-function VehicleCheckCard() {
+export function VehicleCheckCard() {
   const { t } = useTranslation();
   const errText = useErrorText();
   const [reg, setReg] = useState("");
@@ -341,7 +170,7 @@ export function PendingVisits() {
       <div className="list">
         {mine.map((v) => (
           <div key={v.id} className="card visit">
-            <strong>{v.visitor.full_name}</strong> · {v.visitor.company ?? "—"}
+            <strong>{v.name}</strong> · {v.visitor?.company ?? "—"}
             <div className="small">{t(`gate.purpose.${v.purpose}`)}{v.host ? ` · ${t("gate.visits", { name: v.host.name })}` : ""}</div>
             <div className="muted small">{t("gate.since", { time: formatDateTime(v.entry_at, i18n.language) })}</div>
             <div className="actions">

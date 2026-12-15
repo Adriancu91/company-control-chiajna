@@ -65,6 +65,7 @@ PERMISSIONS: list[PermissionDef] = [
     P("visitor.register", "gate", "Înregistrare vizitator", "Register visitor"),
     P("visitor.read", "gate", "Vizualizare vizitatori", "View visitors"),
     P("visitor.authorize", "gate", "Autorizare vizitator", "Authorize visitor"),
+    P("visitor.read_id", "gate", "Vizualizare poză buletin", "View ID card photo"),
     P(
         "vehicle_exception.approve",
         "gate",
@@ -225,6 +226,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "departure.approve",
         "visitor.read",
         "visitor.authorize",
+        "visitor.read_id",
         "vehicle_exception.approve",
         "removal.approve",
         "removal.read",

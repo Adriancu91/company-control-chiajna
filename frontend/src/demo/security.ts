@@ -9,7 +9,8 @@ import type {
 type Ref = { id: string; name: string } | null;
 interface Visitor { id: string; full_name: string; company: string | null; id_document_last4: string | null; created_at: string; anonymized_at: string | null }
 interface Visit {
-  id: string; code: string; visitor_id: string; vehicle_registration: string | null; purpose: string; host_user_id: string | null;
+  id: string; code: string; kind?: "visitor" | "employee" | "truck"; employee_user_id?: string | null; seal_in?: string | null; seal_out?: string | null;
+  visitor_id: string | null; vehicle_registration: string | null; purpose: string; host_user_id: string | null;
   entry_at: string; entry_client_at: string | null; entry_guard_id: string; exit_at: string | null; exit_client_at: string | null;
   exit_guard_id: string | null; authorization_status: VisitOut["authorization_status"]; authorized_by: string | null; authorized_at: string | null;
   notes: string | null; version: number;
@@ -161,7 +162,11 @@ export function handleSecurity(e: SecEnv): Response | null {
     return { id: v.id, full_name: v.full_name, company: v.company, id_document_last4: v.id_document_last4, last_visit_at: last, anonymized: !!v.anonymized_at };
   };
   const visitOut = (v: Visit): VisitOut => ({
-    ...v, visitor: visitorOut(v.visitor_id), host: name(v.host_user_id), entry_guard: name(v.entry_guard_id)!, exit_guard: name(v.exit_guard_id),
+    ...v, kind: v.kind ?? "visitor", seal_in: v.seal_in ?? null, seal_out: v.seal_out ?? null,
+    visitor: v.visitor_id ? visitorOut(v.visitor_id) : null, employee: v.employee_user_id ? name(v.employee_user_id) : null,
+    name: v.visitor_id ? visitorOut(v.visitor_id).full_name : v.employee_user_id ? name(v.employee_user_id)!.name : (v.vehicle_registration ?? "?"),
+    photos: e.attachments.filter((a) => a.entity_type === "visit" && a.entity_id === v.id).map((a) => e.attOut(a as never)),
+    can_view_id: has("visitor.read_id"), host: name(v.host_user_id), entry_guard: name(v.entry_guard_id)!, exit_guard: name(v.exit_guard_id),
     authorized_by: name(v.authorized_by),
     can_authorize: v.authorization_status === "pending" && !v.exit_at && has("visitor.authorize") && me.id !== v.entry_guard_id,
     can_exit: !v.exit_at && has("visitor.register"), incidents: e.incidentsFor("visit", v.id),
@@ -199,6 +204,18 @@ export function handleSecurity(e: SecEnv): Response | null {
     return json(200, list.map(visitOut));
   }
   if (method === "GET" && (m = p.match(/^\/visits\/([^/]+)$/))) return json(200, visitOut(getVisit(m[1])));
+  if (method === "POST" && p === "/visits" && (b.kind === "employee" || b.kind === "truck")) {
+    need("visitor.register");
+    const reg = regNorm(String(b.vehicle_registration ?? ""));
+    if (reg.length < 4 || (b.kind === "employee" && !b.employee_user_id)) throw e.problem(422, "validation_error");
+    const v: Visit = { id: e.uid(), code: e.code("VIZ"), kind: b.kind, employee_user_id: (b.employee_user_id as string) || null,
+      seal_in: b.kind === "truck" ? String(b.seal_number ?? "").trim().toUpperCase() || null : null, visitor_id: null, vehicle_registration: reg,
+      purpose: b.kind === "truck" ? "delivery" : "other", host_user_id: null, entry_at: nowIso, entry_client_at: (b.client_at as string) ?? null, entry_guard_id: me.id,
+      exit_at: null, exit_client_at: null, exit_guard_id: null, authorization_status: "not_required", authorized_by: null, authorized_at: null, notes: null, version: 1 };
+    sec.visits.push(v);
+    e.audit("visit.entry", "visit", v.id, null, { kind: b.kind });
+    return done(201, visitOut(v));
+  }
   if (method === "POST" && p === "/visits") {
     need("visitor.register");
     let visitorId = b.visitor_id as string | undefined;
@@ -227,6 +244,7 @@ export function handleSecurity(e: SecEnv): Response | null {
     const v = getVisit(m[1]);
     if (v.exit_at) throw e.problem(409, "already_exited");
     Object.assign(v, { exit_at: nowIso, exit_client_at: (b.client_at as string) ?? null, exit_guard_id: me.id, version: v.version + 1 });
+    if (v.kind === "truck") v.seal_out = String(b.seal_number ?? "").trim().toUpperCase() || null;
     e.audit("visit.exit", "visit", v.id, null, null);
     return done(200, visitOut(v));
   }

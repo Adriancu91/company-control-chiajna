@@ -579,3 +579,70 @@ def test_reporter_cannot_investigate_own_incident(g):
         headers=g.lm2,
     )
     assert res.status_code == 403
+
+
+def test_gate_photos_id_card_restricted_and_deleted_after_retention(g):
+    from app.jobs import delete_gate_photos
+
+    v = g.visit("delivery", vehicle_registration="B 77 VIZ")
+    for purpose in ("visit_id_card", "visit_plate_in", "visit_cargo_in"):
+        g.photo("visit", v["id"], purpose, g.gd)
+    # a visit photo needs a visit purpose, and the other way round
+    g.photo("visit", v["id"], "seal_installed", g.gd, expect=422)
+    out = g.get(f"/visits/{v['id']}", g.gd)
+    assert sorted(a["purpose"] for a in out["photos"]) == [
+        "visit_cargo_in",
+        "visit_id_card",
+        "visit_plate_in",
+    ]
+    idc = next(a for a in out["photos"] if a["purpose"] == "visit_id_card")
+    plate = next(a for a in out["photos"] if a["purpose"] == "visit_plate_in")
+    # the guard took the ID photo but cannot open it later; management can
+    assert out["can_view_id"] is False
+    assert g.c.get(f"{API}/attachments/{idc['id']}/content", headers=g.gd).status_code == 403
+    assert g.c.get(f"{API}/attachments/{plate['id']}/content", headers=g.gd).status_code == 200
+    assert g.c.get(f"{API}/attachments/{idc['id']}/content", headers=g.ap).status_code == 200
+    g.post(f"/visits/{v['id']}/exit", g.gd, {})
+    g.photo("visit", v["id"], "visit_plate_out", g.gd)
+    with get_sessionmaker()() as db:
+        assert delete_gate_photos(db) == 0  # still within the retention period
+        long_ago = datetime.now(UTC) - timedelta(days=100)
+        db.execute(
+            text("UPDATE visits SET entry_at = :t, exit_at = :t WHERE id = :v"),
+            {"t": long_ago, "v": v["id"]},
+        )
+        db.commit()
+        assert delete_gate_photos(db) == 4
+        db.commit()
+    assert g.get(f"/visits/{v['id']}", g.gd)["photos"] == []
+
+
+def test_employee_is_recorded_only_with_the_car(g):
+    g.post("/visits", g.gd, {"kind": "employee", "employee_user_id": g.rc_id}, expect=422)
+    v = g.post(
+        "/visits",
+        g.gd,
+        {"kind": "employee", "employee_user_id": g.rc_id, "vehicle_registration": "b 12 emp"},
+        expect=201,
+    )
+    assert v["kind"] == "employee" and v["visitor"] is None
+    assert v["vehicle_registration"] == "B12EMP" and v["authorization_status"] == "not_required"
+    assert v["employee"]["id"] == g.rc_id and v["name"]
+    inside = g.get("/visits?scope=inside", g.gd)
+    assert any(x["id"] == v["id"] for x in inside)
+    g.photo("visit", v["id"], "visit_plate_in", g.gd)
+    out = g.post(f"/visits/{v['id']}/exit", g.gd, {})
+    assert out["exit_at"] is not None
+
+
+def test_goods_truck_at_the_gate_plate_and_seal_only(g):
+    g.post("/visits", g.gd, {"kind": "truck"}, expect=422)
+    v = g.post(
+        "/visits",
+        g.gd,
+        {"kind": "truck", "vehicle_registration": "if 01 mrf", "seal_number": "sg-123"},
+        expect=201,
+    )
+    assert v["kind"] == "truck" and v["name"] == "IF01MRF" and v["seal_in"] == "SG-123"
+    out = g.post(f"/visits/{v['id']}/exit", g.gd, {"seal_number": "sg-456"})
+    assert out["seal_out"] == "SG-456" and out["exit_at"]

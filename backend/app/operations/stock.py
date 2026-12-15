@@ -549,7 +549,7 @@ def list_containers(
 def list_lots(
     status: str = Query(
         default="on_site",
-        pattern="^(on_site|all|available|reserved|blocked|in_treatment|consumed|shipped)$",
+        pattern="^(on_site|in_stock|held|all|available|reserved|blocked|in_treatment|consumed|shipped)$",
     ),
     zone_id: uuid.UUID | None = None,
     category_id: uuid.UUID | None = None,
@@ -560,6 +560,10 @@ def list_lots(
     stmt = select(StockLot).order_by(StockLot.created_at.desc())
     if status == "on_site":
         stmt = stmt.where(StockLot.status.in_(LOT_ON_SITE))
+    elif status == "in_stock":  # usable stock
+        stmt = stmt.where(StockLot.status.in_(("available", "reserved")))
+    elif status == "held":  # out of stock until resolved: blocked or in an unfinished treatment
+        stmt = stmt.where(StockLot.status.in_(("blocked", "in_treatment")))
     elif status != "all":
         stmt = stmt.where(StockLot.status == status)
     if zone_id:

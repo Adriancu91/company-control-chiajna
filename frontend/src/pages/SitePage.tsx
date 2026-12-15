@@ -55,7 +55,44 @@ function useLoad<T>(path: string | null, deps: unknown[] = []) {
 }
 
 function CatName({ c }: { c: CategoryRef }) {
-  return <>{c.name}{c.waste_code ? <span className="muted small"> · {c.waste_code}</span> : null}</>;
+  return <>{c.name}{c.waste_code ? <span className="muted small"> · {c.waste_code}</span> : null}{c.product_code ? <span className="muted small"> · {c.product_code}</span> : null}</>;
+}
+
+const CAT_KINDS = ["equipment", "component", "fraction", "other"] as const;
+
+/** A category created on the spot from the reception sheet. */
+function QuickCategory({ onCreated, onClose }: { onCreated: (c: CategoryRef) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const errText = useErrorText();
+  const [f, setF] = useState({ name: "", kind: "equipment", waste_code: "", product_code: "", ref_lot: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function create() {
+    setBusy(true); setError("");
+    try { onCreated(await post<CategoryRef>("/reception-options/categories", f)); }
+    catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
+  const field = (k: "waste_code" | "product_code" | "ref_lot", label: string) => (
+    <div><label htmlFor={`qc-${k}`}>{label}</label><input id={`qc-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>
+  );
+  return (
+    <div className="card quick-cat">
+      <h3>{t("site.newCategory")}</h3>
+      <label htmlFor="qc-name">{t("site.catName")}</label>
+      <input id="qc-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <label htmlFor="qc-kind">{t("site.catKind")}</label>
+      <select id="qc-kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+        {CAT_KINDS.map((k) => <option key={k} value={k}>{t(`site.ckind.${k}`)}</option>)}
+      </select>
+      <div className="grid2">{field("waste_code", t("site.wasteCode"))}{field("product_code", t("site.productCode"))}</div>
+      {field("ref_lot", t("site.refLot"))}
+      <Alert kind="error">{error}</Alert>
+      <div className="actions">
+        <button type="button" className="btn small" disabled={busy || f.name.trim().length < 2} onClick={create}>{t("site.createCategory")}</button>
+        <button type="button" className="btn small secondary" onClick={onClose}>{t("common.cancel")}</button>
+      </div>
+    </div>
+  );
 }
 
 function ZoneBar({ z }: { z: ZoneOut }) {
@@ -213,6 +250,8 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
   const [f, setF] = useState<RecForm | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [extraCats, setExtraCats] = useState<CategoryRef[]>([]);
+  const [newCatFor, setNewCatFor] = useState<number | null>(null);
   useEffect(() => {
     if (!opt || f) return;
     const emptyLine = (): LineForm => ({ category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" });
@@ -288,8 +327,13 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
           <label htmlFor={`lc${i}`}>{t("site.category")} {i + 1}</label>
           <select id={`lc${i}`} value={l.category_id} onChange={(e) => setLine(i, { category_id: e.target.value })}>
             <option value="">—</option>
-            {opt.categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.waste_code ? ` (${c.waste_code})` : ""}</option>)}
+            {[...opt.categories, ...extraCats].map((c) => <option key={c.id} value={c.id}>{c.name}{c.waste_code ? ` (${c.waste_code})` : ""}</option>)}
           </select>
+          {newCatFor === i ? (
+            <QuickCategory onClose={() => setNewCatFor(null)} onCreated={(c) => { setExtraCats([...extraCats, c]); setLine(i, { category_id: c.id }); setNewCatFor(null); }} />
+          ) : (
+            <button type="button" className="linkish small" onClick={() => setNewCatFor(i)}>＋ {t("site.newCategory")}</button>
+          )}
           <div className="grid2">
             <div><label htmlFor={`lk${i}`}>kg</label><input id={`lk${i}`} inputMode="decimal" value={l.kg} onChange={(e) => setLine(i, { kg: e.target.value })} /></div>
             <div><label htmlFor={`lp${i}`}>{t("site.pieces")}</label><input id={`lp${i}`} inputMode="numeric" value={l.pieces} onChange={(e) => setLine(i, { pieces: e.target.value.replace(/\D/g, "") })} /></div>
@@ -458,7 +502,8 @@ function StockView() {
       {sum && (
         <>
           <div className="tiles">
-            <div className="tile"><b>{fmtKg(sum.total_kg, i18n.language)}</b><span>{t("site.total")}</span></div>
+            <button className="tile" onClick={() => setP("status", "in_stock")}><b>{fmtKg(sum.total_kg, i18n.language)}</b><span>{t("site.total")}</span></button>
+            <button className="tile held" onClick={() => setP("status", "held")}><b>{fmtKg(sum.blocked_kg, i18n.language)}</b><span>{t("site.held", { n: sum.blocked_lots })}</span></button>
             {["equipment", "component", "fraction"].map((k) => <div key={k} className="tile"><b>{fmtKg(sum.by_kind[k] ?? 0, i18n.language)}</b><span>{t(`site.ckind.${k}`)}</span></div>)}
           </div>
           <div className="chips">
@@ -474,7 +519,7 @@ function StockView() {
         </>
       )}
       <h2>{t("site.lots")}</h2>
-      <div className="chips">{["on_site", "available", "reserved", "blocked", "in_treatment", "consumed"].map((s) => (
+      <div className="chips">{["on_site", "in_stock", "held", "available", "reserved", "consumed", "shipped"].map((s) => (
         <button key={s} className={`chip ${status === s ? "on" : ""}`} onClick={() => setP("status", s === "on_site" ? "" : s)}>{t(`site.lstatus.${s}`)}</button>
       ))}</div>
       <Alert kind="error">{error}</Alert>
@@ -675,6 +720,8 @@ function TreatmentOpView() {
   const [optKey, setOptKey] = useState(0);
   const { data: opt } = useLoad<TreatmentOptions>(op?.actions.includes("add_input") ? "/treatment-options" : null, [op?.actions.length, optKey]);
   const [inLot, setInLot] = useState("");
+  const [inMode, setInMode] = useState<"lot" | "category">("lot");
+  const [inCat, setInCat] = useState("");
   const [inKg, setInKg] = useState("");
   const [inPcs, setInPcs] = useState("");
   const [outCat, setOutCat] = useState("");
@@ -714,7 +761,26 @@ function TreatmentOpView() {
         </div>
       ))}</div>
       {op.actions.includes("add_input") && opt && (
-        <form className="card" onSubmit={async (e) => { e.preventDefault(); if (await act(() => post(`/treatment-ops/${op.id}/inputs`, { lot_id: inLot, kg: inKg ? num(inKg) : null, pieces: inPcs ? Number(inPcs) : null, version: op.version }))) { setInLot(""); setInKg(""); setInPcs(""); } }}>
+        <form className="card" onSubmit={async (e) => {
+          e.preventDefault();
+          const body = inMode === "lot" ? { lot_id: inLot, kg: inKg ? num(inKg) : null, pieces: inPcs ? Number(inPcs) : null, version: op.version }
+            : { category_id: inCat, kg: num(inKg), version: op.version };
+          if (await act(() => post(`/treatment-ops/${op.id}/inputs`, body))) { setInLot(""); setInCat(""); setInKg(""); setInPcs(""); }
+        }}>
+          <div className="chips">{(["lot", "category"] as const).map((m) => (
+            <button type="button" key={m} className={`chip ${inMode === m ? "on" : ""}`} onClick={() => { setInMode(m); setInKg(""); }}>{t(`site.inMode.${m}`)}</button>
+          ))}</div>
+          {inMode === "category" ? <>
+            <label htmlFor="icat">{t("site.addInputCat")}</label>
+            <select id="icat" value={inCat} onChange={(e) => setInCat(e.target.value)}>
+              <option value="">—</option>
+              {opt.input_categories.map((c) => <option key={c.category.id} value={c.category.id}>{c.category.name} · {fmtKg(c.kg, i18n.language)} ({c.lots})</option>)}
+            </select>
+            <label htmlFor="ick">kg</label>
+            <input id="ick" inputMode="decimal" value={inKg} onChange={(e) => setInKg(e.target.value)} />
+            <p className="muted small">{t("site.fifoHelp")}</p>
+            <button className="btn small" disabled={busy || !inCat || !(Number(num(inKg)) > 0)}>{t("site.add")}</button>
+          </> : <>
           <label htmlFor="il">{t("site.addInput")}</label>
           <select id="il" value={inLot} onChange={(e) => setInLot(e.target.value)}>
             <option value="">—</option>
@@ -726,6 +792,7 @@ function TreatmentOpView() {
           </div>}
           {lotSel && <p className="muted small">{t("site.takeHelp")}</p>}
           <button className="btn small" disabled={busy || !inLot}>{t("site.add")}</button>
+          </>}
         </form>
       )}
 

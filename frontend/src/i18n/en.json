@@ -527,6 +527,7 @@
       "unapproved_removal": "Unapproved removal",
       "missing_delivery_verification": "Delivery not verified",
       "missing_shift": "Uncovered shift",
+      "stock_shortage": "Stock shortage on delivery",
       "other": "Other"
     },
     "responsible": "responsible: {{name}}",
@@ -652,7 +653,7 @@
     "registration": "Plate number",
     "more": "More (optional)",
     "last4": "Last 4 characters of the ID (optional)",
-    "gdpr": "No ID copy, no photos. Data is anonymised after 90 days.",
+    "gdpr": "Only management can see the ID card photo. Photos and data are deleted after 90 days.",
     "registerEntry": "Register entry",
     "vehicleCheck": "Check a car",
     "check": "Check",
@@ -924,7 +925,7 @@
     "scan": "Lot or container code",
     "scanPh": "LOT-… or CNT-… (or scan the QR with the camera)",
     "find": "Find",
-    "total": "total",
+    "total": "Usable stock",
     "ckind": {
       "equipment": "equipment",
       "component": "components",
@@ -939,9 +940,11 @@
       "available": "Available",
       "reserved": "Reserved",
       "blocked": "Blocked",
-      "in_treatment": "In treatment",
+      "in_treatment": "Blocked – in treatment",
       "consumed": "Consumed in treatment",
-      "shipped": "Left the site"
+      "shipped": "Left the site",
+      "in_stock": "In stock",
+      "held": "Blocked"
     },
     "emptyContainer": "The container is empty (everything in it was treated or has left).",
     "source": "Origin",
@@ -1098,7 +1101,21 @@
     "category_missing": "Choose the category for line {{n}}.",
     "kg_missing": "Enter the kg for line {{n}}.",
     "no_zones": "There are no site zones yet (warehouse, hall, containers). Ask an administrator to add them.",
-    "chooseZone": "Choose a zone"
+    "chooseZone": "Choose a zone",
+    "held": "Blocked ({{n}} lots)",
+    "newCategory": "New category",
+    "catName": "Name",
+    "catKind": "Type",
+    "wasteCode": "Waste code",
+    "productCode": "Product code",
+    "refLot": "Reference lot (optional)",
+    "createCategory": "Create category",
+    "inMode": {
+      "lot": "From a lot",
+      "category": "From stock without lot"
+    },
+    "addInputCat": "Category in stock",
+    "fifoHelp": "Taken from the oldest lots of the category. What enters treatment leaves the stock and shows as “Blocked” until you close the operation."
   },
   "fields": {
     "line": "line {{n}}",
@@ -1121,5 +1138,34 @@
     "reason": "Reason",
     "lot_id": "Lot",
     "diff_explanation": "Difference explanation"
+  },
+  "g2": {
+    "visitorIn": "Visitor – entry",
+    "employeeIn": "Employee by car",
+    "truckIn": "Goods truck – entry",
+    "trucksLeaving": "Trucks leaving",
+    "exit": "EXIT",
+    "next": "Next",
+    "back": "Back",
+    "stepId": "1. Take a photo of the ID card.",
+    "photoId": "ID card photo",
+    "stepName": "2. Type the name from the ID card.",
+    "stepCar": "3. On foot or by car?",
+    "onFoot": "On foot",
+    "byCar": "By car",
+    "photoPlate": "Plate photo",
+    "photoCargo": "Cargo space photo (boot / truck bed)",
+    "photoPlateOut": "Plate photo at exit",
+    "photoCargoOut": "Cargo space photo at exit",
+    "stepPurpose": "4. Why did they come?",
+    "employeeHelp": "Employees and known people are recorded only when they come by car.",
+    "whoIsIt": "Who is it? (type the name)",
+    "truckHelp": "For goods trucks you only confirm the seal and the plate. Reception does the rest.",
+    "seal": "Seal number",
+    "sealOut": "Seal number at exit",
+    "noSeal": "no seal – leave empty",
+    "exitCarHelp": "Take a photo of plate {{plate}} and of the cargo space, then confirm.",
+    "exitFootHelp": "The person leaves on foot. Confirm the exit.",
+    "confirmExit": "Confirm exit"
   }
 }

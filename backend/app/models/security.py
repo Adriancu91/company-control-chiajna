@@ -29,8 +29,9 @@ from app.models.operations import UUIDPK, _fk_user
 
 VISIT_PURPOSES = ("delivery", "meeting", "service", "inspection", "interview", "other")
 VISIT_AUTH = ("not_required", "pending", "authorized", "refused")
-# visitor: anyone from outside (with ID photo); employee: own staff, recorded only when by car
-VISIT_KINDS = ("visitor", "employee")
+# visitor: anyone from outside (with ID photo); employee: own staff, recorded only when by car;
+# truck: a goods vehicle - the guard confirms only the plate and the seal (reception does the rest)
+VISIT_KINDS = ("visitor", "employee", "truck")
 
 
 class Visitor(Base):
@@ -68,7 +69,8 @@ class Visit(Base):
         CheckConstraint(
             "(kind = 'visitor' AND visitor_id IS NOT NULL)"
             " OR (kind = 'employee' AND employee_user_id IS NOT NULL"
-            " AND vehicle_registration IS NOT NULL)",
+            " AND vehicle_registration IS NOT NULL)"
+            " OR (kind = 'truck' AND vehicle_registration IS NOT NULL)",
             name="ck_visits_who",
         ),
         Index(
@@ -84,6 +86,9 @@ class Visit(Base):
         UUIDPK, ForeignKey("visitors.id", ondelete="RESTRICT"), index=True
     )
     employee_user_id: Mapped[uuid.UUID | None] = _fk_user()
+    # truck: seal number read by the guard at entry and at exit (if the truck has one)
+    seal_in: Mapped[str | None] = mapped_column(String(40))
+    seal_out: Mapped[str | None] = mapped_column(String(40))
     vehicle_registration: Mapped[str | None] = mapped_column(String(16))
     purpose: Mapped[str] = mapped_column(String(16), nullable=False)
     host_user_id: Mapped[uuid.UUID | None] = _fk_user()

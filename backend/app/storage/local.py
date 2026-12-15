@@ -49,6 +49,9 @@ class LocalFileStorage:
     def exists(self, key: str) -> bool:
         return self._path(key).exists()
 
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
+
     def healthy(self) -> bool:
         try:
             self.root.mkdir(parents=True, exist_ok=True)

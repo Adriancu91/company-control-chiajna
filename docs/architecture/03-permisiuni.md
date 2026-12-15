@@ -27,7 +27,7 @@ Stadiu: **propunere Faza 0 – în așteptarea aprobării**.
 | Prețuri (D) | `price.read`, `price.propose`, `price.approve`, `price.read_value` (vede valoarea estimată a transportului) |
 | Livrare (E) | `delivery.announce`, `delivery.verify`, `delivery.confirm` |
 | Aprobări | `departure.approve`, `documentation.approve` |
-| Poartă (F) | `visitor.register`, `visitor.read`, `visitor.authorize`, `vehicle_exception.approve` |
+| Poartă (F) | `visitor.register`, `visitor.read`, `visitor.authorize`, `visitor.read_id` (poza buletinului, Faza 5B), `vehicle_exception.approve` |
 | Ieșiri bunuri (G) | `removal.request`, `removal.approve`, `removal.gate_check`, `removal.read` |
 | Pază (H) | `shift.read`, `shift.manage` (planificare), `shift.start_end` (propria tură), `security_log.write` |
 | Incidente (I) | `incident.report`, `incident.read`, `incident.investigate`, `incident.approve_closure` |
@@ -62,6 +62,7 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `departure.approve` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `visitor.register` / `visitor.read` | ✅ | — | ✅ (doar citire) | — | — | ✅ | — | ✅ (citire) |
 | `visitor.authorize` | ✅ | ✅ | ✅ | — | — | — | — | ✅ |
+| `visitor.read_id` | ✅ | — | — | — | — | — | — | ✅ |
 | `vehicle_exception.approve` | ✅ | — | — | — | — | — | — | ✅ |
 | `removal.request` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `removal.approve` | ✅ | — | — | — | — | — | — | ✅ |

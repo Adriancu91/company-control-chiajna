@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.audit.service import record
 from app.core.config import get_settings
 from app.core.db import USE_DB
-from app.core.errors import AppError, not_found
+from app.core.errors import AppError, forbidden, not_found
 from app.models import Attachment, Incident, User
 from app.operations.common import idempotent
 from app.operations.schemas import AttachmentOut
@@ -34,9 +34,29 @@ PURPOSES = {
     "reception_ticket",
     "reception_photo",
     "treatment_photo",
+    # gate (Phase 5B): ID card (visitors only), plate and cargo space at entry and exit
+    "visit_id_card",
+    "visit_plate_in",
+    "visit_cargo_in",
+    "visit_plate_out",
+    "visit_cargo_out",
     "other",
 }
-IMAGE_ONLY = {"seal_installed", "seal_origin", "seal_destination", "removal_before", "removal_gate"}
+VISIT_PHOTOS = {
+    "visit_id_card",
+    "visit_plate_in",
+    "visit_cargo_in",
+    "visit_plate_out",
+    "visit_cargo_out",
+}
+IMAGE_ONLY = {
+    "seal_installed",
+    "seal_origin",
+    "seal_destination",
+    "removal_before",
+    "removal_gate",
+    *VISIT_PHOTOS,
+}
 
 
 def attachment_out(db: Session, a: Attachment) -> AttachmentOut:
@@ -71,6 +91,11 @@ def _check_entity(db: Session, p: Principal, entity_type: str, entity_id: uuid.U
         from app.operations.removals import visible_removal
 
         visible_removal(db, p, entity_id)
+    elif entity_type == "visit":
+        from app.operations.gate import can_see_visit
+
+        if not can_see_visit(db, p, entity_id):
+            raise not_found("visit")
     elif entity_type in ("reception", "treatment"):
         from app.models import Reception, TreatmentOp
 
@@ -97,6 +122,8 @@ def upload(
 ):
     if purpose not in PURPOSES:
         raise AppError(422, "validation_error", "Unknown purpose")
+    if (entity_type == "visit") != (purpose in VISIT_PHOTOS):
+        raise AppError(422, "validation_error", "Purpose does not match the entity")
     _check_entity(db, p, entity_type, entity_id)
     body = {
         "entity_type": entity_type,
@@ -165,6 +192,8 @@ def download(
     if a is None:
         raise not_found("attachment")
     _check_entity(db, p, a.entity_type, a.entity_id)
+    if a.purpose == "visit_id_card" and not p.has("visitor.read_id"):
+        raise forbidden("missing_permission", "Missing permission: visitor.read_id")
     stream = get_storage(get_settings()).open(a.storage_key)
 
     def chunks():

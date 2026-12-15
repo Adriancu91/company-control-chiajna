@@ -199,6 +199,12 @@
    "description_en": "Authorize visitor"
   },
   {
+   "code": "visitor.read_id",
+   "module": "gate",
+   "description_ro": "Vizualizare poză buletin",
+   "description_en": "View ID card photo"
+  },
+  {
    "code": "vehicle_exception.approve",
    "module": "gate",
    "description_ro": "Aprobare excepție vehicul",
@@ -403,6 +409,7 @@
     "vehicle_exception.approve",
     "visitor.authorize",
     "visitor.read",
+    "visitor.read_id",
     "visitor.register"
    ]
   },
@@ -581,7 +588,8 @@
     "user.read",
     "vehicle_exception.approve",
     "visitor.authorize",
-    "visitor.read"
+    "visitor.read",
+    "visitor.read_id"
    ]
   }
  ]

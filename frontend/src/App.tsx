@@ -18,7 +18,8 @@ import TransportFormPage from "./pages/TransportFormPage";
 import PricesPage from "./pages/PricesPage";
 import TransportsPage from "./pages/TransportsPage";
 import { SyncPage } from "./components/Sync";
-import GatePage, { SecurityHubPage, VehicleExceptionsPage } from "./pages/GatePage";
+import { SecurityHubPage, VehicleExceptionsPage } from "./pages/GatePage";
+import GatePage from "./pages/GateSimple";
 import RemovalsPage, { NewRemovalPage, RemovalDetailPage } from "./pages/RemovalsPage";
 import ShiftsPage from "./pages/ShiftsPage";
 import SitePage, {

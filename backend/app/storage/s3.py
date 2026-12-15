@@ -54,6 +54,9 @@ class S3Storage:
         obj = self.client.get_object(Bucket=self.bucket, Key=key)
         return io.BytesIO(obj["Body"].read())
 
+    def delete(self, key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+
     def exists(self, key: str) -> bool:
         try:
             self.client.head_object(Bucket=self.bucket, Key=key)

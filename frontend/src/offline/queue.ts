@@ -7,7 +7,9 @@
 import { api, ApiError } from "../api/client";
 import type { AttachmentOut } from "../api/types";
 
-export type OpKind = "upload" | "seal" | "incident" | "request";
+export type OpKind = "upload" | "seal" | "incident" | "request" | "visit";
+
+export interface QueuedFile { purpose: string; file: Blob; filename: string; sha256?: string }
 
 export interface QueuedOp {
   id: string;
@@ -23,6 +25,8 @@ export interface QueuedOp {
   body?: Record<string, unknown>;
   /** kind "request": a plain POST that the server accepts from the queue (visitor entry/exit, guard journal). */
   path?: string;
+  /** kind "visit": gate entry/exit POST, then its photos (attached to the visit the server returns). */
+  files?: QueuedFile[];
   createdAt: string;
   state: "pending" | "conflict";
   error?: string;
@@ -108,6 +112,21 @@ async function execute(op: QueuedOp): Promise<unknown> {
     return api("POST", `/transports/${op.transportId}/seals`, { seal_number: op.sealNumber, photo_attachment_id: photo.id }, headers(op, "seal"));
   }
   if (op.kind === "request") return api("POST", op.path as string, { ...op.body, client_at: op.createdAt }, headers(op, "request"));
+  if (op.kind === "visit") {
+    // replay-safe: the same keys return the same visit and the same attachments
+    const visit = await api<{ id: string }>("POST", op.path as string, { ...op.body, client_at: op.createdAt }, headers(op, "request"));
+    for (const [i, f] of (op.files ?? []).entries()) {
+      const form = new FormData();
+      form.append("file", f.file, f.filename);
+      form.append("entity_type", "visit");
+      form.append("entity_id", visit.id);
+      form.append("purpose", f.purpose);
+      if (f.sha256) form.append("client_sha256", f.sha256);
+      form.append("client_captured_at", op.createdAt);
+      await api<AttachmentOut>("POST", "/attachments", form, headers(op, `photo-${i}`));
+    }
+    return visit;
+  }
   return api("POST", "/incidents", op.body, headers(op, "incident"));
 }
 
@@ -147,6 +166,7 @@ export function flush(): Promise<void> {
 export async function submit(op: Omit<QueuedOp, "id" | "createdAt" | "state" | "attempts">): Promise<unknown | "queued"> {
   const full: QueuedOp = { ...op, id: newId(), createdAt: new Date().toISOString(), state: "pending", attempts: 0 };
   if (full.file) full.sha256 = await sha256Hex(full.file);
+  if (full.files) full.files = await Promise.all(full.files.map(async (f) => ({ ...f, sha256: await sha256Hex(f.file) })));
   try {
     await tx("readwrite", (s) => s.put(full));
   } catch {

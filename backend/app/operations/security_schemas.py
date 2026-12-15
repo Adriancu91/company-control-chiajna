@@ -24,11 +24,15 @@ class VisitorOut(BaseModel):
 
 
 class VisitIn(BaseModel):
+    # visitor: anyone from outside; employee: own staff, recorded only when they come by car
+    kind: Literal["visitor", "employee", "truck"] = "visitor"
+    employee_user_id: uuid.UUID | None = None
+    seal_number: str | None = Field(default=None, max_length=40)
     visitor_id: uuid.UUID | None = None
     full_name: str | None = Field(default=None, min_length=3, max_length=160)
     company: str | None = Field(default=None, max_length=160)
     id_document_last4: str | None = Field(default=None, pattern=r"^[0-9A-Za-z]{4}$")
-    purpose: Purpose
+    purpose: Purpose = "other"
     host_user_id: uuid.UUID | None = None
     vehicle_registration: str | None = Field(default=None, max_length=16)
     notes: str | None = Field(default=None, max_length=2000)
@@ -36,13 +40,21 @@ class VisitIn(BaseModel):
 
     @model_validator(mode="after")
     def _visitor_given(self) -> "VisitIn":
-        if self.visitor_id is None and not self.full_name:
+        if self.kind == "employee":
+            if self.employee_user_id is None or not (self.vehicle_registration or "").strip():
+                raise ValueError("an employee is recorded with the car registration")
+        elif self.kind == "truck":
+            if not (self.vehicle_registration or "").strip():
+                raise ValueError("a truck is recorded with its registration")
+        elif self.visitor_id is None and not self.full_name:
             raise ValueError("visitor_id or full_name is required")
         return self
 
 
 class VisitExit(BaseModel):
     client_at: datetime | None = None
+    # trucks: the seal read at the gate on the way out (if any)
+    seal_number: str | None = Field(default=None, max_length=40)
 
 
 class VisitDecision(BaseModel):
@@ -53,7 +65,13 @@ class VisitDecision(BaseModel):
 class VisitOut(BaseModel):
     id: uuid.UUID
     code: str
-    visitor: VisitorOut
+    kind: str = "visitor"
+    visitor: VisitorOut | None
+    employee: Ref | None = None
+    seal_in: str | None = None
+    seal_out: str | None = None
+    # display name: the visitor's or the employee's
+    name: str = ""
     purpose: str
     host: Ref | None
     vehicle_registration: str | None
@@ -70,6 +88,9 @@ class VisitOut(BaseModel):
     can_authorize: bool = False
     can_exit: bool = False
     incidents: list[IncidentRef] = Field(default_factory=list)
+    # gate photos (ID card only as metadata: its content needs visitor.read_id)
+    photos: list[AttachmentOut] = Field(default_factory=list)
+    can_view_id: bool = False
     version: int
 
 

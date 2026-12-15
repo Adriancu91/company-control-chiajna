@@ -613,6 +613,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     const entityType = String(form.get("entity_type")), entityId = String(form.get("entity_id")), purpose = String(form.get("purpose"));
     if (entityType === "transport") getT(entityId);
     else if (entityType === "removal" && !canSeeRemoval(secEnv, entityId)) throw ctx.problem(404, "not_found");
+    else if (entityType === "visit" && !ops.sec.visits.some((v) => v.id === entityId)) throw ctx.problem(404, "not_found");
     const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     const isJpeg = head[0] === 0xff && head[1] === 0xd8, isPng = head[0] === 0x89 && head[1] === 0x50, isPdf = head[0] === 0x25 && head[1] === 0x50;
     const isHeic = file.type.includes("heic") || file.type.includes("heif");
@@ -633,6 +634,7 @@ export async function handleOps(method: string, p: string, q: URLSearchParams, b
     if (!a) throw ctx.problem(404, "not_found");
     if (a.entity_type === "transport") getT(a.entity_id);
     if (a.entity_type === "removal" && !canSeeRemoval(secEnv, a.entity_id)) throw ctx.problem(404, "not_found");
+    if (a.purpose === "visit_id_card" && !has("visitor.read_id")) throw ctx.problem(403, "missing_permission");
     const blob = blobs.get(a.id) ?? (a.thumb ? await (await fetch(a.thumb)).blob()
       : new Blob([`Document demo (${a.original_filename ?? "fișier"}) – conținutul nu se păstrează după reîncărcarea paginii.`], { type: "text/plain" }));
     return new Response(blob, { status: 200, headers: { "Content-Type": blob.type } });

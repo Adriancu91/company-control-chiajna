@@ -280,3 +280,27 @@ details.card summary { cursor: pointer; min-height: 32px; }
 /* bottom nav: long labels shrink instead of overlapping the next item */
 .bottomnav a .lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .1rem; }
 .bottomnav:has(a:nth-child(6)) a { font-size: .62rem; padding-left: 0; padding-right: 0; }
+button.tile { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tile.held { border-color: #f59e0b; }
+.quick-cat { margin-top: .6rem; border-style: dashed; }
+.quick-cat h3 { margin: 0 0 .3rem; font-size: 1rem; }
+
+/* Phase 5B: simple gate screen for the guard (big buttons, one step per screen) */
+.gate-big { display: grid; grid-template-columns: 1fr; gap: .6rem; margin: .4rem 0 1rem; }
+.gate-big.two { grid-template-columns: 1fr 1fr; }
+.gate-big.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bigbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 96px; font: inherit; font-size: 1.15rem; font-weight: 700; border-radius: 16px; border: 2px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; padding: .8rem; }
+.bigbtn span { font-size: 2.2rem; line-height: 1; }
+.bigbtn.small { min-height: 76px; font-size: .9rem; }
+.bigbtn.small span { font-size: 1.6rem; }
+.bigbtn.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.bigbtn:active { transform: scale(.98); }
+.gateflow h1 { margin-bottom: .4rem; }
+.bighelp { font-size: 1.15rem; font-weight: 600; margin: .6rem 0; }
+.biginput { font-size: 1.3rem; min-height: 56px; letter-spacing: .03em; }
+.bignext { min-height: 60px; font-size: 1.15rem; margin-top: .8rem; }
+.exitbtn { background: var(--ok) !important; }
+.stepdots { display: flex; gap: .4rem; margin: .2rem 0 .6rem; }
+.stepdots span { flex: 1; height: 6px; border-radius: 999px; background: var(--line); }
+.stepdots span.on { background: var(--accent); }
+.gateflow .photo-input .btn { min-height: 64px; font-size: 1.05rem; }

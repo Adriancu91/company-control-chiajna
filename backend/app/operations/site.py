@@ -122,12 +122,13 @@ def site_now(p: Principal = Depends(require("site.read")), db: Session = USE_DB)
     for v in db.execute(
         select(Visit).where(Visit.exit_at.is_(None)).order_by(Visit.entry_at)
     ).scalars():
-        who = db.get(Visitor, v.visitor_id)
+        who = db.get(Visitor, v.visitor_id) if v.visitor_id else None
+        emp = db.get(User, v.employee_user_id) if v.employee_user_id else None
         visits.append(
             NowVisit(
                 id=v.id,
                 code=v.code,
-                name=who.full_name if who else "?",
+                name=who.full_name if who else emp.full_name if emp else "?",
                 company=who.company if who else None,
                 entry_at=v.entry_at,
                 authorization=v.authorization_status,

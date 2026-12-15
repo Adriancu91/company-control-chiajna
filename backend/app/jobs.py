@@ -3,7 +3,7 @@
 - A planned guard shift not started 15 minutes after its start -> `missed` + incident
   `missing_shift` (raised by the system, so anyone in management can close it).
 - Visitors' personal data is anonymised after `visitor_retention_days` (GDPR); the visit
-  rows stay for statistics.
+  rows stay for statistics. Gate photos (ID card, plate, cargo space) are deleted then too.
 Each check is idempotent and safe to run on several workers at once (row locks, SKIP LOCKED).
 """
 
@@ -14,8 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.core.config import get_settings
-from app.models import SecurityPost, SecurityShift, User, Visit, Visitor
+from app.models import Attachment, SecurityPost, SecurityShift, User, Visit, Visitor
 from app.operations.common import local_tz
+from app.storage.base import get_storage
 
 ANONYMISED_NAME = "Vizitator anonimizat"
 
@@ -100,5 +101,39 @@ def anonymize_visitors(db: Session, now: datetime | None = None) -> int:
     return len(due)
 
 
+def delete_gate_photos(db: Session, now: datetime | None = None) -> int:
+    """Gate photos (ID card, plate, cargo space) are deleted with the retention period:
+    the file from storage and its row; the visit itself stays for statistics."""
+    now = now or datetime.now(UTC)
+    cutoff = now - timedelta(days=get_settings().visitor_retention_days)
+    old_visits = select(Visit.id).where(Visit.exit_at.is_not(None), Visit.exit_at <= cutoff)
+    due = list(
+        db.execute(
+            select(Attachment)
+            .where(Attachment.entity_type == "visit", Attachment.entity_id.in_(old_visits))
+            .with_for_update(skip_locked=True)
+        ).scalars()
+    )
+    if not due:
+        return 0
+    storage = get_storage(get_settings())
+    for a in due:
+        storage.delete(a.storage_key)
+        db.delete(a)
+    db.flush()
+    record(
+        db,
+        actor=None,
+        action="visit.photos_deleted",
+        entity_type="visit",
+        after={"count": len(due), "retention_days": get_settings().visitor_retention_days},
+    )
+    return len(due)
+
+
 def run_all(db: Session, now: datetime | None = None) -> dict[str, int]:
-    return {"missed_shifts": check_shifts(db, now), "anonymized": anonymize_visitors(db, now)}
+    return {
+        "missed_shifts": check_shifts(db, now),
+        "anonymized": anonymize_visitors(db, now),
+        "gate_photos_deleted": delete_gate_photos(db, now),
+    }
