@@ -85,30 +85,43 @@ def revoke_all_sessions(db: Session, user: User, reason: str) -> None:
     )
 
 
+REFRESH_REUSE_GRACE_SECONDS = 30
+
+
 def rotate_refresh(db: Session, raw: str, response: Response) -> tuple[User, TokenOut] | None:
     h = sha256_hex(raw)
     sess = db.execute(
         select(AuthSession).where(AuthSession.refresh_token_hash == h)
     ).scalar_one_or_none()
     if sess is None:
-        # Reuse of an already-rotated token: treat as theft and revoke the whole family.
         old = db.execute(
-            select(AuthSession).where(AuthSession.previous_token_hash == h)
+            select(AuthSession).where(AuthSession.previous_token_hash == h).with_for_update()
         ).scalar_one_or_none()
-        if old is not None:
+        if old is None:
+            return None
+        # The previous token, presented again within a few seconds of its rotation, is a
+        # lost response (page reload or dropped connection while refreshing), not theft:
+        # rotate again. Later reuse is treated as theft and revokes the whole family.
+        grace = timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS)
+        if old.revoked_at is None and old.last_used_at >= now_utc() - grace:
+            sess = old
+        else:
             user = db.get(User, old.user_id)
             if user:
                 revoke_all_sessions(db, user, "refresh_token_reuse")
-        return None
+            return None
     if sess.revoked_at is not None or sess.expires_at <= now_utc():
         return None
     user = db.get(User, sess.user_id)
     if user is None or user.status != "active":
         return None
     new_raw = new_refresh_token()
-    sess.previous_token_hash = h
+    if sess.refresh_token_hash == h:
+        # Normal rotation. A grace re-rotation keeps the original time, so the window
+        # cannot be stretched by presenting the old token again and again.
+        sess.previous_token_hash = h
+        sess.last_used_at = now_utc()
     sess.refresh_token_hash = sha256_hex(new_raw)
-    sess.last_used_at = now_utc()
     set_refresh_cookie(response, new_raw)
     return user, issue_access(user, sess)
 

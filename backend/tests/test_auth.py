@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pyotp
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.models import AuthSession, User
 from tests.conftest import PASSWORD, auth_headers, login, make_user
@@ -98,13 +98,30 @@ def test_refresh_token_reuse_revokes_all_sessions(client, db):
     login(client, "ion")
     old = client.cookies.get("ccc_refresh")
     assert client.post("/api/v1/auth/refresh", headers=CSRF).status_code == 200
-    # Attacker replays the old token
+    # Attacker replays the old token later than the short grace window
+    db.execute(text("UPDATE sessions SET last_used_at = now() - interval '5 minutes'"))
+    db.commit()
     client.cookies.clear()
     client.cookies.set("ccc_refresh", old)
     r = client.post("/api/v1/auth/refresh", headers=CSRF)
     assert r.status_code == 401
     sessions = db.execute(select(AuthSession)).scalars().all()
     assert sessions and all(s.revoked_at is not None for s in sessions)
+
+
+def test_lost_refresh_response_is_not_treated_as_theft(client, db):
+    """A reload while refreshing re-sends the previous cookie a moment later."""
+    make_user("ion", ["driver"])
+    login(client, "ion")
+    old = client.cookies.get("ccc_refresh")
+    assert client.post("/api/v1/auth/refresh", headers=CSRF).status_code == 200
+    client.cookies.clear()
+    client.cookies.set("ccc_refresh", old)
+    r = client.post("/api/v1/auth/refresh", headers=CSRF)
+    assert r.status_code == 200 and r.json()["access_token"]
+    assert all(s.revoked_at is None for s in db.execute(select(AuthSession)).scalars())
+    # the newest cookie keeps working; the replaced one does not
+    assert client.post("/api/v1/auth/refresh", headers=CSRF).status_code == 200
 
 
 def test_logout_revokes_session(client):
