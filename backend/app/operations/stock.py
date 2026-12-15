@@ -216,7 +216,7 @@ def lot_out(db: Session, lot: StockLot) -> LotOut:
 
 def lock_lot(db: Session, lot_id: uuid.UUID) -> StockLot:
     lot = db.execute(
-        select(StockLot).where(StockLot.id == lot_id).with_for_update()
+        select(StockLot).where(StockLot.id == lot_id).with_for_update(of=StockLot)
     ).scalar_one_or_none()
     if lot is None:
         raise not_found("lot")
@@ -232,7 +232,7 @@ def container_group(db: Session, lot: StockLot) -> list[StockLot]:
             select(StockLot)
             .where(StockLot.container_id == lot.container_id, StockLot.status.in_(LOT_ON_SITE))
             .order_by(StockLot.code)
-            .with_for_update()
+            .with_for_update(of=StockLot)
         ).scalars()
     )
 

@@ -40,6 +40,7 @@ def category_out(c: CargoCategory) -> CategoryOut:
         name_en=c.name_en,
         waste_code=c.waste_code,
         default_unit=c.default_unit,  # type: ignore[arg-type]
+        kind=c.kind,  # type: ignore[arg-type]
         active=c.active,
     )
 

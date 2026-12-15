@@ -350,6 +350,7 @@ class CategoryIn(BaseModel):
     name_en: str = Field(min_length=1, max_length=100)
     waste_code: str | None = Field(default=None, max_length=16)
     default_unit: Unit = "kg"
+    kind: Literal["equipment", "component", "fraction", "other"] = "other"
 
 
 class CategoryOut(CategoryIn):

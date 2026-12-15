@@ -26,9 +26,13 @@ from app.models import (
     Partner,
     PartnerLocation,
     PriceVersion,
+    Reception,
+    ReceptionLine,
     Role,
     SecurityPost,
     SecurityShift,
+    SiteZone,
+    StockLot,
     User,
     UserRole,
     Vehicle,
@@ -226,6 +230,135 @@ def seed_demo_security(db: Session) -> None:
     db.flush()
 
 
+# Phase 5A: the site, WEEE categories and some stock (all fictional).
+DEMO_ZONES = [
+    # code, name, kind, capacity kg
+    ("POARTA", "Poartă", "gate", None),
+    ("CANTAR", "Cântar", "scale", None),
+    ("DEP-DEEE", "Depozit DEEE", "warehouse", "60000"),
+    ("CONT", "Zonă containere fracții", "containers", "40000"),
+    ("HALA", "Hală tratare", "treatment", None),
+    ("BIROU", "Birou", "office", None),
+    ("PARCARE", "Parcare", "parking", None),
+]
+DEMO_WEEE_CATEGORIES = [
+    # code, ro, en, kind, waste code (illustrative)
+    ("frigidere", "Frigidere și congelatoare", "Fridges and freezers", "equipment", "20 01 23*"),
+    ("ee_mari", "Echipamente mari", "Large equipment", "equipment", "20 01 36"),
+    ("ee_mici", "Echipamente mici", "Small equipment", "equipment", "20 01 36"),
+    ("it_tc", "IT și telecomunicații", "IT and telecom", "equipment", "20 01 35*"),
+    ("cabluri", "Cabluri", "Cables", "component", "17 04 11"),
+    ("motoare", "Motoare și compresoare", "Motors and compressors", "component", "16 02 16"),
+    ("placi_el", "Plăci electronice", "Circuit boards", "component", "16 02 16"),
+    ("plastic", "Plastic", "Plastic", "fraction", "19 12 04"),
+    ("sticla", "Sticlă", "Glass", "fraction", "19 12 05"),
+    ("pierderi", "Pierderi tehnologice", "Process losses", "fraction", None),
+]
+DEMO_FRACTION_CODES = {"fier_vechi", "cupru", "aluminiu", "carton"}
+
+
+def seed_demo_site(db: Session) -> None:
+    """Zones, WEEE categories, a finalized reception and some fractions in stock."""
+    from app.operations.stock import local_today, new_container, new_lot
+
+    for i, (code, name, kind, cap) in enumerate(DEMO_ZONES):
+        if not db.execute(select(SiteZone).where(SiteZone.code == code)).first():
+            db.add(
+                SiteZone(
+                    code=code,
+                    name=name,
+                    kind=kind,
+                    sort=i * 10,
+                    capacity_kg=Decimal(cap) if cap else None,
+                )
+            )
+    for code, ro, en, kind, waste in DEMO_WEEE_CATEGORIES:
+        if not db.execute(select(CargoCategory).where(CargoCategory.code == code)).first():
+            db.add(CargoCategory(code=code, name_ro=ro, name_en=en, kind=kind, waste_code=waste))
+    for c in db.execute(
+        select(CargoCategory).where(CargoCategory.code.in_(DEMO_FRACTION_CODES))
+    ).scalars():
+        c.kind = "fraction"
+    if not db.execute(select(Partner).where(Partner.name == "Colector DEEE Fictiv SRL")).first():
+        db.add(Partner(name="Colector DEEE Fictiv SRL", city="Oraș Test", type="supplier"))
+    db.flush()
+    if db.execute(select(StockLot.id)).first():
+        return
+    user = db.execute(select(User).where(User.username == "demo.receptie")).scalar_one()
+    zone = {z.code: z.id for z in db.execute(select(SiteZone)).scalars()}
+    cat = {c.code: c.id for c in db.execute(select(CargoCategory)).scalars()}
+    partner = db.execute(
+        select(Partner).where(Partner.name == "Colector DEEE Fictiv SRL")
+    ).scalar_one()
+    r = Reception(
+        code="FR-DEMO-0001",
+        day=local_today(),
+        partner_id=partner.id,
+        vehicle_plate="B99DEM",
+        driver_name="Șofer Fictiv",
+        gross_kg=Decimal("14260"),
+        tare_kg=Decimal("11980"),
+        deductions=[{"kind": "wood", "kg": "60.00"}],
+        ticket_number="TC-DEMO-1",
+        created_by=user.id,
+        status="finalized",
+        finalized_by=user.id,
+        finalized_at=datetime.now(UTC),
+    )
+    db.add(r)
+    db.flush()
+    lines = [
+        ("frigidere", "1240.00", 6, "pallet"),
+        ("ee_mici", "640.00", None, "bigbag"),
+        ("it_tc", "340.00", None, "box"),
+    ]
+    for i, (code, kg, pcs, ctype) in enumerate(lines, start=1):
+        cont = new_container(db, user, ctype, zone["DEP-DEEE"])
+        lot = new_lot(
+            db,
+            user,
+            category_id=cat[code],
+            kg=Decimal(kg),
+            pieces=pcs,
+            zone_id=zone["DEP-DEEE"],
+            container_id=cont.id,
+            source="reception",
+            reception_id=r.id,
+            ref=r.code,
+        )
+        db.add(
+            ReceptionLine(
+                reception_id=r.id,
+                line_no=i,
+                category_id=cat[code],
+                kg=Decimal(kg),
+                pieces=pcs,
+                zone_id=zone["DEP-DEEE"],
+                container_type=ctype,
+                lot_id=lot.id,
+            )
+        )
+    for code, kg, ctype in [
+        ("fier_vechi", "2380.00", "skip"),
+        ("cupru", "185.50", "bigbag"),
+        ("plastic", "910.00", "bigbag"),
+        ("cabluri", "420.00", "bigbag"),
+    ]:
+        cont = new_container(db, user, ctype, zone["CONT"])
+        new_lot(
+            db,
+            user,
+            category_id=cat[code],
+            kg=Decimal(kg),
+            pieces=None,
+            zone_id=zone["CONT"],
+            container_id=cont.id,
+            source="opening",
+            ref="STOC-INITIAL",
+        )
+    db.flush()
+
+
 def _create_user(
     db: Session, username: str, full_name: str, role_code: str, password: str, must_change: bool
 ) -> User | None:
@@ -282,6 +415,7 @@ def main(argv: list[str]) -> int:
             seed_demo_nomenclature(db)
             seed_demo_prices(db)
             seed_demo_security(db)
+            seed_demo_site(db)
             print(f"{len(DEMO_USERS)} fictional demo users, partners, vehicles, prices ensured")
         elif cmd != "roles":
             print(__doc__)
