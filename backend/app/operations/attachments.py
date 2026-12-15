@@ -31,6 +31,9 @@ PURPOSES = {
     "incident",
     "removal_before",
     "removal_gate",
+    "reception_ticket",
+    "reception_photo",
+    "treatment_photo",
     "other",
 }
 IMAGE_ONLY = {"seal_installed", "seal_origin", "seal_destination", "removal_before", "removal_gate"}
@@ -68,6 +71,14 @@ def _check_entity(db: Session, p: Principal, entity_type: str, entity_id: uuid.U
         from app.operations.removals import visible_removal
 
         visible_removal(db, p, entity_id)
+    elif entity_type in ("reception", "treatment"):
+        from app.models import Reception, TreatmentOp
+
+        model = Reception if entity_type == "reception" else TreatmentOp
+        if not (p.has("stock.read") or p.has("site.read") or p.has("reception.manage")):
+            raise not_found(entity_type)
+        if db.get(model, entity_id) is None:
+            raise not_found(entity_type)
     else:
         raise AppError(422, "validation_error", "Unknown entity type")
 

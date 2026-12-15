@@ -31,6 +31,7 @@ Stadiu: **propunere Faza 0 – în așteptarea aprobării**.
 | Ieșiri bunuri (G) | `removal.request`, `removal.approve`, `removal.gate_check`, `removal.read` |
 | Pază (H) | `shift.read`, `shift.manage` (planificare), `shift.start_end` (propria tură), `security_log.write` |
 | Incidente (I) | `incident.report`, `incident.read`, `incident.investigate`, `incident.approve_closure` |
+| Amplasament și stoc (Faza 5) | `site.read` (amplasament, jurnalul zilei), `stock.read`, `stock.manage`, `reception.manage` (fișe de recepție), `treatment.operate`, `day.close` |
 | Dashboard (J) | `dashboard.view`, `report.export` |
 | Audit (L) | `audit.read` |
 | Fișiere | `attachment.upload`, `attachment.read` (filtrat după accesul la entitatea-părinte) |
@@ -71,6 +72,10 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `incident.read` | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | 👤 | ✅ |
 | `incident.investigate` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `incident.approve_closure` | ✅ | — | — | — | — | — | — | ✅ |
+| `site.read` | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ |
+| `stock.read` | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ |
+| `stock.manage` / `reception.manage` / `treatment.operate` | ✅ | ✅ | ✅ | — | — | — | — | — |
+| `day.close` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `dashboard.view` | ✅ | ✅ | — | ✅ (secțiunea comercială) | — | — | — | ✅ |
 | `report.export` | ✅ | ✅ | — | ✅ | — | — | — | ✅ |
 | `audit.read` | ✅ | — | — | — | — | — | — | ✅ |

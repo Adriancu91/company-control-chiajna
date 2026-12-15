@@ -43,6 +43,19 @@ from app.models.security import (
     Visit,
     Visitor,
 )
+from app.models.site import (
+    Reception,
+    ReceptionLine,
+    SiteDayClose,
+    SiteZone,
+    StockContainer,
+    StockLot,
+    StockMove,
+    TreatmentInput,
+    TreatmentOp,
+    TreatmentOutput,
+    TreatmentSession,
+)
 
 __all__ = [
     "CargoCategory",
@@ -74,6 +87,17 @@ __all__ = [
     "VehicleAccessException",
     "Visit",
     "Visitor",
+    "Reception",
+    "ReceptionLine",
+    "SiteDayClose",
+    "SiteZone",
+    "StockContainer",
+    "StockLot",
+    "StockMove",
+    "TreatmentInput",
+    "TreatmentOp",
+    "TreatmentOutput",
+    "TreatmentSession",
     "AuditEvent",
     "AuthSession",
     "Permission",

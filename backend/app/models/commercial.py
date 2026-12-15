@@ -35,13 +35,20 @@ def _fk_user(nullable: bool = True):
 
 class CargoCategory(TimestampMixin, Base):
     __tablename__ = "cargo_categories"
-    __table_args__ = (CheckConstraint("default_unit in ('kg','t','buc')", name="ck_cat_unit"),)
+    __table_args__ = (
+        CheckConstraint("default_unit in ('kg','t','buc')", name="ck_cat_unit"),
+        CheckConstraint("kind in ('equipment','component','fraction','other')", name="ck_cat_kind"),
+    )
     id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     name_ro: Mapped[str] = mapped_column(String(100), nullable=False)
     name_en: Mapped[str] = mapped_column(String(100), nullable=False)
     waste_code: Mapped[str | None] = mapped_column(String(16))
     default_unit: Mapped[str] = mapped_column(String(4), default="kg", nullable=False)
+    # equipment (whole WEEE), component, fraction (treatment output), other
+    kind: Mapped[str] = mapped_column(
+        String(10), default="other", server_default="other", nullable=False
+    )
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 

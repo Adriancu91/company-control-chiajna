@@ -22,9 +22,11 @@ from app.models import (
     Incident,
     IncidentStatusHistory,
     PropertyRemovalRequest,
+    Reception,
     SecurityPost,
     SecurityShift,
     Transport,
+    TreatmentOp,
     User,
     Visit,
 )
@@ -108,6 +110,8 @@ def _source_code(db: Session, inc: Incident) -> str | None:
         "transport": Transport,
         "visit": Visit,
         "removal": PropertyRemovalRequest,
+        "reception": Reception,
+        "treatment": TreatmentOp,
     }.get(inc.source_entity_type or "")
     if model is not None:
         obj = db.get(model, inc.source_entity_id)

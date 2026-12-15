@@ -277,6 +277,42 @@
    "description_en": "Approve incident closure"
   },
   {
+   "code": "site.read",
+   "module": "site",
+   "description_ro": "Vizualizare amplasament și jurnalul zilei",
+   "description_en": "View site and day log"
+  },
+  {
+   "code": "stock.read",
+   "module": "site",
+   "description_ro": "Vizualizare stoc",
+   "description_en": "View stock"
+  },
+  {
+   "code": "stock.manage",
+   "module": "site",
+   "description_ro": "Gestionare stoc (mutare, blocare, rezervare)",
+   "description_en": "Manage stock"
+  },
+  {
+   "code": "reception.manage",
+   "module": "site",
+   "description_ro": "Fișe de recepție",
+   "description_en": "Reception sheets"
+  },
+  {
+   "code": "treatment.operate",
+   "module": "site",
+   "description_ro": "Operațiuni de tratare",
+   "description_en": "Treatment operations"
+  },
+  {
+   "code": "day.close",
+   "module": "site",
+   "description_ro": "Închiderea zilei",
+   "description_en": "Close the day"
+  },
+  {
    "code": "dashboard.view",
    "module": "dashboard",
    "description_ro": "Panou management",
@@ -322,6 +358,7 @@
     "cargo.submit",
     "cargo.weigh",
     "dashboard.view",
+    "day.close",
     "delivery.announce",
     "delivery.confirm",
     "delivery.verify",
@@ -336,6 +373,7 @@
     "price.propose",
     "price.read",
     "price.read_value",
+    "reception.manage",
     "removal.approve",
     "removal.gate_check",
     "removal.read",
@@ -349,6 +387,9 @@
     "settings.manage",
     "shift.manage",
     "shift.read",
+    "site.read",
+    "stock.manage",
+    "stock.read",
     "transport.assign",
     "transport.cancel",
     "transport.create",
@@ -356,6 +397,7 @@
     "transport.gate_exit",
     "transport.read",
     "transport.submit",
+    "treatment.operate",
     "user.manage",
     "user.read",
     "vehicle_exception.approve",
@@ -377,6 +419,7 @@
     "cargo.submit",
     "cargo.weigh",
     "dashboard.view",
+    "day.close",
     "delivery.announce",
     "departure.approve",
     "documentation.approve",
@@ -386,17 +429,22 @@
     "nomenclature.manage",
     "price.read",
     "price.read_value",
+    "reception.manage",
     "removal.request",
     "report.export",
     "seal.photo",
     "seal.register",
     "seal.verify_origin",
+    "site.read",
+    "stock.manage",
+    "stock.read",
     "transport.assign",
     "transport.cancel",
     "transport.create",
     "transport.edit",
     "transport.read",
     "transport.submit",
+    "treatment.operate",
     "user.read",
     "visitor.authorize"
    ]
@@ -414,8 +462,13 @@
     "cargo.weigh",
     "incident.read",
     "incident.report",
+    "reception.manage",
     "removal.request",
+    "site.read",
+    "stock.manage",
+    "stock.read",
     "transport.read",
+    "treatment.operate",
     "visitor.authorize",
     "visitor.read"
    ]
@@ -436,6 +489,7 @@
     "price.read_value",
     "removal.request",
     "report.export",
+    "stock.read",
     "transport.read"
    ]
   },
@@ -470,6 +524,7 @@
     "security_log.write",
     "shift.read",
     "shift.start_end",
+    "site.read",
     "transport.gate_exit",
     "transport.read",
     "visitor.read",
@@ -503,6 +558,7 @@
     "cargo.approve",
     "cargo.read",
     "dashboard.view",
+    "day.close",
     "departure.approve",
     "documentation.approve",
     "incident.approve_closure",
@@ -518,6 +574,8 @@
     "report.export",
     "shift.manage",
     "shift.read",
+    "site.read",
+    "stock.read",
     "transport.cancel",
     "transport.read",
     "user.read",
