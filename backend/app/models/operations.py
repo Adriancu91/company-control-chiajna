@@ -371,8 +371,11 @@ class Incident(TimestampMixin, Base):
     source_entity_type: Mapped[str | None] = mapped_column(String(32))
     source_entity_id: Mapped[uuid.UUID | None] = mapped_column(UUIDPK)
     auto_generated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    reported_by: Mapped[uuid.UUID] = _fk_user(False)
+    # NULL = raised by the system (scheduled checks), not by a person.
+    reported_by: Mapped[uuid.UUID | None] = _fk_user()
     responsible_user_id: Mapped[uuid.UUID | None] = _fk_user()
+    # Phase 4: investigation workflow (investigator != reporter/responsible).
+    investigator_user_id: Mapped[uuid.UUID | None] = _fk_user()
     status: Mapped[str] = mapped_column(String(24), default="open", nullable=False, index=True)
     resolution_notes: Mapped[str | None] = mapped_column(Text)
     closed_by: Mapped[uuid.UUID | None] = _fk_user()

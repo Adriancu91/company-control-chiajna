@@ -29,9 +29,11 @@ PURPOSES = {
     "ticket_destination",
     "cargo_photo",
     "incident",
+    "removal_before",
+    "removal_gate",
     "other",
 }
-IMAGE_ONLY = {"seal_installed", "seal_origin", "seal_destination"}
+IMAGE_ONLY = {"seal_installed", "seal_origin", "seal_destination", "removal_before", "removal_gate"}
 
 
 def attachment_out(db: Session, a: Attachment) -> AttachmentOut:
@@ -62,6 +64,10 @@ def _check_entity(db: Session, p: Principal, entity_type: str, entity_id: uuid.U
         inc = db.get(Incident, entity_id)
         if inc is None or not can_see_incident(db, p, inc):
             raise not_found("incident")
+    elif entity_type == "removal":
+        from app.operations.removals import visible_removal
+
+        visible_removal(db, p, entity_id)
     else:
         raise AppError(422, "validation_error", "Unknown entity type")
 

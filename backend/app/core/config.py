@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     weight_tolerance_pct: float = 0.5
     weight_tolerance_kg: float = 50.0
     price_expiry_warning_days: int = 14
+    # Phase 4: gate and guard shifts (decided with the client: 90 days, 15 minutes)
+    visitor_retention_days: int = 90
+    shift_missed_after_minutes: int = 15
+    shift_start_early_minutes: int = 30
+    visit_purposes_without_authorization: list[str] = ["delivery"]
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":

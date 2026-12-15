@@ -277,6 +277,25 @@ class IncidentCreate(BaseModel):
     severity: Literal["low", "medium", "high"] = "medium"
     description: str = Field(min_length=5, max_length=4000)
     transport_id: uuid.UUID | None = None
+    # Phase 4: an incident raised from a visit, a property removal or a guard shift
+    source_type: Literal["visit", "removal", "shift"] | None = None
+    source_id: uuid.UUID | None = None
+
+
+class IncidentAssign(BaseModel):
+    investigator_user_id: uuid.UUID
+    version: int
+
+
+class IncidentPropose(BaseModel):
+    resolution_notes: str = Field(min_length=5, max_length=4000)
+    version: int
+
+
+class IncidentDecision(BaseModel):
+    decision: Literal["approved", "rejected"]
+    comment: str | None = Field(default=None, max_length=4000)
+    version: int
 
 
 class IncidentClose(BaseModel):
@@ -303,7 +322,9 @@ class IncidentOut(BaseModel):
     source_entity_type: str | None
     source_entity_id: uuid.UUID | None
     source_code: str | None
-    reported_by: Ref
+    reported_by: Ref | None
+    responsible: Ref | None = None
+    investigator: Ref | None = None
     created_at: datetime
     resolution_notes: str | None
     closed_by: Ref | None
@@ -311,6 +332,7 @@ class IncidentOut(BaseModel):
     history: list[IncidentHistoryOut] = Field(default_factory=list)
     attachments: list[AttachmentOut] = Field(default_factory=list)
     can_close: bool = False
+    actions: list[str] = Field(default_factory=list)
     version: int
 
 

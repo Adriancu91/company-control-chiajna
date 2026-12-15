@@ -33,6 +33,16 @@ from app.models.operations import (
     TransportStatusHistory,
     Vehicle,
 )
+from app.models.security import (
+    PropertyRemovalItem,
+    PropertyRemovalRequest,
+    SecurityLog,
+    SecurityPost,
+    SecurityShift,
+    VehicleAccessException,
+    Visit,
+    Visitor,
+)
 
 __all__ = [
     "CargoCategory",
@@ -56,6 +66,14 @@ __all__ = [
     "Transport",
     "TransportStatusHistory",
     "Vehicle",
+    "PropertyRemovalItem",
+    "PropertyRemovalRequest",
+    "SecurityLog",
+    "SecurityPost",
+    "SecurityShift",
+    "VehicleAccessException",
+    "Visit",
+    "Visitor",
     "AuditEvent",
     "AuthSession",
     "Permission",
