@@ -63,7 +63,9 @@ Testele raportate ca „trecute” sunt doar cele rulate efectiv de CI; rapoarte
 
 ## 5. Stadiul C – serverul propriu din Chiajna
 
-Configurația hardware se verifică separat; nu presupunem nimic. Cerințe minime orientative pentru volumul descris (1–5 transporturi/zi, câteva zeci de poze/zi): 4 nuclee, 16 GB RAM, 2 discuri SSD în RAID 1, UPS. De validat când se alege hardware-ul.
+Decizie Adrian (15 dec 2026): dezvoltarea continuă pe GitHub public **doar cu date fictive** până când aplicația este considerată gata de folosit. Abia atunci se instalează pe un **server propriu de tip workstation** (firma are deja unul și va construi încă unul asemănător).
+
+Propunere pentru cele două mașini: una rulează producția, cealaltă primește backup-urile zilnice și poate prelua aplicația dacă prima se defectează (restaurare din backup, timp de revenire de ordinul orelor). Configurația hardware se verifică separat; nu presupunem nimic. Cerințe minime orientative pentru volumul descris (1–5 transporturi/zi, câteva zeci de poze/zi): 4 nuclee, 16 GB RAM, 2 discuri SSD în RAID 1, UPS. De validat când se alege hardware-ul.
 
 ### Arhitectură pe server
 
