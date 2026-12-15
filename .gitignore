@@ -70,3 +70,4 @@ frontend/dev-dist/
 .data/
 e2e/test-results/
 e2e/playwright-report/
+infra/compose/.demo-password
