@@ -1,0 +1,104 @@
+{
+  "app": { "name": "Company Control", "site": "Chiajna" },
+  "common": {
+    "save": "Salvează", "cancel": "Renunță", "back": "Înapoi", "loading": "Se încarcă…",
+    "search": "Caută", "yes": "Da", "no": "Nu", "close": "Închide", "create": "Creează",
+    "edit": "Editează", "delete": "Șterge", "confirm": "Confirmă", "more": "Mai multe",
+    "none": "—", "online": "online", "offline": "offline", "retry": "Încearcă din nou"
+  },
+  "net": {
+    "offline": "Fără conexiune. Poți citi ce e deja încărcat; modificările și aprobările cer internet."
+  },
+  "nav": {
+    "home": "Acasă", "users": "Utilizatori", "roles": "Roluri", "audit": "Audit", "profile": "Profil"
+  },
+  "login": {
+    "title": "Autentificare", "username": "Utilizator", "password": "Parolă", "submit": "Intră",
+    "mfaTitle": "Cod de verificare", "mfaHelp": "Introdu codul de 6 cifre din aplicația Authenticator.",
+    "mfaCode": "Cod", "verify": "Verifică"
+  },
+  "pwd": {
+    "title": "Schimbă parola", "forced": "Pentru siguranță, schimbă parola temporară înainte de a continua.",
+    "current": "Parola actuală", "new": "Parola nouă", "repeat": "Repetă parola nouă",
+    "rules": "Minimum 10 caractere, litere mari și mici și cel puțin o cifră.",
+    "mismatch": "Parolele noi nu coincid.", "changed": "Parola a fost schimbată."
+  },
+  "home": {
+    "hello": "Bună, {{name}}",
+    "rolesLabel": "Rolurile tale",
+    "phaseNote": "Faza 1: fundația aplicației (conturi, roluri, audit). Modulele operaționale apar în fazele următoare.",
+    "upcoming": "Module în lucru",
+    "modules": {
+      "transports": "Transporturi și sigilii – Faza 2",
+      "cargo": "Marfă, cântăriri și prețuri – Faza 3",
+      "security": "Poartă, ieșiri bunuri, ture, incidente – Faza 4",
+      "dashboard": "Panou, rapoarte, notificări – Faza 5"
+    },
+    "adminShortcuts": "Administrare"
+  },
+  "users": {
+    "title": "Utilizatori", "new": "Utilizator nou", "username": "Utilizator", "fullName": "Nume complet",
+    "email": "Email", "phone": "Telefon", "language": "Limbă", "roles": "Roluri", "status": "Stare",
+    "active": "Activ", "suspended": "Suspendat", "tempPassword": "Parolă temporară",
+    "tempHelp": "Utilizatorul va fi obligat să o schimbe la prima autentificare.",
+    "suspend": "Suspendă", "reactivate": "Reactivează", "resetPassword": "Resetează parola",
+    "overrides": "Excepții de permisiuni", "overridesHelp": "Acordă sau interzice permisiuni individuale, independent de rol. Interdicția are prioritate.",
+    "grant": "Acordă", "deny": "Interzice", "inherit": "Din rol", "effective": "Permisiuni efective",
+    "lastLogin": "Ultima autentificare", "mfa": "MFA", "locked": "Blocat până la", "saved": "Salvat.",
+    "confirmSuspend": "Suspendarea închide imediat toate sesiunile utilizatorului. Continui?",
+    "mustChange": "Trebuie să schimbe parola"
+  },
+  "roles": {
+    "title": "Roluri și permisiuni", "new": "Rol nou", "code": "Cod", "nameRo": "Nume (RO)", "nameEn": "Nume (EN)",
+    "system": "Rol de sistem", "usersCount": "{{count}} utilizatori", "permissions": "Permisiuni",
+    "saved": "Rol salvat."
+  },
+  "modules": {
+    "admin": "Administrare", "transports": "Transporturi", "seals": "Sigilii", "cargo": "Marfă",
+    "pricing": "Prețuri", "delivery": "Livrare", "approvals": "Aprobări", "gate": "Poartă",
+    "removals": "Ieșiri bunuri", "security": "Pază", "incidents": "Incidente", "dashboard": "Panou",
+    "audit": "Audit", "files": "Fișiere"
+  },
+  "audit": {
+    "title": "Jurnal de audit", "action": "Acțiune", "actor": "Utilizator", "entity": "Entitate",
+    "when": "Când", "system": "Sistem", "verify": "Verifică integritatea",
+    "chainOk": "Lanțul de audit este intact.", "chainBroken": "Lanț de audit compromis la evenimentul #{{id}}!",
+    "loadMore": "Mai vechi", "details": "Detalii", "before": "Înainte", "after": "După",
+    "filterAction": "Filtru acțiune (ex. auth.)"
+  },
+  "profile": {
+    "title": "Profil", "language": "Limba aplicației", "logout": "Ieșire din cont",
+    "mfaTitle": "Autentificare în doi pași (MFA)", "mfaOn": "Activă", "mfaOff": "Inactivă",
+    "mfaEnable": "Activează MFA", "mfaDisable": "Dezactivează MFA",
+    "mfaScan": "Scanează codul QR cu Google Authenticator, Microsoft Authenticator sau similar, apoi introdu codul afișat.",
+    "mfaSecret": "Sau introdu manual cheia:", "mfaDisableHelp": "Confirmă cu parola pentru a dezactiva MFA.",
+    "install": "Instalează aplicația pe telefon",
+    "installIos": "Pe iPhone: în Safari apasă Partajează → Adaugă pe ecranul principal. Notificările funcționează doar după instalare.",
+    "installAndroid": "Pe Android: în Chrome apasă meniul ⋮ → Instalează aplicația."
+  },
+  "errors": {
+    "generic": "A apărut o eroare. Încearcă din nou.",
+    "network": "Nu există conexiune la server.",
+    "invalid_credentials": "Utilizator sau parolă greșită.",
+    "account_locked": "Cont blocat temporar după prea multe încercări. Încearcă mai târziu.",
+    "account_suspended": "Contul este suspendat. Contactează administratorul.",
+    "rate_limited": "Prea multe încercări. Așteaptă câteva minute.",
+    "mfa_code_invalid": "Cod incorect sau deja folosit.",
+    "mfa_token_invalid": "Pasul de verificare a expirat. Autentifică-te din nou.",
+    "invalid_current_password": "Parola actuală este greșită.",
+    "password_too_short": "Parola trebuie să aibă minimum 10 caractere.",
+    "password_too_weak": "Parola trebuie să conțină litere mari, mici și cifre.",
+    "password_reused": "Parola nouă trebuie să fie diferită de cea actuală.",
+    "missing_permission": "Nu ai permisiunea pentru această acțiune.",
+    "password_change_required": "Trebuie să îți schimbi parola.",
+    "username_taken": "Numele de utilizator există deja.",
+    "version_conflict": "Înregistrarea a fost modificată între timp de altcineva. Reîncarcă pagina.",
+    "last_admin": "Trebuie să rămână cel puțin un administrator activ.",
+    "cannot_suspend_self": "Nu îți poți suspenda propriul cont.",
+    "role_in_use": "Rolul este atribuit unor utilizatori.",
+    "system_role": "Rolurile de sistem nu pot fi șterse.",
+    "role_code_taken": "Codul de rol există deja.",
+    "validation_error": "Verifică datele introduse.",
+    "session_revoked": "Sesiunea a expirat. Autentifică-te din nou."
+  }
+}

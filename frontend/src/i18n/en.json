@@ -1,0 +1,102 @@
+{
+  "app": { "name": "Company Control", "site": "Chiajna" },
+  "common": {
+    "save": "Save", "cancel": "Cancel", "back": "Back", "loading": "Loading…",
+    "search": "Search", "yes": "Yes", "no": "No", "close": "Close", "create": "Create",
+    "edit": "Edit", "delete": "Delete", "confirm": "Confirm", "more": "More",
+    "none": "—", "online": "online", "offline": "offline", "retry": "Retry"
+  },
+  "net": {
+    "offline": "No connection. You can read what is already loaded; changes and approvals need internet."
+  },
+  "nav": { "home": "Home", "users": "Users", "roles": "Roles", "audit": "Audit", "profile": "Profile" },
+  "login": {
+    "title": "Sign in", "username": "Username", "password": "Password", "submit": "Sign in",
+    "mfaTitle": "Verification code", "mfaHelp": "Enter the 6-digit code from your Authenticator app.",
+    "mfaCode": "Code", "verify": "Verify"
+  },
+  "pwd": {
+    "title": "Change password", "forced": "For security, change your temporary password before continuing.",
+    "current": "Current password", "new": "New password", "repeat": "Repeat new password",
+    "rules": "At least 10 characters, upper and lower case letters and at least one digit.",
+    "mismatch": "New passwords do not match.", "changed": "Password changed."
+  },
+  "home": {
+    "hello": "Hello, {{name}}",
+    "rolesLabel": "Your roles",
+    "phaseNote": "Phase 1: application foundation (accounts, roles, audit). Operational modules arrive in the next phases.",
+    "upcoming": "Modules in progress",
+    "modules": {
+      "transports": "Transports and seals – Phase 2",
+      "cargo": "Cargo, weighing and prices – Phase 3",
+      "security": "Gate, property removal, shifts, incidents – Phase 4",
+      "dashboard": "Dashboard, reports, notifications – Phase 5"
+    },
+    "adminShortcuts": "Administration"
+  },
+  "users": {
+    "title": "Users", "new": "New user", "username": "Username", "fullName": "Full name",
+    "email": "Email", "phone": "Phone", "language": "Language", "roles": "Roles", "status": "Status",
+    "active": "Active", "suspended": "Suspended", "tempPassword": "Temporary password",
+    "tempHelp": "The user must change it at first sign-in.",
+    "suspend": "Suspend", "reactivate": "Reactivate", "resetPassword": "Reset password",
+    "overrides": "Permission exceptions", "overridesHelp": "Grant or deny individual permissions regardless of role. Deny wins.",
+    "grant": "Grant", "deny": "Deny", "inherit": "From role", "effective": "Effective permissions",
+    "lastLogin": "Last sign-in", "mfa": "MFA", "locked": "Locked until", "saved": "Saved.",
+    "confirmSuspend": "Suspending immediately ends all of the user's sessions. Continue?",
+    "mustChange": "Must change password"
+  },
+  "roles": {
+    "title": "Roles and permissions", "new": "New role", "code": "Code", "nameRo": "Name (RO)", "nameEn": "Name (EN)",
+    "system": "System role", "usersCount": "{{count}} users", "permissions": "Permissions",
+    "saved": "Role saved."
+  },
+  "modules": {
+    "admin": "Administration", "transports": "Transports", "seals": "Seals", "cargo": "Cargo",
+    "pricing": "Prices", "delivery": "Delivery", "approvals": "Approvals", "gate": "Gate",
+    "removals": "Property removal", "security": "Security", "incidents": "Incidents", "dashboard": "Dashboard",
+    "audit": "Audit", "files": "Files"
+  },
+  "audit": {
+    "title": "Audit log", "action": "Action", "actor": "User", "entity": "Entity",
+    "when": "When", "system": "System", "verify": "Verify integrity",
+    "chainOk": "The audit chain is intact.", "chainBroken": "Audit chain broken at event #{{id}}!",
+    "loadMore": "Older", "details": "Details", "before": "Before", "after": "After",
+    "filterAction": "Action filter (e.g. auth.)"
+  },
+  "profile": {
+    "title": "Profile", "language": "App language", "logout": "Sign out",
+    "mfaTitle": "Two-step verification (MFA)", "mfaOn": "On", "mfaOff": "Off",
+    "mfaEnable": "Enable MFA", "mfaDisable": "Disable MFA",
+    "mfaScan": "Scan the QR code with Google Authenticator, Microsoft Authenticator or similar, then enter the code shown.",
+    "mfaSecret": "Or enter the key manually:", "mfaDisableHelp": "Confirm with your password to disable MFA.",
+    "install": "Install the app on your phone",
+    "installIos": "On iPhone: in Safari tap Share → Add to Home Screen. Notifications only work after installing.",
+    "installAndroid": "On Android: in Chrome tap ⋮ → Install app."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "No connection to the server.",
+    "invalid_credentials": "Wrong username or password.",
+    "account_locked": "Account temporarily locked after too many attempts. Try later.",
+    "account_suspended": "Account suspended. Contact the administrator.",
+    "rate_limited": "Too many attempts. Wait a few minutes.",
+    "mfa_code_invalid": "Wrong or already used code.",
+    "mfa_token_invalid": "The verification step expired. Sign in again.",
+    "invalid_current_password": "Current password is wrong.",
+    "password_too_short": "Password must have at least 10 characters.",
+    "password_too_weak": "Password must contain upper and lower case letters and digits.",
+    "password_reused": "The new password must differ from the current one.",
+    "missing_permission": "You do not have permission for this action.",
+    "password_change_required": "You must change your password.",
+    "username_taken": "Username already exists.",
+    "version_conflict": "The record was changed meanwhile by someone else. Reload the page.",
+    "last_admin": "At least one active administrator must remain.",
+    "cannot_suspend_self": "You cannot suspend your own account.",
+    "role_in_use": "The role is assigned to users.",
+    "system_role": "System roles cannot be deleted.",
+    "role_code_taken": "Role code already exists.",
+    "validation_error": "Check the entered data.",
+    "session_revoked": "Session expired. Sign in again."
+  }
+}

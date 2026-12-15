@@ -46,7 +46,7 @@ flowchart LR
 | Componentă | Tehnologie | Responsabilitate | Portabilitate |
 |---|---|---|---|
 | Frontend | React 18+, TypeScript, Vite, `vite-plugin-pwa` (Workbox), React Router, TanStack Query, Dexie (IndexedDB), i18next | UI mobil, ciorne offline, coadă de sincronizare, cameră | Fișiere statice servite de Caddy |
-| Backend API | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic | Autentificare, autorizare, reguli de business, mașini de stare | Container Docker |
+| Backend API | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (sincron, psycopg 3 – suficient pentru volumul estimat și mai simplu de testat), Alembic | Autentificare, autorizare, reguli de business, mașini de stare | Container Docker |
 | Worker | Același cod Python, proces separat (coadă în PostgreSQL, fără Redis la început) | Notificări push, rapoarte PDF/Excel, alerte de tură, hash-uri, miniaturi | Container Docker |
 | Bază de date | PostgreSQL 16+ | Date operaționale, audit append-only | Container sau serviciu gestionat |
 | Stocare fișiere | Interfață `StorageBackend` cu 2 implementări: `LocalFileStorage` și `S3Storage` | Originale + miniaturi, hash SHA-256 | Local pe serverul Chiajna, S3-compatibil în cloud |
