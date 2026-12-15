@@ -44,7 +44,7 @@ stateDiagram-v2
 ### Reguli automate
 
 - **Nepotrivire sigiliu** (număr diferit) sau **sigiliu deteriorat** la destinație ⇒ incident `seal_mismatch` / `seal_damaged` + notificare imediată către management + transport `incident_reported`.
-- **Diferență de greutate** peste pragul configurabil (propunere: 1% sau 50 kg, oricare e mai mare – de confirmat) ⇒ incident `weight_discrepancy`.
+- **Diferență de greutate** peste pragul configurabil ⇒ incident `weight_discrepancy`, evidențiat cu roșu pe transport și în panou, plus notificare către management. Prag decis de Adrian: diferența depășește **0,5% sau 50 kg – oricare limită e atinsă prima** (ex. la 4 000 kg net, alertă de la 20 kg; la 20 000 kg net, alertă de la 50 kg).
 - **Transport în `in_transit` de peste X ore** fără verificare la destinație ⇒ incident `missing_delivery_verification`.
 
 ## 2. Sigiliu
