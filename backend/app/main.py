@@ -14,6 +14,10 @@ from app.core.config import get_settings
 from app.core.context import RequestContext, set_context
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError, app_error_handler, validation_error_handler
+from app.operations.attachments import router as attachments_router
+from app.operations.incidents import router as incidents_router
+from app.operations.nomenclature import router as nomenclature_router
+from app.operations.transports import router as transports_router
 from app.storage.base import get_storage
 from app.users.router import router as users_router
 
@@ -39,7 +43,13 @@ def create_app() -> FastAPI:
             allow_origins=s.cors_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["authorization", "content-type", "x-ccc-csrf", "idempotency-key"],
+            allow_headers=[
+                "authorization",
+                "content-type",
+                "x-ccc-csrf",
+                "idempotency-key",
+                "x-ccc-queued",
+            ],
         )
 
     @app.middleware("http")
@@ -63,6 +73,10 @@ def create_app() -> FastAPI:
     api.include_router(auth_router)
     api.include_router(users_router)
     api.include_router(audit_router)
+    api.include_router(nomenclature_router)
+    api.include_router(transports_router)
+    api.include_router(attachments_router)
+    api.include_router(incidents_router)
     app.include_router(api)
 
     @app.get("/healthz", include_in_schema=False)

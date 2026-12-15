@@ -36,10 +36,15 @@ DEMO_USERS = [
 
 
 def seed_roles(db: Session) -> None:
-    sync_permission_catalog(db)
+    added = sync_permission_catalog(db)
     existing = {r.code: r for r in db.execute(select(Role)).scalars()}
     for code, (ro, en) in ROLE_NAMES.items():
         role = existing.get(code)
+        if role is not None and added & DEFAULT_ROLE_PERMISSIONS[code]:
+            # A permission introduced by a new release goes to the system roles whose
+            # defaults include it; everything the administrator changed stays as it is.
+            current = {p.code for p in role.permissions}
+            set_role_permissions(db, role, current | (added & DEFAULT_ROLE_PERMISSIONS[code]))
         if role is None:
             role = Role(code=code, name_ro=ro, name_en=en, is_system=True)
             db.add(role)

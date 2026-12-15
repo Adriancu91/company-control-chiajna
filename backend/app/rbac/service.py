@@ -20,18 +20,22 @@ def effective_permissions(user: User) -> set[str]:
     return perms
 
 
-def sync_permission_catalog(db: Session) -> None:
-    """Insert/update permissions defined in code (idempotent)."""
+def sync_permission_catalog(db: Session) -> set[str]:
+    """Insert/update permissions defined in code (idempotent). Returns the newly added codes."""
     existing = {p.code: p for p in db.execute(select(Permission)).scalars()}
+    added: set[str] = set()
     for d in PERMISSIONS:
         p = existing.get(d.code)
         if p is None:
             db.add(
                 Permission(code=d.code, module=d.module, description_ro=d.ro, description_en=d.en)
             )
+            added.add(d.code)
         else:
             p.module, p.description_ro, p.description_en = d.module, d.ro, d.en
     db.flush()
+    # On a fresh database nothing existed yet: roles get their full defaults when created.
+    return added if existing else set()
 
 
 def users_with_permission(db: Session, code: str) -> set[uuid.UUID]:

@@ -28,6 +28,21 @@ BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASSWORD = "Parola-Test-2027"
 
 TABLES = [
+    "idempotency_keys",
+    "incident_status_history",
+    "incidents",
+    "delivery_verifications",
+    "deliveries",
+    "approvals",
+    "seal_verifications",
+    "seals",
+    "transport_status_history",
+    "transports",
+    "attachments",
+    "vehicles",
+    "partner_locations",
+    "partners",
+    "code_counters",
     "user_roles",
     "user_permission_overrides",
     "role_permissions",
@@ -36,6 +51,13 @@ TABLES = [
     "users",
     "roles",
     "permissions",
+]
+
+APPEND_ONLY = [
+    "audit_events",
+    "transport_status_history",
+    "incident_status_history",
+    "seal_verifications",
 ]
 
 
@@ -56,9 +78,11 @@ def migrated_db() -> Iterator[None]:
 def _clean() -> None:
     with get_engine().begin() as conn:
         # The table owner may disable triggers; the runtime role in production is NOT the owner.
-        conn.execute(text("ALTER TABLE audit_events DISABLE TRIGGER USER"))
+        for t in APPEND_ONLY:
+            conn.execute(text(f"ALTER TABLE {t} DISABLE TRIGGER USER"))
         conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
-        conn.execute(text("ALTER TABLE audit_events ENABLE TRIGGER USER"))
+        for t in APPEND_ONLY:
+            conn.execute(text(f"ALTER TABLE {t} ENABLE TRIGGER USER"))
 
 
 @pytest.fixture(autouse=True)

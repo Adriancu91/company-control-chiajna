@@ -32,6 +32,7 @@ PERMISSIONS: list[PermissionDef] = [
     P("transport.assign", "transports", "Atribuire transport", "Assign transport"),
     P("transport.cancel", "transports", "Anulare transport", "Cancel transport"),
     P("transport.submit", "transports", "Trimitere transport", "Submit transport"),
+    P("transport.gate_exit", "transports", "Confirmare ieșire pe poartă", "Confirm gate exit"),
     # Seals (B)
     P("seal.register", "seals", "Înregistrare sigiliu", "Register seal"),
     P("seal.photo", "seals", "Fotografie sigiliu", "Seal photo"),
@@ -172,6 +173,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, set[str]] = {
     "security_guard": {
         "transport.read",
         "seal.verify_origin",
+        "transport.gate_exit",
         "visitor.register",
         "visitor.read",
         "removal.gate_check",

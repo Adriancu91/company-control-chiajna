@@ -21,7 +21,7 @@ Stadiu: **propunere Faza 0 – în așteptarea aprobării**.
 | Modul | Permisiuni |
 |---|---|
 | Utilizatori & admin | `user.read`, `user.manage`, `role.manage`, `settings.manage`, `nomenclature.manage` (parteneri, vehicule, categorii) |
-| Transporturi (A) | `transport.read`, `transport.create`, `transport.edit`, `transport.assign`, `transport.cancel`, `transport.submit` |
+| Transporturi (A) | `transport.read`, `transport.create`, `transport.edit`, `transport.assign`, `transport.cancel`, `transport.submit`, `transport.gate_exit` (confirmare ieșire pe poartă) |
 | Sigilii (B) | `seal.register`, `seal.photo`, `seal.verify_origin`, `seal.verify_destination` |
 | Marfă (C) | `cargo.read`, `cargo.edit`, `cargo.weigh`, `cargo.submit`, `cargo.approve` |
 | Prețuri (D) | `price.read`, `price.propose`, `price.approve`, `price.read_value` (vede valoarea estimată a transportului) |
@@ -46,6 +46,7 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `transport.read` | ✅ | ✅ | ✅ | ✅ | 👤 | ✅ (doar azi, fără valori) | 👤 | ✅ |
 | `transport.create` / `edit` / `assign` | ✅ | ✅ | — | — | — | — | — | — |
 | `transport.cancel` | ✅ | ✅ | — | — | — | — | — | ✅ |
+| `transport.gate_exit` | ✅ | — | — | — | — | ✅ | — | — |
 | `seal.register` / `seal.photo` | ✅ | ✅ | — | — | 👤 | — | — | — |
 | `seal.verify_origin` | ✅ | ✅ | — | — | — | ✅ | — | — |
 | `seal.verify_destination` | ✅ | — | — | — | — | — | 👤 | — |
