@@ -440,3 +440,25 @@ class QuickCategoryIn(BaseModel):
     waste_code: str | None = Field(default=None, max_length=16)
     product_code: str | None = Field(default=None, max_length=32)
     ref_lot: str | None = Field(default=None, max_length=40)
+
+
+class LiveToday(BaseModel):
+    receptions: int
+    received_kg: Decimal
+    treatment_ops: int
+    treated_kg: Decimal
+    trucks_out: int
+    shipped_kg: Decimal
+    visits: int
+    incidents: int
+
+
+class SiteLive(BaseModel):
+    """Central live panel: what is on site now, the day's numbers, the latest activity and what
+    is still to be done today."""
+
+    now: SiteNow
+    today: LiveToday
+    held_kg: Decimal
+    feed: list[JournalEntry]
+    alerts: list[Alert]

@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -34,6 +34,7 @@ from app.models import (
     SiteDayClose,
     StockLot,
     Transport,
+    TransportStatusHistory,
     TreatmentInput,
     TreatmentOp,
     TreatmentOutput,
@@ -50,11 +51,13 @@ from app.operations.site_schemas import (
     DayCloseIn,
     DayStatus,
     JournalEntry,
+    LiveToday,
     NowIncident,
     NowOp,
     NowShift,
     NowTransport,
     NowVisit,
+    SiteLive,
     SiteNow,
 )
 from app.operations.stock import local_today, user_ref, zones_out
@@ -587,3 +590,47 @@ def close_day(
         after={"summary": c.summary, "notes": body.notes},
     )
     return day_status(db, day)
+
+
+@router.get("/site/live", response_model=SiteLive)
+def site_live(p: Principal = Depends(require("site.read")), db: Session = USE_DB):
+    now = site_now(p, db)
+    today = local_today()
+    start, end = day_bounds(today)
+    s = day_summary(db, today)
+    left_today = list(
+        db.execute(
+            select(TransportStatusHistory.transport_id).where(
+                TransportStatusHistory.to_status == "in_transit",
+                TransportStatusHistory.changed_at >= start,
+                TransportStatusHistory.changed_at < end,
+            )
+        ).scalars()
+    )
+    shipped = db.execute(
+        select(func.coalesce(func.sum(StockLot.kg), 0)).where(
+            StockLot.shipped_transport_id.in_(left_today) if left_today else false()
+        )
+    ).scalar_one()
+    held = db.execute(
+        select(func.coalesce(func.sum(StockLot.kg), 0)).where(
+            StockLot.status.in_(("blocked", "in_treatment"))
+        )
+    ).scalar_one()
+    feed = journal(day=today, kind=None, p=p, db=db)
+    return SiteLive(
+        now=now,
+        today=LiveToday(
+            receptions=s["receptions"],
+            received_kg=Decimal(s["received_kg"]),
+            treatment_ops=s["treatment_ops"],
+            treated_kg=Decimal(s["treated_kg"]),
+            trucks_out=len(set(left_today)),
+            shipped_kg=Decimal(shipped),
+            visits=s["visits"],
+            incidents=s["incidents"],
+        ),
+        held_kg=Decimal(held),
+        feed=list(reversed(feed[-40:])),
+        alerts=build_alerts(db, p, today),
+    )

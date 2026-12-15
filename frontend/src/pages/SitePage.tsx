@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { DEMO, api, get, post, put } from "../api/client";
 import type {
   AttachmentOut, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut,
-  SiteAlert, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
+  SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { PhotoInput, openAttachment } from "../components/Photo";
@@ -122,6 +122,7 @@ function SiteNowView() {
     return () => window.clearInterval(id);
   }, [reload]);
   const links = [
+    { to: "/panou", label: t("live.short"), icon: "📡", show: can("site.read") },
     { to: "/receptii", label: t("site.receptions"), icon: "⚖", show: can("reception.manage") || can("stock.read") },
     { to: "/stoc", label: t("site.stock"), icon: "📦", show: can("stock.read") || can("stock.manage") },
     { to: "/tratare", label: t("site.treatment"), icon: "🔧", show: can("treatment.operate") || can("stock.read") },
@@ -900,6 +901,102 @@ function JournalView() {
   );
 }
 
+function alertLink(a: SiteAlert): string {
+  if (a.kind === "incidents_open") return "/incidente";
+  if (a.kind === "shift_gap") return "/ture";
+  if (a.kind === "price_expiring") return "/preturi";
+  if (a.kind === "day_not_closed") return "/ziua";
+  if (a.kind === "lots_old") return "/stoc";
+  if (a.kind === "zone_full") return `/stoc?zone=${a.entity_id}`;
+  return entityLink(a) ?? "/amplasament";
+}
+
+// ---------------------------------------------------------------- live central board
+
+export function LivePage() {
+  return <DemoNotice><LiveView /></DemoNotice>;
+}
+
+const LIVE_EVERY_MS = 10000;
+
+function LiveView() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const { data, error, reload } = useLoad<SiteLive>("/site/live");
+  const [seen, setSeen] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  useEffect(() => {
+    const id = window.setInterval(() => { if (document.visibilityState === "visible") reload(); }, LIVE_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [reload]);
+  // what came in since the previous refresh is highlighted for one round
+  useEffect(() => {
+    if (!data) return;
+    const newest = data.feed[0]?.at ?? null;
+    setFresh(seen);
+    setSeen(newest);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data) return <><h1>{t("live.title")}</h1><Alert kind="error">{error}</Alert>{!error && <Loading />}</>;
+  const { now, today: d } = data;
+  // photos are listed with their visit or document; on the board they would only push real events down
+  const feed = data.feed.filter((e) => e.action !== "attachment.uploaded");
+  return (
+    <>
+      <div className="row"><h1>{t("live.title")}</h1><span className="live-dot small" title={t("live.auto")}>● {timeOf(now.at, lang)}</span></div>
+      <Alert kind="error">{error}</Alert>
+      {now.day_closed && <Alert kind="info">{t("site.dayClosedToday")}</Alert>}
+      <h2>{t("live.nowOnSite")}</h2>
+      <div className="tiles live">
+        <Link to="/poarta" className="tile"><b>{now.visitors.length}</b><span>{t("live.people")}</span></Link>
+        <Link to="/transporturi" className="tile"><b>{now.transports.length}</b><span>{t("live.trucks")}</span></Link>
+        <Link to="/stoc?status=in_stock" className="tile"><b>{fmtKg(now.stock_kg, lang)}</b><span>{t("site.total")}</span></Link>
+        <Link to="/stoc?status=held" className={`tile ${Number(data.held_kg) > 0 ? "held" : ""}`}><b>{fmtKg(data.held_kg, lang)}</b><span>{t("site.lstatus.held")}</span></Link>
+        <Link to="/incidente" className={`tile ${now.incidents.length ? "bad" : ""}`}><b>{now.incidents.length}</b><span>{t("site.tIncidents")}</span></Link>
+        <div className={`tile ${now.shift ? "" : "bad"}`}><b>{now.shift ? "🛡" : "!"}</b><span>{now.shift ? now.shift.guard : t("site.noGuard")}</span></div>
+      </div>
+      <h2>{t("live.todayNumbers")}</h2>
+      <div className="list">
+        <Link to="/receptii" className="listitem"><div className="row"><span>⚖ {t("live.received", { n: d.receptions })}</span><strong>{fmtKg(d.received_kg, lang)}</strong></div></Link>
+        <Link to="/tratare" className="listitem"><div className="row"><span>🔧 {t("live.treated", { n: d.treatment_ops })}</span><strong>{fmtKg(d.treated_kg, lang)}</strong></div></Link>
+        <Link to="/transporturi" className="listitem"><div className="row"><span>🚚 {t("live.shipped", { n: d.trucks_out })}</span><strong>{fmtKg(d.shipped_kg, lang)}</strong></div></Link>
+        <div className="listitem"><div className="row"><span>🚪 {t("live.visits")}</span><strong>{d.visits}</strong></div></div>
+      </div>
+      <h2>{t("live.todo")}</h2>
+      {data.alerts.length === 0 && now.open_ops.length === 0 && now.draft_receptions.length === 0
+        ? <div className="alert success">✅ {t("site.nothingToDo")}</div>
+        : (
+          <div className="list">
+            {data.alerts.map((a, i) => (
+              <Link key={`a${i}`} to={alertLink(a)} className={`listitem alertitem ${a.severity}`}>
+                <strong>{t(`site.al.${a.kind}`, { title: a.title })}</strong>
+              </Link>
+            ))}
+            {now.open_ops.map((o) => (
+              <Link key={o.id} to={`/tratare/${o.id}`} className="listitem row"><span>🔧 <strong>{o.code}</strong> {t(`site.kind.${o.kind}`)} · {t("live.running")}</span>
+                <span className="small">{fmtKg(o.in_kg, lang)}</span></Link>
+            ))}
+            {now.draft_receptions.map((r) => (
+              <Link key={r.id} to={`/receptii/${r.id}`} className="listitem row"><span>⚖ <strong>{r.name}</strong></span><span className="badge warn">{t("site.rstatus.draft")}</span></Link>
+            ))}
+          </div>
+        )}
+      <div className="row"><h2>{t("live.feed")}</h2><Link to="/jurnal" className="small">{t("live.allDay")}</Link></div>
+      {feed.length === 0 ? <p className="muted">{t("site.journalEmpty")}</p> : (
+        <ol className="timeline">{feed.map((e, i) => {
+          const link = entityLink(e);
+          const isNew = fresh !== null && e.at > fresh;
+          const text = <>{t(`site.ev.${e.action.replace(".", "_")}`, { defaultValue: e.action })}{e.code ? <> · <strong>{e.code}</strong></> : null}</>;
+          return (
+            <li key={`${e.at}-${i}`} className={isNew ? "new" : ""}><span className="t">{timeOf(e.at, lang)}</span>
+              <span>{KIND_ICON[e.kind]} {link ? <Link to={link}>{text}</Link> : text}<div className="muted small">{e.who ?? t("site.system")}</div></span></li>
+          );
+        })}</ol>
+      )}
+      <p className="muted small">{t("live.auto")}</p>
+    </>
+  );
+}
+
 export function AlertsPage() {
   return <DemoNotice><AlertsView /></DemoNotice>;
 }
@@ -907,15 +1004,7 @@ export function AlertsPage() {
 function AlertsView() {
   const { t, i18n } = useTranslation();
   const { data, error } = useLoad<SiteAlert[]>("/site/alerts");
-  const link = (a: SiteAlert) => {
-    if (a.kind === "incidents_open") return "/incidente";
-    if (a.kind === "shift_gap") return "/ture";
-    if (a.kind === "price_expiring") return "/preturi";
-    if (a.kind === "day_not_closed") return "/ziua";
-    if (a.kind === "lots_old") return "/stoc";
-    if (a.kind === "zone_full") return `/stoc?zone=${a.entity_id}`;
-    return entityLink(a) ?? "/amplasament";
-  };
+  const link = alertLink;
   return (
     <>
       <Back to="/amplasament" label={t("site.title")} />

@@ -47,6 +47,7 @@ export default function HomePage() {
       {!todo ? <Loading /> : todo.length === 0 ? <div className="alert success">{t("home.nothingTodo")}</div> : (
         <div className="list">{todo.map((x) => <TransportCard key={x.id} t={x} />)}</div>
       )}
+      {can("site.read") && <Link className="btn block live-btn" style={{ marginTop: ".8rem" }} to="/panou">📡 {t("live.title")}</Link>}
       {can("transport.create") && <Link className="btn block" style={{ marginTop: ".8rem" }} to="/transporturi/nou">+ {t("tr.new")}</Link>}
 
       {shift && (shift.can_start || shift.status === "active") && (

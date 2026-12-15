@@ -279,6 +279,10 @@ export interface SiteNow {
   open_ops: { id: string; code: string; kind: string; in_kg: string; out_kg: string }[];
   draft_receptions: Ref[]; alerts: number;
 }
+export interface SiteLive {
+  now: SiteNow; held_kg: string; feed: JournalEntry[]; alerts: SiteAlert[];
+  today: { receptions: number; received_kg: string; treatment_ops: number; treated_kg: string; trucks_out: number; shipped_kg: string; visits: number; incidents: number };
+}
 export interface JournalEntry {
   at: string; who: string | null; kind: string; action: string; code: string | null; entity_type: string; entity_id: string | null;
   details: Record<string, unknown> | null;

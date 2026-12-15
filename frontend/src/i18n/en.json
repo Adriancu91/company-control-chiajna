@@ -1070,7 +1070,10 @@
       "removal_approved": "Property removal approved",
       "removal_completed": "Property removal checked at the gate",
       "incident_created": "Incident reported",
-      "incident_closed": "Incident closed"
+      "incident_closed": "Incident closed",
+      "removal_submitted": "Goods removal request submitted",
+      "removal_gate_checked": "Goods removal checked at the gate",
+      "attachment_uploaded": "Photo attached"
     },
     "alertsHelp": "Everything to follow up, most urgent first. A tap opens it.",
     "nothingToDo": "Nothing to do.",
@@ -1167,5 +1170,22 @@
     "exitCarHelp": "Take a photo of plate {{plate}} and of the cargo space, then confirm.",
     "exitFootHelp": "The person leaves on foot. Confirm the exit.",
     "confirmExit": "Confirm exit"
+  },
+  "live": {
+    "title": "Live central board",
+    "short": "Live board",
+    "nowOnSite": "Now on site",
+    "people": "people inside",
+    "trucks": "vehicles on site",
+    "todayNumbers": "Today",
+    "received": "Receptions: {{n}}",
+    "treated": "Treatment operations closed: {{n}}",
+    "shipped": "Trucks departed: {{n}}",
+    "visits": "Gate entries",
+    "todo": "To do today",
+    "running": "in progress",
+    "feed": "What's happening (newest first)",
+    "allDay": "Whole day →",
+    "auto": "Refreshes by itself every 10 seconds."
   }
 }

@@ -1070,7 +1070,10 @@
       "removal_approved": "Ieșire de bunuri aprobată",
       "removal_completed": "Ieșire de bunuri verificată la poartă",
       "incident_created": "Incident raportat",
-      "incident_closed": "Incident închis"
+      "incident_closed": "Incident închis",
+      "removal_submitted": "Cerere de ieșire bunuri trimisă",
+      "removal_gate_checked": "Ieșire de bunuri verificată la poartă",
+      "attachment_uploaded": "Fotografie atașată"
     },
     "alertsHelp": "Tot ce trebuie urmărit, cel mai urgent primul. Un clic deschide fișa.",
     "nothingToDo": "Nimic de făcut.",
@@ -1167,5 +1170,22 @@
     "exitCarHelp": "Fă poză la numărul {{plate}} și la spațiul de marfă, apoi confirmă.",
     "exitFootHelp": "Persoana pleacă pe jos. Confirmă ieșirea.",
     "confirmExit": "Confirmă ieșirea"
+  },
+  "live": {
+    "title": "Panou central live",
+    "short": "Panou live",
+    "nowOnSite": "Acum pe amplasament",
+    "people": "oameni înăuntru",
+    "trucks": "vehicule pe amplasament",
+    "todayNumbers": "Azi",
+    "received": "Recepții: {{n}}",
+    "treated": "Operații de tratare închise: {{n}}",
+    "shipped": "Camioane plecate: {{n}}",
+    "visits": "Intrări la poartă",
+    "todo": "De făcut azi",
+    "running": "în lucru",
+    "feed": "Ce se întâmplă (cele mai noi sus)",
+    "allDay": "Toată ziua →",
+    "auto": "Se actualizează singur la 10 secunde."
   }
 }

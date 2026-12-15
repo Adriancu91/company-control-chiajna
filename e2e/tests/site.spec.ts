@@ -70,5 +70,12 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await expect(rc.getByRole("heading", { name: "Stoc" })).toBeVisible();
   await rc.goto("/jurnal");
   await expect(rc.locator(".timeline").getByRole("link", { name: `Tratare închisă · ${op}` })).toBeVisible();
+
+  // The live central board, opened from the home screen, shows today's numbers and the same activity.
+  await rc.goto("/");
+  await rc.getByRole("link", { name: /Panou central live/ }).click();
+  await expect(rc.getByRole("heading", { name: "Panou central live" })).toBeVisible();
+  await expect(rc.getByRole("heading", { name: "De făcut azi" })).toBeVisible();
+  await expect(rc.locator(".timeline").getByRole("link", { name: `Tratare închisă · ${op}` })).toBeVisible();
   await rc.context().close();
 });

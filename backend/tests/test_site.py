@@ -432,3 +432,21 @@ def test_quick_category_from_reception(s):
     assert c["ref_lot"] == "FZ-12"
     s.post("/reception-options/categories", s.rc, {"name": "boilere și  centrale"}, expect=409)
     s.post("/reception-options/categories", s.gd, {"name": "Altceva"}, expect=403)
+
+
+def test_live_board_counts_the_day_and_shows_the_feed(s):
+    s.reception([("frigidere", "300.00", None)], gross="700.00", tare="400.00")
+    op = s.post("/treatment-ops", s.rc, {"kind": "dismantling"}, expect=201)
+    s.post(
+        f"/treatment-ops/{op['id']}/inputs",
+        s.rc,
+        {"category_id": s.cat["frigidere"], "kg": "100", "version": op["version"]},
+    )
+    live = s.get("/site/live", s.ap)
+    assert live["today"]["receptions"] == 1
+    assert live["today"]["received_kg"] == "300.00"
+    assert live["today"]["trucks_out"] == 0 and live["today"]["shipped_kg"] == "0"
+    assert live["held_kg"] == "100.00"
+    assert live["now"]["stock_kg"] == "200.00"
+    assert live["feed"], "the day's activity is listed, newest first"
+    s.get("/site/live", s.dr, expect=403)

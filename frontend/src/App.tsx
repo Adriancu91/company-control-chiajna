@@ -23,7 +23,7 @@ import GatePage from "./pages/GateSimple";
 import RemovalsPage, { NewRemovalPage, RemovalDetailPage } from "./pages/RemovalsPage";
 import ShiftsPage from "./pages/ShiftsPage";
 import SitePage, {
-  AlertsPage, DayPage, JournalPage, LotByCodePage, LotDetailPage, NewReceptionPage, ReceptionDetailPage,
+  AlertsPage, DayPage, JournalPage, LivePage, LotByCodePage, LotDetailPage, NewReceptionPage, ReceptionDetailPage,
   ReceptionsPage, StockPage, TreatmentOpPage, TreatmentPage,
 } from "./pages/SitePage";
 
@@ -78,6 +78,7 @@ export default function App() {
         <Route path="stoc/:id" element={<Guard perm="stock.read|stock.manage|site.read"><LotDetailPage /></Guard>} />
         <Route path="tratare" element={<Guard perm="treatment.operate|stock.read|site.read"><TreatmentPage /></Guard>} />
         <Route path="tratare/:id" element={<Guard perm="treatment.operate|stock.read|site.read"><TreatmentOpPage /></Guard>} />
+        <Route path="panou" element={<Guard perm="site.read"><LivePage /></Guard>} />
         <Route path="jurnal" element={<Guard perm="site.read"><JournalPage /></Guard>} />
         <Route path="atentionari" element={<Guard perm="site.read|stock.read"><AlertsPage /></Guard>} />
         <Route path="ziua" element={<Guard perm="site.read|day.close"><DayPage /></Guard>} />
