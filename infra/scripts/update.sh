@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Pull-based deployment: no deploy keys or server credentials are stored in GitHub.
-# Deploys origin/main only when every GitHub check on that commit succeeded;
+# Deploys the tracked branch (default main; a test server may track a feature branch) only when every GitHub check on that commit succeeded;
 # rolls back to the previous commit if the new version is not healthy.
 set -euo pipefail
 APP_DIR="${1:-/opt/ccc}"
+BRANCH="${2:-main}"
 REPO="Adriancu91/company-control-chiajna"
 cd "$APP_DIR"
 exec 9>/run/ccc-update.lock
 flock -n 9 || exit 0
 
-git fetch --quiet origin main
+git fetch --quiet origin "$BRANCH"
 CURRENT=$(git rev-parse HEAD)
-TARGET=$(git rev-parse origin/main)
+TARGET=$(git rev-parse FETCH_HEAD)
 [[ "$CURRENT" == "$TARGET" ]] && exit 0
 
 # Public API, no token needed for a public repository.

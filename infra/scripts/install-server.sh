@@ -2,7 +2,10 @@
 # Company Control Chiajna – install on a fresh Ubuntu Server LTS (24.04+).
 # Used for the cloud TEST server now and, later, for the company's own server.
 #
-#   sudo bash install-server.sh --domain control-test.example.ro [--env staging] [--demo]
+#   sudo bash install-server.sh --domain control-test.example.ro [--env staging] [--demo] [--branch main]
+#
+# Without a DNS name yet, a test server can use <ip-with-dashes>.sslip.io as --domain.
+# --branch is for the TEST server only (e.g. an open feature branch); production always uses main.
 #
 # - installs Docker, firewall, automatic security updates, fail2ban
 # - clones the public repository to /opt/ccc and generates /opt/ccc/infra/compose/.env
@@ -16,12 +19,14 @@ APP_DIR="/opt/ccc"
 DOMAIN=""
 ENV_NAME="staging"
 DEMO=0
+BRANCH="main"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
     --env) ENV_NAME="$2"; shift 2 ;;
     --demo) DEMO=1; shift ;;
+    --branch) BRANCH="$2"; shift 2 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
 done
@@ -29,6 +34,8 @@ done
 [[ -n "$DOMAIN" ]] || { echo "--domain is required (DNS A record must point to this server)"; exit 1; }
 [[ "$ENV_NAME" == "staging" || "$ENV_NAME" == "production" ]] || { echo "--env staging|production"; exit 1; }
 if [[ "$ENV_NAME" == "production" && $DEMO -eq 1 ]]; then echo "--demo is not allowed in production"; exit 1; fi
+if [[ "$ENV_NAME" == "production" && "$BRANCH" != "main" ]]; then echo "production deploys main only"; exit 1; fi
+[[ "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "invalid --branch"; exit 1; }
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
@@ -74,10 +81,9 @@ systemctl reload ssh || systemctl reload sshd || true
 
 log "Application code"
 if [[ -d "$APP_DIR/.git" ]]; then
-  git -C "$APP_DIR" fetch --quiet origin main && git -C "$APP_DIR" checkout --quiet main \
-    && git -C "$APP_DIR" merge --quiet --ff-only origin/main
+  git -C "$APP_DIR" fetch --quiet origin "$BRANCH" && git -C "$APP_DIR" checkout --quiet --detach FETCH_HEAD
 else
-  git clone --quiet --branch main "$REPO_URL" "$APP_DIR"
+  git clone --quiet --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
 fi
 
 ENV_FILE="$APP_DIR/infra/compose/.env"
@@ -125,15 +131,15 @@ if [[ $DEMO -eq 1 ]]; then
   docker compose exec -T -e CCC_DEMO_PASSWORD="$DEMO_PW" api python -m app.seed demo
 fi
 
-log "Automatic deployment timer (deploys main only after CI is green)"
+log "Automatic deployment timer (deploys $BRANCH only after CI is green)"
 install -m 0755 "$APP_DIR/infra/scripts/update.sh" /usr/local/bin/ccc-update
 cat > /etc/systemd/system/ccc-update.service <<UNIT
 [Unit]
-Description=Company Control Chiajna – deploy new commits from main after CI passed
+Description=Company Control Chiajna – deploy new commits from $BRANCH after CI passed
 After=docker.service network-online.target
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ccc-update $APP_DIR
+ExecStart=/usr/local/bin/ccc-update $APP_DIR $BRANCH
 UNIT
 cat > /etc/systemd/system/ccc-update.timer <<'UNIT'
 [Unit]
@@ -176,6 +182,6 @@ if [[ $ADMIN_CREATED -eq 1 ]]; then
 fi
 if [[ $DEMO -eq 1 ]]; then
   echo "Fictional demo users: demo.admin, demo.logistica, demo.receptie, demo.comercial,"
-  echo "                      demo.sofer, demo.paza, demo.livrare, demo.aprobator"
+  echo "                      demo.sofer, demo.paza, demo.paza2, demo.livrare, demo.aprobator"
   echo "Demo password:  $DEMO_PW   (shown only now)"
 fi
