@@ -314,6 +314,8 @@ def _seal_out(db: Session, s: Seal, p: Principal) -> SealOut:
 
 
 def _open_incidents(db: Session, t: Transport) -> int:
+    """Open incidents that hold the delivery. A stock shortage raised at the gate is about the
+    site's stock records, not the delivery, so it does not keep the transport from completing."""
     return db.execute(
         select(func.count())
         .select_from(Incident)
@@ -321,6 +323,7 @@ def _open_incidents(db: Session, t: Transport) -> int:
             Incident.source_entity_type == "transport",
             Incident.source_entity_id == t.id,
             Incident.status != "closed",
+            Incident.category != "stock_shortage",
         )
     ).scalar_one()
 

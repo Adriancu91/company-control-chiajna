@@ -119,7 +119,7 @@ test("transport from draft to completion with a destination weight discrepancy",
   // Management closes the incident; the transport becomes completed.
   await ap.goto(url);
   await expect(ap.locator(".badge", { hasText: "Incident raportat" })).toBeVisible();
-  await ap.locator('a[href*="/incidente/"]').first().click();
+  await ap.locator('a[href*="/incidente/"]', { hasText: "Diferență de cantitate" }).first().click();
   await ap.locator("#rn").fill("Verificat cu partenerul (test fictiv).");
   await ap.getByRole("button", { name: "Închide incidentul" }).click();
   await expect(ap.locator(".badge", { hasText: "Închis" })).toBeVisible();
