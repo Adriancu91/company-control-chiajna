@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { api, del, get, patch, post } from "../api/client";
-import type { AttachmentOut, CargoItemOut, CategoryOut, TransportDetail } from "../api/types";
+import { DEMO, api, del, get, patch, post } from "../api/client";
+import type { AttachmentOut, CargoItemOut, CategoryOut, DocKind, TransportDetail, TransportDocs } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+import { PdfButton } from "../components/Pdf";
 import { AuthImage, PhotoInput, openAttachment } from "../components/Photo";
 import { Alert, Loading, formatDateTime, useErrorText, useOnline } from "../components/ui";
 import { submit as queueSubmit } from "../offline/queue";
@@ -141,6 +143,8 @@ export default function TransportDetailPage() {
       )}
       {can("verify_destination") && <VerifyDestination x={x} online={online} onResult={setX} />}
 
+      {!DEMO && x.direction === "outgoing" && x.status !== "cancelled" && <DeliveryDocsCard x={x} />}
+
       {/* ---------------- record ---------------- */}
       {x.prices.length > 0 && <PricesCard x={x} busy={busy} run={run} />}
       {x.cargo.length > 0 && !can("edit_cargo") && <CargoCard x={x} onError={(e) => setError(errText(e))} />}
@@ -218,6 +222,71 @@ export default function TransportDetailPage() {
 // ---------------------------------------------------------------- panels
 
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
+
+const missKey = (m: string) => `docs.miss.${m.replace(/\./g, "_")}`;
+
+/** Papers that leave with the truck: which ones depends on the destination country. */
+function DeliveryDocsCard({ x }: { x: TransportDetail }) {
+  const { t, i18n } = useTranslation();
+  const { can } = useAuth();
+  const errText = useErrorText();
+  const [docs, setDocs] = useState<TransportDocs | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<DocKind | "">("");
+  const load = useCallback(() => {
+    get<TransportDocs>(`/transports/${x.id}/documents`).then(setDocs).catch((e) => setError(errText(e)));
+  }, [x.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [load, x.version]);
+  if (!docs) return error ? <Alert kind="error">{error}</Alert> : null;
+  const issued = docs.documents.filter((d) => d.number);
+  const issue = async (kind: DocKind) => {
+    setBusy(kind); setError("");
+    try { await post(`/transports/${x.id}/documents/${kind}`); load(); } catch (e) { setError(errText(e)); } finally { setBusy(""); }
+  };
+  return (
+    <div className="card" id="documente-livrare">
+      <h2>🧾 {t("docs.title")}</h2>
+      <p className="muted small">{docs.abroad ? t("docs.abroad", { country: docs.destination_country }) : t("docs.domestic")}</p>
+      {docs.missing_company.length > 0 && (
+        <Alert kind="info">
+          {t("docs.companyMissing", { list: docs.missing_company.map((k) => t(`co.f.${k}`)).join(", ") })}
+          {can("settings.manage") && <> <Link to="/admin/firma">{t("docs.fillCompany")}</Link></>}
+        </Alert>
+      )}
+      <div className="doclist">
+        {docs.documents.map((d) => (
+          <div key={d.kind} className="doc">
+            <div>
+              <strong>{t(`docs.kind.${d.kind}`)}</strong>
+              <div className="muted small">
+                {d.number ? <>Nr. {d.number}{d.version && d.version > 1 ? ` · v${d.version}` : ""} · {formatDateTime(d.issued_at, i18n.language)}{d.issued_by ? ` · ${d.issued_by}` : ""}</> : t("docs.notIssued")}
+              </div>
+              {d.missing.filter((m) => !m.startsWith("company.")).length > 0 && (
+                <div className="small warn-text">⚠ {d.missing.filter((m) => !m.startsWith("company.")).map((m) => t(missKey(m))).join(" · ")}</div>
+              )}
+            </div>
+            <div className="acts">
+              {docs.can_issue && (
+                <button type="button" className={`btn small ${d.number ? "secondary" : ""}`} disabled={busy !== ""} onClick={() => issue(d.kind)}>
+                  {busy === d.kind ? "…" : d.number ? t("docs.reissue") : t("docs.issue")}
+                </button>
+              )}
+              {d.number && <PdfButton className="btn small secondary" path={`/transports/${x.id}/documents/${d.kind}/pdf`} filename={`${d.number.replace(/\s+/g, "-")}.pdf`} label="PDF" />}
+            </div>
+          </div>
+        ))}
+      </div>
+      {docs.can_issue && issued.length < docs.documents.length && (
+        <button type="button" className="btn block" disabled={busy !== ""} onClick={async () => {
+          for (const d of docs.documents.filter((y) => !y.number)) { await issue(d.kind); }
+        }}>{t("docs.issueAll")}</button>
+      )}
+      {issued.length > 0 && <PdfButton path={`/transports/${x.id}/documents-pack.pdf`} filename={`documente-${x.code}.pdf`} label={t("docs.downloadAll")} />}
+      <p className="muted small">{t("docs.versionHelp")}</p>
+      <Alert kind="error">{error}</Alert>
+    </div>
+  );
+}
 
 function DocumentsPanel({ x, busy, run }: { x: TransportDetail; busy: boolean; run: Run }) {
   const { t } = useTranslation();

@@ -299,7 +299,11 @@
       "delivery_rep": "Delivery representative",
       "type": "Transport type",
       "typeHint": "e.g. scrap iron, cardboard",
-      "notes": "Notes"
+      "notes": "Notes",
+      "carrier": "Carrier",
+      "ownFleet": "Own fleet",
+      "recovery": "Recovery operation (R code)",
+      "recoveryHelp": "Empty = the unloading point's, or the company's usual one."
     },
     "status": {
       "draft": "Draft",
@@ -567,7 +571,25 @@
     "categories": "Cargo categories",
     "newCategory": "New category",
     "nameEn": "Name in English",
-    "wasteCode": "Waste code (optional)"
+    "wasteCode": "Waste code (optional)",
+    "ptypeLabel": "Partner type",
+    "ptype": {
+      "recycler": "Recycler / customer",
+      "supplier": "Supplier",
+      "carrier": "Carrier",
+      "other": "Other"
+    },
+    "country": "Country (RO, DE, HU…)",
+    "incomplete": "details incomplete for documents",
+    "editPartner": "Partner details",
+    "docsHelp": "They appear on delivery notes, Annex 3, CMR and Annex VII.",
+    "taxId": "Tax ID",
+    "regCom": "Trade register no.",
+    "envPermit": "Environmental permit",
+    "contact": "Contact person / phone",
+    "newLocation": "New unloading point",
+    "locCountry": "Point country (empty = partner's)",
+    "recovery": "Recovery operation (R code)"
   },
   "sync": {
     "title": "Sync",
@@ -1215,6 +1237,63 @@
     "kind": {
       "employee": "employee by car",
       "truck": "goods truck"
+    }
+  },
+  "co": {
+    "title": "Company and work point details",
+    "help": "They appear on delivery notes, Annex 3, CMR and Annex VII. They are typed here, on the server; they are not in the app's code.",
+    "missing": "Missing for documents: {{list}}",
+    "f": {
+      "name": "Company name",
+      "tax_id": "Tax ID",
+      "reg_com": "Trade register no.",
+      "address": "Registered office",
+      "country": "Country (2-letter code)",
+      "site_name": "Work point name",
+      "site_address": "Work point address",
+      "env_permit": "Environmental permit (no. and date)",
+      "phone": "Phone",
+      "email": "E-mail",
+      "contact_person": "Contact person",
+      "aviz_series": "Delivery note series",
+      "default_recovery_operation": "Usual recovery operation (e.g. R4)"
+    }
+  },
+  "docs": {
+    "title": "Delivery documents",
+    "domestic": "Delivery within Romania: delivery note, Annex 3, CMR and loading list.",
+    "abroad": "Delivery abroad ({{country}}): CMR, Annex 3, Annex VII and loading list.",
+    "companyMissing": "Company details missing on the documents: {{list}}.",
+    "fillCompany": "Fill in company details",
+    "notIssued": "Not issued",
+    "issue": "Issue",
+    "reissue": "Re-issue",
+    "issueAll": "Issue all documents",
+    "downloadAll": "Download all (one PDF)",
+    "versionHelp": "Re-issuing keeps the number and raises the version; every issue stays in the audit log.",
+    "kind": {
+      "aviz": "Delivery note (aviz)",
+      "anexa3": "Annex 3 – loading/unloading form",
+      "cmr": "CMR – consignment note",
+      "anexa7": "Annex VII – waste shipment in the EU",
+      "loading_list": "Loading list"
+    },
+    "miss": {
+      "company_name": "company name",
+      "company_tax_id": "company tax ID",
+      "company_address": "company head office",
+      "company_site_address": "work point address",
+      "company_env_permit": "company environmental permit",
+      "consignee": "the consignee",
+      "consignee_address": "consignee address",
+      "consignee_env_permit": "consignee environmental permit",
+      "truck": "the truck",
+      "driver": "the driver",
+      "lines": "cargo (no lines)",
+      "lines_net_kg": "net quantity",
+      "lines_waste_code": "waste code on the category",
+      "lines_product_code": "product code on the category",
+      "recovery_operation": "recovery operation (R code)"
     }
   }
 }

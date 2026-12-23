@@ -2,13 +2,14 @@ import QRCode from "qrcode";
 import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { DEMO, api, get, getBlob, post, put } from "../api/client";
+import { DEMO, api, get, post, put } from "../api/client";
 import type {
   AttachmentOut, CategoryOrigin, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut, Ref,
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { PhotoInput, openAttachment } from "../components/Photo";
+import { PdfButton } from "../components/Pdf";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
 
 // ---------------------------------------------------------------- helpers
@@ -25,31 +26,7 @@ const lotClass = (s: string) => (s === "available" ? "ok" : s === "blocked" ? "b
 const CONTAINERS = ["bigbag", "pallet", "skip", "box", "container", "ibc"];
 const DEDUCTIONS = ["wood", "foil", "cardboard", "plastic", "water", "other"];
 
-/** Downloads a PDF made on the server (an installed iPhone app cannot print a page). */
-export async function downloadPdf(path: string, filename: string) {
-  const blob = await getBlob(path);
-  const file = new File([blob], filename, { type: "application/pdf" });
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; a.rel = "noopener";
-  document.body.appendChild(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
 
-function PdfButton({ path, filename, label, className = "btn secondary block" }: { path: string; filename: string; label: string; className?: string }) {
-  const errText = useErrorText();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  return (
-    <>
-      <button className={`${className} noprint`} disabled={busy} onClick={async () => {
-        setBusy(true); setError("");
-        try { await downloadPdf(path, filename); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
-      }}>📄 {label}</button>
-      <Alert kind="error">{error}</Alert>
-    </>
-  );
-}
 
 function Back({ to, label }: { to: string; label: string }) {
   return <Link to={to} className="muted small">← {label}</Link>;

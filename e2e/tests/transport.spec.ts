@@ -74,6 +74,16 @@ test("transport from draft to completion with a destination weight discrepancy",
   await expect(ap.getByText("Valoare estimată totală")).toBeVisible();
   await expect(ap.getByText("5.124,00 RON").first()).toBeVisible();
 
+  // Delivery papers for a Romanian destination: aviz, Anexa 3, CMR and loading list, as PDFs.
+  await lm.goto(url);
+  const docs = lm.locator("#documente-livrare");
+  await expect(docs.getByText("Livrare în România")).toBeVisible();
+  await docs.getByRole("button", { name: "Emite toate documentele" }).click();
+  await expect(docs.getByRole("button", { name: "Reemite" })).toHaveCount(4);
+  const pack = lm.waitForEvent("download");
+  await docs.getByRole("button", { name: /Descarcă toate/ }).click();
+  expect((await pack).suggestedFilename()).toMatch(/^documente-.*\.pdf$/);
+
   // The driver installs the seal: number, photo, send.
   const dr = await as(browser, info, "demo.sofer");
   await dr.goto(url);

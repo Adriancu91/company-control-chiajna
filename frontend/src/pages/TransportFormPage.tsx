@@ -9,13 +9,13 @@ import { toLocalInput } from "./transportUtil";
 type Form = {
   scheduled_at: string; transport_type: string; partner_id: string; destination_location_id: string;
   truck_vehicle_id: string; trailer_vehicle_id: string; driver_user_id: string; responsible_user_id: string;
-  delivery_rep_user_id: string; notes: string;
+  delivery_rep_user_id: string; notes: string; carrier_partner_id: string; recovery_operation: string;
 };
 
 const empty: Form = {
   scheduled_at: toLocalInput(null), transport_type: "", partner_id: "", destination_location_id: "",
   truck_vehicle_id: "", trailer_vehicle_id: "", driver_user_id: "", responsible_user_id: "",
-  delivery_rep_user_id: "", notes: "",
+  delivery_rep_user_id: "", notes: "", carrier_partner_id: "", recovery_operation: "",
 };
 
 export default function TransportFormPage() {
@@ -40,6 +40,7 @@ export default function TransportFormPage() {
           truck_vehicle_id: x.truck_vehicle_id ?? "", trailer_vehicle_id: x.trailer_vehicle_id ?? "",
           driver_user_id: x.driver?.id ?? "", responsible_user_id: x.responsible?.id ?? "",
           delivery_rep_user_id: x.delivery_rep?.id ?? "", notes: x.notes ?? "",
+          carrier_partner_id: x.carrier_partner_id ?? "", recovery_operation: x.recovery_operation ?? "",
         });
       }).catch((e) => setError(errText(e)));
     }
@@ -49,6 +50,7 @@ export default function TransportFormPage() {
   const set = (k: keyof Form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value, ...(k === "partner_id" ? { destination_location_id: "" } : {}) }));
   const partner = opts.partners.find((p) => p.id === form.partner_id);
+  const destination = partner?.locations.find((l) => l.id === form.destination_location_id);
   const nul = (v: string) => v || null;
 
   async function submit(e: FormEvent) {
@@ -61,7 +63,8 @@ export default function TransportFormPage() {
       destination_location_id: nul(form.destination_location_id), truck_vehicle_id: nul(form.truck_vehicle_id),
       trailer_vehicle_id: nul(form.trailer_vehicle_id), driver_user_id: nul(form.driver_user_id),
       responsible_user_id: nul(form.responsible_user_id), delivery_rep_user_id: nul(form.delivery_rep_user_id),
-      notes: nul(form.notes),
+      notes: nul(form.notes), carrier_partner_id: nul(form.carrier_partner_id),
+      recovery_operation: nul(form.recovery_operation.trim().toUpperCase()),
     };
     try {
       const x = id
@@ -105,6 +108,14 @@ export default function TransportFormPage() {
       {sel("responsible_user_id", people(opts.responsibles))}
       <label htmlFor="delivery_rep_user_id">{t("tr.f.delivery_rep")}</label>
       {sel("delivery_rep_user_id", people(opts.delivery_reps))}
+      <label htmlFor="carrier_partner_id">{t("tr.f.carrier")}</label>
+      <select id="carrier_partner_id" value={form.carrier_partner_id} onChange={set("carrier_partner_id")}>
+        <option value="">{t("tr.f.ownFleet")}</option>
+        {opts.partners.filter((p) => p.type === "carrier" || p.id === form.carrier_partner_id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      <label htmlFor="recovery_operation">{t("tr.f.recovery")}</label>
+      <input id="recovery_operation" value={form.recovery_operation} onChange={set("recovery_operation")} placeholder={destination?.recovery_operation ?? "R4"} maxLength={8} />
+      <p className="muted small">{t("tr.f.recoveryHelp")}</p>
       <label htmlFor="transport_type">{t("tr.f.type")}</label>
       <input id="transport_type" value={form.transport_type} onChange={set("transport_type")} placeholder={t("tr.f.typeHint")} />
       <label htmlFor="notes">{t("tr.f.notes")}</label>

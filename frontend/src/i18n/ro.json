@@ -299,7 +299,11 @@
       "delivery_rep": "Reprezentant livrare",
       "type": "Tip transport",
       "typeHint": "ex. fier vechi, carton",
-      "notes": "Observații"
+      "notes": "Observații",
+      "carrier": "Transportator",
+      "ownFleet": "Flota proprie",
+      "recovery": "Operațiunea de valorificare (R)",
+      "recoveryHelp": "Gol = cea a punctului de descărcare sau cea obișnuită a firmei."
     },
     "status": {
       "draft": "Ciornă",
@@ -567,7 +571,25 @@
     "categories": "Categorii de marfă",
     "newCategory": "Categorie nouă",
     "nameEn": "Nume în engleză",
-    "wasteCode": "Cod deșeu (opțional)"
+    "wasteCode": "Cod deșeu (opțional)",
+    "ptypeLabel": "Tip partener",
+    "ptype": {
+      "recycler": "Reciclator / client",
+      "supplier": "Furnizor",
+      "carrier": "Transportator",
+      "other": "Altul"
+    },
+    "country": "Țara (RO, DE, HU…)",
+    "incomplete": "date incomplete pentru documente",
+    "editPartner": "Datele partenerului",
+    "docsHelp": "Apar pe avize, Anexa 3, CMR și Anexa VII.",
+    "taxId": "CUI / cod fiscal",
+    "regCom": "Nr. Registrul Comerțului",
+    "envPermit": "Autorizația de mediu",
+    "contact": "Persoană de contact / telefon",
+    "newLocation": "Punct de descărcare nou",
+    "locCountry": "Țara punctului (gol = a partenerului)",
+    "recovery": "Operațiunea de valorificare (R)"
   },
   "sync": {
     "title": "Sincronizare",
@@ -1215,6 +1237,63 @@
     "kind": {
       "employee": "angajat cu mașina",
       "truck": "camion marfă"
+    }
+  },
+  "co": {
+    "title": "Datele firmei și ale punctului de lucru",
+    "help": "Apar pe avize, Anexa 3, CMR și Anexa VII. Se completează aici, pe server; nu stau în codul aplicației.",
+    "missing": "Lipsesc pentru documente: {{list}}",
+    "f": {
+      "name": "Denumirea firmei",
+      "tax_id": "CUI",
+      "reg_com": "Nr. Registrul Comerțului",
+      "address": "Sediul social",
+      "country": "Țara (cod din 2 litere)",
+      "site_name": "Numele punctului de lucru",
+      "site_address": "Adresa punctului de lucru",
+      "env_permit": "Autorizația de mediu (nr. și data)",
+      "phone": "Telefon",
+      "email": "E-mail",
+      "contact_person": "Persoana de contact",
+      "aviz_series": "Seria avizelor",
+      "default_recovery_operation": "Operațiunea de valorificare obișnuită (ex. R4)"
+    }
+  },
+  "docs": {
+    "title": "Documente de livrare",
+    "domestic": "Livrare în România: aviz de însoțire, Anexa 3, CMR și listă de încărcare.",
+    "abroad": "Livrare în străinătate ({{country}}): CMR, Anexa 3, Anexa VII și listă de încărcare.",
+    "companyMissing": "Pe documente lipsesc datele firmei: {{list}}.",
+    "fillCompany": "Completează datele firmei",
+    "notIssued": "Neemis",
+    "issue": "Emite",
+    "reissue": "Reemite",
+    "issueAll": "Emite toate documentele",
+    "downloadAll": "Descarcă toate (un PDF)",
+    "versionHelp": "Reemiterea păstrează numărul și crește versiunea; fiecare emitere rămâne în jurnalul de audit.",
+    "kind": {
+      "aviz": "Aviz de însoțire a mărfii",
+      "anexa3": "Anexa 3 – formular de încărcare-descărcare",
+      "cmr": "CMR – scrisoare de trăsură",
+      "anexa7": "Anexa VII – transport de deșeuri în UE",
+      "loading_list": "Listă de încărcare"
+    },
+    "miss": {
+      "company_name": "numele firmei",
+      "company_tax_id": "CUI-ul firmei",
+      "company_address": "sediul firmei",
+      "company_site_address": "adresa punctului de lucru",
+      "company_env_permit": "autorizația de mediu a firmei",
+      "consignee": "destinatarul",
+      "consignee_address": "adresa destinatarului",
+      "consignee_env_permit": "autorizația de mediu a destinatarului",
+      "truck": "camionul",
+      "driver": "șoferul",
+      "lines": "marfa (nicio linie)",
+      "lines_net_kg": "cantitatea netă",
+      "lines_waste_code": "codul de deșeu pe categorie",
+      "lines_product_code": "codul de produs pe categorie",
+      "recovery_operation": "operațiunea de valorificare (R)"
     }
   }
 }

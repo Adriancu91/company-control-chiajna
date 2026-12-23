@@ -71,10 +71,14 @@ export interface AuditPage { items: AuditOut[]; next_before_id: number | null }
 // ---------------------------------------------------------------- Phase 2
 
 export interface Ref { id: string; name: string }
-export interface LocationOut { id: string; name: string; address: string | null; active: boolean }
+export interface LocationOut {
+  id: string; name: string; address: string | null; active: boolean;
+  country?: string | null; recovery_operation?: string | null;
+}
 export interface PartnerOut {
   id: string; name: string; tax_id: string | null; type: string; city: string | null; active: boolean;
   locations: LocationOut[];
+  address?: string | null; country?: string; reg_com?: string | null; env_permit?: string | null; contact?: string | null;
 }
 export interface VehicleOut { id: string; registration: string; kind: "truck" | "trailer" | "van"; owner: string; active: boolean }
 export interface PersonOut { id: string; full_name: string; roles: string[] }
@@ -135,6 +139,22 @@ export interface TransportDetail extends TransportSummary {
   delivery: DeliveryOut | null; incidents: IncidentRef[]; actions: TransportAction[];
   cargo: CargoItemOut[]; net_weight_total: string | null; prices: SnapshotOut[];
   price_status: "ok" | "blocked" | null; documentation_approved_at: string | null;
+  carrier_partner_id?: string | null; recovery_operation?: string | null;
+}
+
+// ---------------------------------------------------------------- Phase 5C
+export type DocKind = "aviz" | "anexa3" | "cmr" | "anexa7" | "loading_list";
+export interface IssuedDoc {
+  kind: DocKind; title: string; required: boolean; number: string | null; version: number | null;
+  issued_at: string | null; issued_by: string | null; missing: string[];
+}
+export interface TransportDocs {
+  destination_country: string; abroad: boolean; can_issue: boolean; documents: IssuedDoc[]; missing_company: string[];
+}
+export interface CompanySettings {
+  name: string | null; tax_id: string | null; reg_com: string | null; address: string | null; country: string;
+  site_name: string | null; site_address: string | null; env_permit: string | null; phone: string | null;
+  email: string | null; contact_person: string | null; aviz_series: string | null; default_recovery_operation: string | null;
 }
 
 // ---------------------------------------------------------------- Phase 3

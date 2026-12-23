@@ -77,10 +77,10 @@ class Doc(FPDF):
     """A4 page with the company header and page numbers. Uses DejaVu (all Romanian letters);
     without the font files it falls back to the built-in font with letters simplified."""
 
-    def __init__(self, title: str, code: str) -> None:
+    def __init__(self, title: str, code: str, header_text: str | None = None) -> None:
         super().__init__(format="A4")
         self.doc_title, self.doc_code = title, code
-        self.header_text = "COMPANY CONTROL CHIAJNA · punct de lucru Chiajna"
+        self.header_text = header_text or "COMPANY CONTROL CHIAJNA · punct de lucru Chiajna"
         self.set_margins(15, 15, 15)
         self.set_auto_page_break(True, 18)
         font_dir = get_settings().pdf_font_dir

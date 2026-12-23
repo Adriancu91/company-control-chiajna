@@ -11,7 +11,7 @@ import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/RolesPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import UsersPage, { NewUserPage } from "./pages/UsersPage";
-import AdminPage, { NomenclaturePage } from "./pages/AdminPage";
+import AdminPage, { CompanyPage, NomenclaturePage } from "./pages/AdminPage";
 import IncidentsPage, { IncidentDetailPage, NewIncidentPage } from "./pages/IncidentsPage";
 import TransportDetailPage from "./pages/TransportDetailPage";
 import TransportFormPage from "./pages/TransportFormPage";
@@ -83,6 +83,7 @@ export default function App() {
         <Route path="atentionari" element={<Guard perm="site.read|stock.read"><AlertsPage /></Guard>} />
         <Route path="ziua" element={<Guard perm="site.read|day.close"><DayPage /></Guard>} />
         <Route path="admin" element={<AdminPage />} />
+        <Route path="admin/firma" element={<Guard perm="settings.manage"><CompanyPage /></Guard>} />
         <Route path="admin/nomenclatoare" element={<Guard perm="nomenclature.manage"><NomenclaturePage /></Guard>} />
         <Route path="sincronizare" element={<SyncPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

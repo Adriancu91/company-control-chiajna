@@ -84,8 +84,8 @@ def _company(d: dict) -> dict:
 class Pack(Doc):
     """Several documents in one file, each starting on a new page with its own header."""
 
-    def __init__(self, title: str, code: str) -> None:
-        super().__init__(title, code)
+    def __init__(self, title: str, code: str, header_text: str | None = None) -> None:
+        super().__init__(title, code, header_text)
 
     def next_doc(self, title: str, code: str) -> None:
         self.doc_title, self.doc_code = title, code
@@ -307,7 +307,11 @@ def cmr(pdf: Pack, n: str, v: int, d: dict) -> None:
         w,
         14,
         "5. Documente anexate / Documents attached",
-        ["Aviz / Anexa 3 / Anexa VII, listă de încărcare"],
+        [
+            "Anexa 3 / Anexa VII, listă de încărcare"
+            if (d.get("destination_country") or "RO") != "RO"
+            else "Aviz de însoțire / Anexa 3, listă de încărcare"
+        ],
     )
     pdf.box(
         x2,
@@ -632,10 +636,9 @@ CODE_TITLE = {
 
 def render(docs: list[tuple[str, str, int, dict]]) -> Pack:
     first = docs[0]
-    pdf = Pack(CODE_TITLE[first[0]], first[1])
     co = first[3].get("company") or {}
-    if co.get("name"):
-        pdf.header_text = " · ".join(x for x in (co["name"], co.get("site_name")) if x)
+    head = " · ".join(x for x in (co.get("name"), co.get("site_name")) if x) or None
+    pdf = Pack(CODE_TITLE[first[0]], first[1], head)
     for i, (kind, number, version, data) in enumerate(docs):
         if i:
             pdf.next_doc(CODE_TITLE[kind], number)
