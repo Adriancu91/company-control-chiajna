@@ -35,7 +35,10 @@ jobs:
         run: |
           pip install pip-audit
           pip install ./backend
-          pip-audit --skip-editable --progress-spinner off
+          # CVE-2026-137940 (Pillow 13.0.0, no fixed release yet): Pillow only comes in through
+          # fpdf2 and only ever opens QR codes the server draws itself (segno), never uploaded
+          # files. Remove this ignore as soon as a fixed Pillow is published.
+          pip-audit --skip-editable --progress-spinner off --ignore-vuln CVE-2026-137940
       - uses: actions/setup-node@v7
         with:
           node-version: 22
