@@ -1160,7 +1160,13 @@
     "taxId": "Tax ID",
     "city": "Town",
     "savedForNext": "It stays saved and you pick it from the list next time.",
-    "savePartner": "Save"
+    "savePartner": "Save",
+    "report": {
+      "title": "Monthly Excel report",
+      "help": "Receptions by supplier, treatment and yields, deliveries and current stock, in one Excel file.",
+      "month": "Month",
+      "download": "Download Excel"
+    }
   },
   "fields": {
     "line": "line {{n}}",

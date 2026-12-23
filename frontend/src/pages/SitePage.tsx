@@ -9,7 +9,7 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { PhotoInput, openAttachment } from "../components/Photo";
-import { PdfButton } from "../components/Pdf";
+import { PdfButton, XLSX, downloadFile } from "../components/Pdf";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
 
 // ---------------------------------------------------------------- helpers
@@ -141,6 +141,30 @@ function ZoneBar({ z }: { z: ZoneOut }) {
   );
 }
 
+// ---------------------------------------------------------------- monthly Excel report
+
+function MonthlyReport() {
+  const { t } = useTranslation();
+  const errText = useErrorText();
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="card noprint">
+      <h2>📊 {t("site.report.title")}</h2>
+      <p className="muted small">{t("site.report.help")}</p>
+      <div className="row">
+        <input type="month" aria-label={t("site.report.month")} value={month} onChange={(e) => setMonth(e.target.value)} />
+        <button type="button" className="btn" disabled={busy || !/^\d{4}-\d{2}$/.test(month)} onClick={async () => {
+          setBusy(true); setError("");
+          try { await downloadFile(`/reports/monthly.xlsx?month=${month}`, `raport-${month}.xlsx`, XLSX); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+        }}>⬇ {t("site.report.download")}</button>
+      </div>
+      <Alert kind="error">{error}</Alert>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- hub: now on site
 
 export default function SitePage() {
@@ -176,6 +200,7 @@ function SiteNowView() {
         ))}
       </div>
       <Alert kind="error">{error}</Alert>
+      {can("site.read") && <MonthlyReport />}
       {!now ? <Loading /> : (
         <>
           {now.day_closed && <Alert kind="info">{t("site.dayClosedToday")}</Alert>}

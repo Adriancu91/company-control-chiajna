@@ -83,5 +83,10 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await expect(rc.getByRole("heading", { name: "Panou central live" })).toBeVisible();
   await expect(rc.getByRole("heading", { name: "De făcut azi" })).toBeVisible();
   await expect(rc.locator(".timeline").getByRole("link", { name: `Tratare închisă · ${op}` })).toBeVisible();
+
+  // The month in one Excel file.
+  await rc.goto("/amplasament");
+  const [xlsx] = await Promise.all([rc.waitForEvent("download"), rc.getByRole("button", { name: /Descarcă Excel/ }).click()]);
+  expect(xlsx.suggestedFilename()).toMatch(/^raport-\d{4}-\d{2}\.xlsx$/);
   await rc.context().close();
 });

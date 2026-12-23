@@ -1160,7 +1160,13 @@
     "taxId": "CUI",
     "city": "Localitate",
     "savedForNext": "Rămâne salvat și îl alegi din listă data viitoare.",
-    "savePartner": "Salvează"
+    "savePartner": "Salvează",
+    "report": {
+      "title": "Raport lunar Excel",
+      "help": "Recepții pe furnizor, tratare și randamente, livrări și stocul de acum, într-un fișier Excel.",
+      "month": "Luna",
+      "download": "Descarcă Excel"
+    }
   },
   "fields": {
     "line": "linia {{n}}",
