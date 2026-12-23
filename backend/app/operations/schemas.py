@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field
 class LocationIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     address: str | None = Field(default=None, max_length=300)
+    # empty = the partner's country; another country means CMR + Anexa VII
+    country: str | None = Field(default=None, min_length=2, max_length=2)
+    recovery_operation: str | None = Field(default=None, max_length=8)
 
 
 class LocationOut(LocationIn):
@@ -23,6 +26,11 @@ class PartnerIn(BaseModel):
     tax_id: str | None = Field(default=None, max_length=32)
     type: Literal["recycler", "supplier", "carrier", "other"] = "recycler"
     city: str | None = Field(default=None, max_length=100)
+    address: str | None = Field(default=None, max_length=300)
+    country: str = Field(default="RO", min_length=2, max_length=2)
+    reg_com: str | None = Field(default=None, max_length=40)
+    env_permit: str | None = Field(default=None, max_length=120)
+    contact: str | None = Field(default=None, max_length=200)
     locations: list[LocationIn] = Field(default_factory=list, max_length=20)
 
 
@@ -32,6 +40,11 @@ class PartnerOut(BaseModel):
     tax_id: str | None
     type: str
     city: str | None
+    address: str | None = None
+    country: str = "RO"
+    reg_com: str | None = None
+    env_permit: str | None = None
+    contact: str | None = None
     active: bool
     locations: list[LocationOut]
 
@@ -96,7 +109,22 @@ class TransportCreate(BaseModel):
     driver_user_id: uuid.UUID | None = None
     responsible_user_id: uuid.UUID | None = None
     delivery_rep_user_id: uuid.UUID | None = None
+    carrier_partner_id: uuid.UUID | None = None
+    recovery_operation: str | None = Field(default=None, max_length=8)
     notes: str | None = Field(default=None, max_length=2000)
+
+
+class PartnerUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    tax_id: str | None = Field(default=None, max_length=32)
+    type: Literal["recycler", "supplier", "carrier", "other"] = "recycler"
+    city: str | None = Field(default=None, max_length=100)
+    address: str | None = Field(default=None, max_length=300)
+    country: str = Field(default="RO", min_length=2, max_length=2)
+    reg_com: str | None = Field(default=None, max_length=40)
+    env_permit: str | None = Field(default=None, max_length=120)
+    contact: str | None = Field(default=None, max_length=200)
+    active: bool = True
 
 
 class TransportUpdate(TransportCreate):
@@ -239,6 +267,8 @@ class TransportDetail(TransportSummary):
     destination_location_id: uuid.UUID | None
     truck_vehicle_id: uuid.UUID | None
     trailer_vehicle_id: uuid.UUID | None
+    carrier_partner_id: uuid.UUID | None = None
+    recovery_operation: str | None = None
     notes: str | None
     created_by: Ref
     created_at: datetime

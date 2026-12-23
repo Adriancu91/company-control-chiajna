@@ -482,6 +482,8 @@ def detail(db: Session, t: Transport, p: Principal) -> TransportDetail:
         destination_location_id=t.destination_location_id,
         truck_vehicle_id=t.truck_vehicle_id,
         trailer_vehicle_id=t.trailer_vehicle_id,
+        carrier_partner_id=t.carrier_partner_id,
+        recovery_operation=t.recovery_operation,
         notes=t.notes,
         created_by=_ref(db, t.created_by),  # type: ignore[arg-type]
         created_at=t.created_at,
@@ -575,6 +577,7 @@ def _validate_refs(db: Session, body: TransportCreate) -> None:
             raise AppError(422, code, f"Unknown {code.split('_')[1]}")
 
     exists(Partner, body.partner_id, "unknown_partner")
+    exists(Partner, body.carrier_partner_id, "unknown_partner")
     exists(Vehicle, body.truck_vehicle_id, "unknown_vehicle")
     exists(Vehicle, body.trailer_vehicle_id, "unknown_vehicle")
     for uid_ in (body.driver_user_id, body.responsible_user_id, body.delivery_rep_user_id):
@@ -596,6 +599,8 @@ FIELDS = (
     "driver_user_id",
     "responsible_user_id",
     "delivery_rep_user_id",
+    "carrier_partner_id",
+    "recovery_operation",
     "notes",
 )
 

@@ -50,6 +50,8 @@ ignore = ["S101", "B008"]
 "tests/*" = ["S105", "S106", "S608"]
 "migrations/versions/*" = ["E501", "E402", "S608"]
 "app/seed.py" = ["S105", "S106"]
+# document layouts: form labels are long legal texts, kept on one line to read like the form
+"app/operations/doc_pdf.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

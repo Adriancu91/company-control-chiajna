@@ -24,6 +24,7 @@ from app.core.security import hash_password, validate_password_strength
 from app.models import (
     CargoCategory,
     CommercialPrice,
+    OrgSetting,
     Partner,
     PartnerLocation,
     PriceVersion,
@@ -82,7 +83,36 @@ DEMO_PARTNERS = [
     # name, city, locations (all fictional)
     ("Reciclare Demo SRL", "Oraș Test", [("Depozit Nord", "Str. Exemplu 1")]),
     ("Metal Test SA", "Localitate Demo", [("Hala 2", "Zona Industrială 7")]),
+    ("Recycling Fiktiv GmbH", "Teststadt", [("Werk Süd", "Beispielstraße 9")]),
 ]
+# details printed on delivery documents (FICTIONAL): address, country, register no., permit, R-code
+DEMO_PARTNER_DETAILS = {
+    "Reciclare Demo SRL": ("Str. Exemplu 1, Oraș Test", "RO", "J00/000/2020", "AM-TEST-001", "R4"),
+    "Metal Test SA": (
+        "Zona Industrială 7, Localitate Demo",
+        "RO",
+        "J00/111/2019",
+        "AM-TEST-002",
+        "R4",
+    ),
+    "Recycling Fiktiv GmbH": ("Beispielstraße 9, Teststadt", "DE", "HRB 00000", None, "R4"),
+}
+# FICTIONAL company profile for demo installs; the real one is typed in Admin on the server
+DEMO_COMPANY = {
+    "name": "Firma Demo Reciclare SRL",
+    "tax_id": "RO00000000",
+    "reg_com": "J00/0000/2026",
+    "address": "Str. Fictivă 1, Localitate Demo",
+    "country": "RO",
+    "site_name": "Punct de lucru Demo",
+    "site_address": "Str. Fictivă 1, Localitate Demo",
+    "env_permit": "AM-DEMO-000/2026",
+    "phone": "0700 000 000",
+    "email": "contact@exemplu.test",
+    "contact_person": "Persoană Demo",
+    "aviz_series": "DEMO",
+    "default_recovery_operation": "R4",
+}
 DEMO_VEHICLES = [
     ("B01TST", "truck"),
     ("B02TST", "trailer"),
@@ -99,6 +129,15 @@ def seed_demo_nomenclature(db: Session) -> None:
         partner = Partner(name=name, city=city, type="recycler")
         partner.locations = [PartnerLocation(name=n, address=a) for n, a in locations]
         db.add(partner)
+    db.flush()
+    for name, (address, country, reg, permit, rcode) in DEMO_PARTNER_DETAILS.items():
+        x = db.execute(select(Partner).where(Partner.name == name)).scalar_one_or_none()
+        if x is not None and x.address is None:
+            x.address, x.country, x.reg_com, x.env_permit = address, country, reg, permit
+            for loc in x.locations:
+                loc.recovery_operation = loc.recovery_operation or rcode
+    if db.get(OrgSetting, "company") is None:
+        db.add(OrgSetting(key="company", value=DEMO_COMPANY))
     for registration, kind in DEMO_VEHICLES:
         if not db.execute(select(Vehicle).where(Vehicle.registration == registration)).first():
             db.add(Vehicle(registration=registration, kind=kind))

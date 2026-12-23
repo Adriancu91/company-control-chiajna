@@ -80,6 +80,7 @@ class Doc(FPDF):
     def __init__(self, title: str, code: str) -> None:
         super().__init__(format="A4")
         self.doc_title, self.doc_code = title, code
+        self.header_text = "COMPANY CONTROL CHIAJNA · punct de lucru Chiajna"
         self.set_margins(15, 15, 15)
         self.set_auto_page_break(True, 18)
         font_dir = get_settings().pdf_font_dir
@@ -108,7 +109,7 @@ class Doc(FPDF):
     def header(self) -> None:
         self.font(8)
         self.set_text_color(90)
-        self.cell(0, 4, self.t("COMPANY CONTROL CHIAJNA · punct de lucru Chiajna"), new_x="LMARGIN")
+        self.cell(0, 4, self.t(self.header_text), new_x="LMARGIN")
         self.cell(0, 4, self.t(self.doc_code), align="R", new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(180)
         self.line(15, self.get_y() + 1, 195, self.get_y() + 1)

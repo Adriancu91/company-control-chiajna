@@ -46,6 +46,14 @@ class Partner(TimestampMixin, Base):
     tax_id: Mapped[str | None] = mapped_column(String(32))
     type: Mapped[str] = mapped_column(String(16), default="recycler", nullable=False)
     city: Mapped[str | None] = mapped_column(String(100))
+    # details printed on delivery documents (aviz, Anexa 3, CMR, Anexa 7)
+    address: Mapped[str | None] = mapped_column(String(300))
+    country: Mapped[str] = mapped_column(
+        String(2), default="RO", server_default="RO", nullable=False
+    )
+    reg_com: Mapped[str | None] = mapped_column(String(40))
+    env_permit: Mapped[str | None] = mapped_column(String(120))
+    contact: Mapped[str | None] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_by: Mapped[uuid.UUID | None] = _fk_user()
     locations: Mapped[list["PartnerLocation"]] = relationship(
@@ -62,6 +70,9 @@ class PartnerLocation(TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     address: Mapped[str | None] = mapped_column(String(300))
+    # empty: same country as the partner; a delivery abroad needs CMR + Anexa 7
+    country: Mapped[str | None] = mapped_column(String(2))
+    recovery_operation: Mapped[str | None] = mapped_column(String(8))
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     partner: Mapped[Partner] = relationship(back_populates="locations")
 
@@ -161,6 +172,11 @@ class Transport(TimestampMixin, Base):
     responsible_user_id: Mapped[uuid.UUID | None] = _fk_user()
     delivery_rep_user_id: Mapped[uuid.UUID | None] = _fk_user()
     status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False)
+    # carrier when not our own trucks, and the recovery operation at destination (R4, R12...)
+    carrier_partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDPK, ForeignKey("partners.id", ondelete="RESTRICT")
+    )
+    recovery_operation: Mapped[str | None] = mapped_column(String(8))
     estimated_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     currency: Mapped[str | None] = mapped_column(String(3))
     notes: Mapped[str | None] = mapped_column(Text)
@@ -170,7 +186,7 @@ class Transport(TimestampMixin, Base):
     created_by: Mapped[uuid.UUID] = _fk_user(False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
-    partner: Mapped[Partner | None] = relationship(lazy="joined")
+    partner: Mapped[Partner | None] = relationship(foreign_keys=[partner_id], lazy="joined")
     destination: Mapped[PartnerLocation | None] = relationship(lazy="joined")
     truck: Mapped[Vehicle | None] = relationship(foreign_keys=[truck_vehicle_id], lazy="joined")
     trailer: Mapped[Vehicle | None] = relationship(foreign_keys=[trailer_vehicle_id], lazy="joined")
@@ -416,5 +432,50 @@ class IdempotencyKey(Base):
     response_status: Mapped[int] = mapped_column(Integer, nullable=False)
     response_body: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ---------------------------------------------------------------- settings and delivery documents
+
+
+class OrgSetting(Base):
+    """Company and work point details (name, tax ID, permits...), entered on the server by an
+    administrator: real company data never lives in the code."""
+
+    __tablename__ = "org_settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = _fk_user()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+DOCUMENT_KINDS = ("aviz", "anexa3", "cmr", "anexa7", "loading_list")
+
+
+class TransportDocument(Base):
+    """One issue of a delivery document. The number stays the same for a transport and kind;
+    each reissue is a new version with the data frozen at that moment (reprints are identical)."""
+
+    __tablename__ = "transport_documents"
+    __table_args__ = (
+        CheckConstraint(
+            "kind in (" + ",".join(f"'{k}'" for k in DOCUMENT_KINDS) + ")",
+            name="ck_transport_documents_kind",
+        ),
+        UniqueConstraint("transport_id", "kind", "version", name="uq_transport_documents_version"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
+    transport_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDPK, ForeignKey("transports.id", ondelete="RESTRICT"), index=True, nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    number: Mapped[str] = mapped_column(String(30), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    issued_by: Mapped[uuid.UUID] = _fk_user(False)
+    issued_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
