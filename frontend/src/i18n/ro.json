@@ -1353,5 +1353,29 @@
       "transport": "Transporturi: plecare, sosire, încheiere",
       "stock": "Tratare închisă și ziua închisă"
     }
+  },
+  "zadm": {
+    "title": "Zonele amplasamentului",
+    "help": "Locurile fizice ale punctului de lucru: poartă, cântar, depozite, zone de containere, hala de tratare. Capacitatea arată cât de plină e zona.",
+    "new": "Zonă nouă",
+    "edit": "Modifică zona",
+    "name": "Nume",
+    "code": "Cod scurt (litere mari, cifre, -)",
+    "kind": "Tip",
+    "capacity": "Capacitate (kg, opțional)",
+    "sort": "Ordinea în liste",
+    "active": "Activă",
+    "inactive": "inactivă",
+    "contents": "{{lots}} loturi · {{kg}} kg",
+    "k": {
+      "gate": "Poartă",
+      "scale": "Cântar",
+      "warehouse": "Depozit",
+      "containers": "Zonă containere",
+      "treatment": "Hală tratare",
+      "office": "Birou",
+      "parking": "Parcare",
+      "other": "Altele"
+    }
   }
 }

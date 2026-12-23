@@ -90,3 +90,23 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   expect(xlsx.suggestedFilename()).toMatch(/^raport-\d{4}-\d{2}\.xlsx$/);
   await rc.context().close();
 });
+
+test("admin keeps the company details and the site zones", async ({ browser }, info) => {
+  const ad = await as(browser, info, "demo.admin");
+  await ad.goto("/admin");
+  await ad.getByRole("link", { name: /Datele firmei/ }).click();
+  await expect(ad.locator("#co-name")).toHaveValue("Firma Demo Reciclare SRL");
+  await ad.locator("#co-phone").fill("0700 111 222");
+  await ad.getByRole("button", { name: "Salvează" }).click();
+  await expect(ad.locator(".alert.success")).toHaveText("Salvat.");
+
+  const code = `E2E${info.project.name.includes("iphone") ? "I" : "A"}${Date.now() % 100000}`;
+  await ad.goto("/admin/nomenclatoare");
+  await ad.getByRole("button", { name: /Zonă nouă/ }).click();
+  await ad.locator("#z-name").fill(`Zonă test ${code}`);
+  await ad.locator("#z-code").fill(code);
+  await ad.locator("#z-cap").fill("50000");
+  await ad.getByRole("button", { name: "Salvează" }).click();
+  await expect(ad.locator(".listitem", { hasText: `Zonă test ${code}` })).toContainText("0%");
+  await ad.context().close();
+});

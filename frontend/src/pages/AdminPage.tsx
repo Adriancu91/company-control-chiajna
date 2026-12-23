@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { DEMO, get, post, put } from "../api/client";
-import type { CategoryOut, CompanySettings, LocationOut, PartnerOut, VehicleOut } from "../api/types";
+import type { CategoryOut, CompanySettings, LocationOut, PartnerOut, VehicleOut, ZoneOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, useErrorText } from "../components/ui";
 
@@ -77,6 +77,7 @@ export function NomenclaturePage() {
         <label htmlFor="pa">{t("nom.address")}</label><input id="pa" value={p.address} onChange={(e) => setP({ ...p, address: e.target.value })} />
         <button className="btn">{t("common.create")}</button>
       </form>
+      {!DEMO && <ZonesAdmin onError={(e) => setMsg({ error: errText(e), ok: "" })} onSaved={() => setMsg({ error: "", ok: t("users.saved") })} />}
       <h2>{t("nom.vehicles")}</h2>
       <div className="chips">{vehicles.map((x) => <span key={x.id} className="badge">{x.registration} · {t(`nom.kind.${x.kind}`)}</span>)}</div>
       <form className="card" onSubmit={wrap(() => post("/vehicles", v).then(() => setV({ registration: "", kind: "truck" })))}>
@@ -227,5 +228,79 @@ export function CompanyPage() {
       <Alert kind="error">{msg.error}</Alert>
       <button className="btn block">{t("common.save")}</button>
     </form>
+  );
+}
+
+const ZKINDS = ["gate", "scale", "warehouse", "containers", "treatment", "office", "parking", "other"];
+type ZoneForm = { code: string; name: string; kind: string; capacity_kg: string; sort: string; active: boolean };
+const zoneForm = (z?: ZoneOut): ZoneForm => ({
+  code: z?.code ?? "", name: z?.name ?? "", kind: z?.kind ?? "warehouse", capacity_kg: z?.capacity_kg ?? "", sort: String(z?.sort ?? 0), active: z?.active ?? true,
+});
+const zoneBody = (f: ZoneForm) => ({
+  code: f.code.trim().toUpperCase(), name: f.name.trim(), kind: f.kind, capacity_kg: f.capacity_kg.trim() ? f.capacity_kg.replace(",", ".").trim() : null,
+  sort: Number.parseInt(f.sort, 10) || 0, active: f.active,
+});
+
+/** The physical site: gate, scale, warehouses, container areas, treatment hall… with fill level. */
+function ZonesAdmin({ onSaved, onError }: { onSaved: () => void; onError: (e: unknown) => void }) {
+  const { t } = useTranslation();
+  const [zones, setZones] = useState<ZoneOut[]>([]);
+  const [edit, setEdit] = useState<string>("");
+  const [f, setF] = useState<ZoneForm>(zoneForm());
+  const load = () => { get<ZoneOut[]>("/site-zones?all=true").then(setZones).catch(onError); };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const startEdit = (z?: ZoneOut) => { setEdit(z ? z.id : "new"); setF(zoneForm(z)); };
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      if (edit === "new") await post("/site-zones", zoneBody(f)); else await put(`/site-zones/${edit}`, zoneBody(f));
+      setEdit(""); load(); onSaved();
+    } catch (err) { onError(err); }
+  };
+  const form = (
+    <form className="card" onSubmit={save}>
+      <h3>{edit === "new" ? t("zadm.new") : t("zadm.edit")}</h3>
+      <label htmlFor="z-name">{t("zadm.name")}</label><input id="z-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+      <label htmlFor="z-code">{t("zadm.code")}</label><input id="z-code" value={f.code} maxLength={20} placeholder="DEP-A" onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") })} required />
+      <label htmlFor="z-kind">{t("zadm.kind")}</label>
+      <select id="z-kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+        {ZKINDS.map((k) => <option key={k} value={k}>{t(`zadm.k.${k}`)}</option>)}
+      </select>
+      <label htmlFor="z-cap">{t("zadm.capacity")}</label><input id="z-cap" inputMode="decimal" value={f.capacity_kg} onChange={(e) => setF({ ...f, capacity_kg: e.target.value })} />
+      <label htmlFor="z-sort">{t("zadm.sort")}</label><input id="z-sort" inputMode="numeric" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} />
+      <label className="check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> {t("zadm.active")}</label>
+      <div className="actions">
+        <button className="btn">{t("common.save")}</button>
+        <button type="button" className="btn secondary" onClick={() => setEdit("")}>{t("common.cancel")}</button>
+      </div>
+    </form>
+  );
+  return (
+    <>
+      <h2>{t("zadm.title")}</h2>
+      <p className="muted small">{t("zadm.help")}</p>
+      <div className="list">
+        {zones.map((z) => {
+          const cap = z.capacity_kg ? Number(z.capacity_kg) : 0;
+          const pct = cap ? Math.round((Number(z.kg) / cap) * 100) : null;
+          return (
+            <div key={z.id} className="listitem">
+              <button type="button" className="linkbtn" onClick={() => (edit === z.id ? setEdit("") : startEdit(z))}>
+                <div className="row-between">
+                  <strong>{z.name} <span className="muted small">{z.code}</span></strong>
+                  <span>
+                    {!z.active && <span className="badge">{t("zadm.inactive")}</span>}{" "}
+                    {pct !== null && <span className={`badge ${pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok"}`}>{pct}%</span>}
+                  </span>
+                </div>
+                <div className="muted small">{t(`zadm.k.${z.kind}`)} · {t("zadm.contents", { lots: z.lots, kg: Number(z.kg).toLocaleString("ro-RO") })}{cap ? ` / ${cap.toLocaleString("ro-RO")} kg` : ""}</div>
+              </button>
+              {edit === z.id && form}
+            </div>
+          );
+        })}
+      </div>
+      {edit === "new" ? form : <button type="button" className="btn secondary block" onClick={() => startEdit()}>＋ {t("zadm.new")}</button>}
+    </>
   );
 }

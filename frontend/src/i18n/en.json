@@ -1353,5 +1353,29 @@
       "transport": "Transports: departure, arrival, completion",
       "stock": "Treatment closed and day closed"
     }
+  },
+  "zadm": {
+    "title": "Site zones",
+    "help": "The physical places of the work point: gate, scale, warehouses, container areas, treatment hall. Capacity shows how full a zone is.",
+    "new": "New zone",
+    "edit": "Edit zone",
+    "name": "Name",
+    "code": "Short code (capitals, digits, -)",
+    "kind": "Type",
+    "capacity": "Capacity (kg, optional)",
+    "sort": "Order in lists",
+    "active": "Active",
+    "inactive": "inactive",
+    "contents": "{{lots}} lots · {{kg}} kg",
+    "k": {
+      "gate": "Gate",
+      "scale": "Scale",
+      "warehouse": "Warehouse",
+      "containers": "Container area",
+      "treatment": "Treatment hall",
+      "office": "Office",
+      "parking": "Parking",
+      "other": "Other"
+    }
   }
 }
