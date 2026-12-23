@@ -17,6 +17,7 @@ from app.core.errors import AppError, app_error_handler, validation_error_handle
 from app.operations.attachments import router as attachments_router
 from app.operations.cargo import router as cargo_router
 from app.operations.documents import router as documents_router
+from app.operations.features import router as features_router
 from app.operations.gate import router as gate_router
 from app.operations.incidents import router as incidents_router
 from app.operations.nomenclature import router as nomenclature_router
@@ -32,6 +33,7 @@ from app.operations.shifts import router as shifts_router
 from app.operations.siatd import router as siatd_router
 from app.operations.site import router as site_router
 from app.operations.stock import router as stock_router
+from app.operations.stock_count import router as stock_count_router
 from app.operations.transports import router as transports_router
 from app.operations.treatment import router as treatment_router
 from app.storage.base import get_storage
@@ -109,6 +111,8 @@ def create_app() -> FastAPI:
     api.include_router(notifications_router)
     api.include_router(reports_router)
     api.include_router(siatd_router)
+    api.include_router(features_router)
+    api.include_router(stock_count_router)
     app.include_router(api)
 
     @app.get("/healthz", include_in_schema=False)

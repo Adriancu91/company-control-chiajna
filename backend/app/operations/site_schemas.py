@@ -74,6 +74,7 @@ class LotOut(BaseModel):
     source_code: str | None
     parent: Ref | None
     status_note: str | None
+    estimated: bool = False
     created_at: datetime
     created_by: Ref
     version: int
@@ -140,6 +141,7 @@ class StockSummary(BaseModel):
     # out of stock until resolved: blocked lots and lots in an unfinished treatment
     blocked_kg: Decimal = Decimal(0)
     blocked_lots: int = 0
+    estimated_kg: Decimal = Decimal(0)  # opening stock not counted yet
     by_kind: dict[str, Decimal]
     groups: list[StockGroup]
     zones: list[ZoneOut]

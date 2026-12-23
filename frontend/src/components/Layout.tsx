@@ -20,7 +20,7 @@ export default function Layout() {
     { to: "/amplasament", label: t("nav.site"), icon: "🏭", show: can("site.read") || can("stock.read") },
     { to: "/transporturi", label: t("nav.transports"), icon: "🚚", show: can("transport.read") },
     { to: "/preturi", label: t("nav.prices"), icon: "🏷", show: can("price.read") },
-    { to: "/paza", label: t("nav.security"), icon: "🛡", show: true },
+    { to: "/paza", label: t("nav.security"), icon: "🛡", show: ["visitor.register", "visitor.read", "removal.request", "removal.read", "shift.read", "shift.start_end", "security_log.write"].some(can) },
     { to: "/incidente", label: t("nav.incidents"), icon: "⚠", show: can("incident.read") || can("incident.report") },
   ].filter((i) => i.show);
 

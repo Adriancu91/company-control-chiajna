@@ -250,7 +250,7 @@ export type LotStatus = "available" | "reserved" | "blocked" | "in_treatment" | 
 export interface LotOut {
   id: string; code: string; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container: Ref | null;
   status: LotStatus; source: string; source_code: string | null; parent: Ref | null; status_note: string | null;
-  created_at: string; created_by: Ref; version: number;
+  estimated?: boolean; created_at: string; created_by: Ref; version: number;
 }
 export interface MoveOut {
   at: string; user: Ref; action: string; from_status: string | null; to_status: string | null; from_zone: string | null;
@@ -260,7 +260,7 @@ export interface LotDetail extends LotOut { moves: MoveOut[]; children: Ref[] }
 export interface StockGroup {
   category: CategoryRef; kg: string; lots: number; available_kg: string; reserved_kg: string; blocked_kg: string; in_treatment_kg: string;
 }
-export interface StockSummary { total_kg: string; lots: number; blocked_kg: string; blocked_lots: number; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
+export interface StockSummary { total_kg: string; lots: number; blocked_kg: string; blocked_lots: number; estimated_kg?: string; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
 export interface Deduction { kind: string; kg: string }
 export interface ReceptionLineOut {
   id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container_type: string | null; lot: Ref | null;
@@ -326,3 +326,5 @@ export interface DayStatus {
 /** SIATD: the national waste traceability system; receipts of some flows must be confirmed there in time. */
 export interface SiatdInfo { flow: "weee" | "batteries" | "packaging" | "tyres"; days: number; due: string; days_left: number; code: string | null; confirmed_at: string | null; }
 export interface SiatdPending { reception_id: string; reception_code: string; partner: string; day: string; flow: SiatdInfo["flow"]; due: string; days_left: number; }
+export interface StockCountOut { id: string; zone: Ref; category: CategoryRef; system_kg: string; counted_kg: string; diff_kg: string; note: string | null; counted_by: Ref; counted_at: string; }
+export interface CountPreview { system_kg: string; lots: number; estimated_kg: string; }

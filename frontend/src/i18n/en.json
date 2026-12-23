@@ -1004,7 +1004,8 @@
       "split": "Split",
       "treatment_in": "Into treatment",
       "treatment_out": "Back to stock",
-      "consumed": "Consumed in treatment"
+      "consumed": "Consumed in treatment",
+      "count_minus": "Corrected by a count"
     },
     "treatmentHelp": "Lots go into treatment, fractions are weighed. The operation closes only when in = out (rest 0 kg).",
     "newOp": "New operation",
@@ -1411,5 +1412,81 @@
     "home": "To confirm in SIATD: {{n}}",
     "next": "First: {{code}}, due {{due}}",
     "urgent": "{{n}} urgent"
+  },
+  "feat": {
+    "title": "Step-by-step rollout",
+    "help": "Roll the app out one part at a time: keep on only what people use now. A part switched off disappears from everyone's phone (screens, buttons, notifications). Nothing is deleted: switch it on when ready.",
+    "saved": "Saved. People see the change the next time they open the app.",
+    "note": "Administrators see everything, to prepare the next step. Suggested order: Gate, Receptions and Treatment, then Stock, then Transports and Prices.",
+    "area": {
+      "gate": "Gate and security",
+      "reception": "Receptions",
+      "treatment": "Treatment",
+      "stock": "Stock",
+      "transport": "Transports and delivery documents",
+      "price": "Prices",
+      "incident": "Problems (incidents)"
+    },
+    "desc": {
+      "gate": "Entries and exits, guard shifts, goods leaving",
+      "reception": "Weighbridge reception sheets, SIATD deadlines",
+      "treatment": "Dismantling, sorting, resulting fractions",
+      "stock": "Lots, zones, moves, origin breakdown",
+      "transport": "Deliveries, seals, weighings, documents",
+      "price": "Negotiated prices and approvals",
+      "incident": "Reporting and following up problems"
+    }
+  },
+  "cnt": {
+    "title": "Existing stock",
+    "help": "Stock that was already on site is brought into the app gradually. First put an estimate per category and zone. Then, whenever there is time, count or weigh one pile: the app corrects the difference itself and keeps the history.",
+    "opening": "Opening stock (estimate)",
+    "count": "Stock count",
+    "openingHelp": "Type how much you think is in the chosen zone now. It shows as “estimated” until you count it.",
+    "countHelp": "Did you count or weigh everything of this category in the zone? Type what you found. The difference is corrected and kept in the history.",
+    "appSays": "The app now holds {{kg}} in {{n}} lots.",
+    "ofEstimated": "Of which estimated: {{kg}}.",
+    "estimatedKg": "estimated kg",
+    "countedKg": "kg found at the count",
+    "note": "Note (optional)",
+    "notePh": "e.g. the pile behind the hall",
+    "saveOpening": "Add estimated stock",
+    "saveCount": "Save the count",
+    "openingDone": "Opening stock added.",
+    "countDone": "Count saved. Difference: {{diff}}.",
+    "history": "Latest counts",
+    "histLine": "The app had {{sys}}, {{found}} found · {{who}}, {{at}}",
+    "estimatedTile": "estimated, not counted",
+    "estimatedBadge": "estimated"
+  },
+  "guide": {
+    "title": "Welcome! This is how you work with the app",
+    "intro": "Three steps, that's all. The coloured buttons below take you straight where you need to go.",
+    "ok": "Got it, let's start",
+    "again": "Show me the guide again",
+    "gate": {
+      "title": "At the gate",
+      "s1": "A car arrives: tap the purple “Gate” button, then “Entry”.",
+      "s2": "Take the photos asked for: the plate and the cargo space (ID only on the first visit).",
+      "s3": "When it leaves: “Gate” → “Exit”, same photos. Done, it all shows up on the board."
+    },
+    "reception": {
+      "title": "At reception",
+      "s1": "A truck with goods arrives: tap the green “New reception” button.",
+      "s2": "Pick the supplier, type gross and tare, then what was unloaded, by category.",
+      "s3": "Tap “Finalize”. For WEEE, once confirmed in SIATD, type the code on the sheet."
+    },
+    "treatment": {
+      "title": "At treatment",
+      "s1": "Tap the orange “Treatment” button and pick what you do: dismantling or sorting.",
+      "s2": "Pick the lot going in, then add what came out: iron, plastic, copper…",
+      "s3": "When the rest reaches 0, tap “Close the operation”."
+    },
+    "manager": {
+      "title": "To know everything that happens",
+      "s1": "“Live central board”: who is on site now, what came in and went out today.",
+      "s2": "The 🔔 bell at the top: tells you at once what happened, even when you are away.",
+      "s3": "“Alerts” and the monthly Excel report: what needs solving and the month's figures."
+    }
   }
 }

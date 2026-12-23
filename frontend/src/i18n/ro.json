@@ -1004,7 +1004,8 @@
       "split": "Desprindere",
       "treatment_in": "Intrat în tratare",
       "treatment_out": "Întors în stoc",
-      "consumed": "Consumat în tratare"
+      "consumed": "Consumat în tratare",
+      "count_minus": "Corectat la numărătoare"
     },
     "treatmentHelp": "Loturile intră în tratare, fracțiile se cântăresc. Operațiunea se închide doar când intrat = ieșit (rest 0 kg).",
     "newOp": "Operațiune nouă",
@@ -1411,5 +1412,81 @@
     "home": "De confirmat în SIATD: {{n}}",
     "next": "Prima: {{code}}, termen {{due}}",
     "urgent": "{{n}} urgente"
+  },
+  "feat": {
+    "title": "Pornire pe etape",
+    "help": "Pornește aplicația în firmă pe rând: lasă activ doar ce folosesc oamenii acum. O parte oprită dispare de pe telefoanele tuturor (ecrane, butoane, notificări). Nu se șterge nimic: o pornești când ești gata.",
+    "saved": "Salvat. Oamenii văd schimbarea la următoarea deschidere a aplicației.",
+    "note": "Administratorii văd tot, ca să poată pregăti pasul următor. Ordinea recomandată: Poarta, Recepții și Tratare, apoi Stoc, apoi Transporturi și Prețuri.",
+    "area": {
+      "gate": "Poarta și paza",
+      "reception": "Recepții",
+      "treatment": "Tratare",
+      "stock": "Stoc",
+      "transport": "Transporturi și documente de livrare",
+      "price": "Prețuri",
+      "incident": "Probleme (incidente)"
+    },
+    "desc": {
+      "gate": "Intrări și ieșiri, ture de pază, ieșiri de bunuri",
+      "reception": "Fișe de recepție la cântar, termene SIATD",
+      "treatment": "Dezmembrare, sortare, fracții rezultate",
+      "stock": "Loturi, zone, mutări, desfășurător",
+      "transport": "Livrări, sigilii, cântăriri, documente",
+      "price": "Prețuri negociate și aprobări",
+      "incident": "Raportarea și urmărirea problemelor"
+    }
+  },
+  "cnt": {
+    "title": "Stocul existent",
+    "help": "Stocul care era deja pe amplasament se aduce în aplicație treptat. Pune întâi o estimare pe categorie și zonă. Apoi, când aveți timp, numărați sau cântăriți câte o grămadă: aplicația corectează singură diferența și ține istoricul.",
+    "opening": "Stoc de pornire (estimat)",
+    "count": "Numărătoare",
+    "openingHelp": "Scrie cât crezi că este acum în zona aleasă. Va apărea ca „estimat” până o numărați.",
+    "countHelp": "Ai numărat sau cântărit tot ce e din categoria asta în zonă? Scrie cât ați găsit. Diferența se corectează și rămâne în istoric.",
+    "appSays": "Aplicația are acum {{kg}} în {{n}} loturi.",
+    "ofEstimated": "Din care estimat: {{kg}}.",
+    "estimatedKg": "kg estimate",
+    "countedKg": "kg găsite la numărătoare",
+    "note": "Observație (opțional)",
+    "notePh": "ex. grămada din spatele halei",
+    "saveOpening": "Adaugă stocul estimat",
+    "saveCount": "Salvează numărătoarea",
+    "openingDone": "Stoc de pornire adăugat.",
+    "countDone": "Numărătoare salvată. Diferență: {{diff}}.",
+    "history": "Ultimele numărători",
+    "histLine": "Aplicația avea {{sys}}, s-au găsit {{found}} · {{who}}, {{at}}",
+    "estimatedTile": "estimat, nenumărat",
+    "estimatedBadge": "estimat"
+  },
+  "guide": {
+    "title": "Bine ai venit! Așa lucrezi cu aplicația",
+    "intro": "Trei pași, atât. Butoanele colorate de mai jos te duc direct unde ai nevoie.",
+    "ok": "Am înțeles, încep",
+    "again": "Arată-mi din nou ghidul",
+    "gate": {
+      "title": "La poartă",
+      "s1": "Vine o mașină: apasă butonul mov „Poarta”, apoi „Intrare”.",
+      "s2": "Fă pozele cerute: numărul mașinii și portbagajul (actul doar la prima vizită).",
+      "s3": "Când pleacă: „Poarta” → „Ieșire”, aceleași poze. Gata, totul apare singur în panou."
+    },
+    "reception": {
+      "title": "La recepție",
+      "s1": "Vine un camion cu marfă: apasă butonul verde „Recepție nouă”.",
+      "s2": "Alege furnizorul, scrie greutatea brută și tara, apoi ce s-a descărcat, pe categorii.",
+      "s3": "Apasă „Finalizează fișa”. La DEEE, după ce confirmi în SIATD, scrii codul pe fișă."
+    },
+    "treatment": {
+      "title": "La tratare",
+      "s1": "Apasă butonul portocaliu „Tratare” și alege ce faci: dezmembrare sau sortare.",
+      "s2": "Alege lotul care intră, apoi adaugă ce a rezultat: fier, plastic, cupru…",
+      "s3": "Când restul ajunge la 0, apasă „Închide operațiunea”."
+    },
+    "manager": {
+      "title": "Ca să știi tot ce se întâmplă",
+      "s1": "„Panou central live”: cine e acum pe amplasament, ce a intrat și ce a ieșit azi.",
+      "s2": "Clopoțelul 🔔 de sus: îți spune imediat ce s-a întâmplat, chiar și când nu ești acolo.",
+      "s3": "„Atenționări” și raportul lunar Excel: ce trebuie rezolvat și cifrele lunii."
+    }
   }
 }

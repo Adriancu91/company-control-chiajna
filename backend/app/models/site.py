@@ -18,6 +18,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -112,6 +113,10 @@ class StockLot(Base):
     # the outgoing transport that took this lot off the site
     shipped_transport_id: Mapped[uuid.UUID | None] = _fk("transports", index=True)
     status_note: Mapped[str | None] = mapped_column(Text)
+    # opening stock typed in as an estimate; becomes exact once its zone is counted
+    estimated: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     created_by: Mapped[uuid.UUID] = _fk_user(False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -121,6 +126,23 @@ class StockLot(Base):
     )
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     category: Mapped[CargoCategory] = relationship(lazy="joined")
+
+
+class StockCount(Base):
+    """A count of one category in one zone: what the app said, what people found."""
+
+    __tablename__ = "stock_counts"
+    __table_args__ = (CheckConstraint("counted_kg >= 0", name="ck_count_kg"),)
+    id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
+    zone_id: Mapped[uuid.UUID] = _fk("site_zones", False)
+    category_id: Mapped[uuid.UUID] = _fk("cargo_categories", False)
+    system_kg: Mapped[Decimal] = mapped_column(KG, nullable=False)
+    counted_kg: Mapped[Decimal] = mapped_column(KG, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    counted_by: Mapped[uuid.UUID] = _fk_user(False)
+    counted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
+    )
 
 
 class StockMove(Base):

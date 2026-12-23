@@ -13,7 +13,7 @@ import UserDetailPage from "./pages/UserDetailPage";
 import UsersPage, { NewUserPage } from "./pages/UsersPage";
 import SearchPage from "./pages/SearchPage";
 import NotificationsPage from "./pages/NotificationsPage";
-import AdminPage, { CompanyPage, NomenclaturePage } from "./pages/AdminPage";
+import AdminPage, { CompanyPage, FeaturesPage, NomenclaturePage } from "./pages/AdminPage";
 import IncidentsPage, { IncidentDetailPage, NewIncidentPage } from "./pages/IncidentsPage";
 import TransportDetailPage from "./pages/TransportDetailPage";
 import TransportFormPage from "./pages/TransportFormPage";
@@ -86,6 +86,7 @@ export default function App() {
         <Route path="ziua" element={<Guard perm="site.read|day.close"><DayPage /></Guard>} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/firma" element={<Guard perm="settings.manage"><CompanyPage /></Guard>} />
+        <Route path="admin/etape" element={<Guard perm="settings.manage"><FeaturesPage /></Guard>} />
         <Route path="admin/nomenclatoare" element={<Guard perm="nomenclature.manage"><NomenclaturePage /></Guard>} />
         <Route path="cautare" element={<SearchPage />} />
         <Route path="notificari" element={<NotificationsPage />} />

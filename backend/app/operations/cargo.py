@@ -29,7 +29,7 @@ router = APIRouter(tags=["cargo"])
 
 CARGO_EDITABLE = {"draft", "pending_documentation"}
 TICKET_MIME = ("image/", "application/pdf", "application/vnd.openxmlformats")
-READERS = {"nomenclature.manage", "transport.read", "price.read", "cargo.read"}
+READERS = {"nomenclature.manage", "transport.read", "price.read", "cargo.read", "stock.manage"}
 
 
 def category_out(c: CargoCategory) -> CategoryOut:

@@ -220,6 +220,7 @@ def lot_out(db: Session, lot: StockLot) -> LotOut:
         source_code=lot_source_code(db, lot),
         parent=Ref(id=parent.id, name=parent.code) if parent else None,
         status_note=lot.status_note,
+        estimated=lot.estimated,
         created_at=lot.created_at,
         created_by=user_ref(db, lot.created_by),  # type: ignore[arg-type]
         version=lot.version,
@@ -716,7 +717,10 @@ def stock_summary(
     by_kind: dict[str, Decimal] = {}
     total, count = ZERO, 0
     blocked_kg, blocked_n = ZERO, 0
+    estimated_kg = ZERO
     for lot in db.execute(stmt).scalars():
+        if lot.estimated:
+            estimated_kg += lot.kg
         g = groups.get(lot.category_id)
         if g is None:
             g = groups[lot.category_id] = StockGroup(
@@ -750,6 +754,7 @@ def stock_summary(
         lots=count,
         blocked_kg=blocked_kg,
         blocked_lots=blocked_n,
+        estimated_kg=estimated_kg,
         by_kind=by_kind,
         groups=sorted(
             groups.values(), key=lambda g: (order.get(g.category.kind, 9), g.category.name)

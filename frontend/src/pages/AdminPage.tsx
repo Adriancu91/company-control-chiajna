@@ -15,6 +15,7 @@ export default function AdminPage() {
       <div className="list">
         {can("user.read") && <Link className="listitem" to="/admin/utilizatori">👥 {t("nav.users")}</Link>}
         {can("role.manage") && <Link className="listitem" to="/admin/roluri">🔑 {t("nav.roles")}</Link>}
+        {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/etape">🚦 {t("feat.title")}</Link>}
         {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/firma">🏢 {t("co.title")}</Link>}
         {can("nomenclature.manage") && <Link className="listitem" to="/admin/nomenclatoare">🏭 {t("nom.title")}</Link>}
         {can("audit.read") && <Link className="listitem" to="/audit">📜 {t("nav.audit")}</Link>}
@@ -301,6 +302,49 @@ function ZonesAdmin({ onSaved, onError }: { onSaved: () => void; onError: (e: un
         })}
       </div>
       {edit === "new" ? form : <button type="button" className="btn secondary block" onClick={() => startEdit()}>＋ {t("zadm.new")}</button>}
+    </>
+  );
+}
+
+const AREAS = [
+  { key: "gate", icon: "🚧", mod: "gate" },
+  { key: "reception", icon: "⚖", mod: "reception" },
+  { key: "treatment", icon: "🔧", mod: "treatment" },
+  { key: "stock", icon: "📦", mod: "stock" },
+  { key: "transport", icon: "🚚", mod: "transport" },
+  { key: "price", icon: "🏷", mod: "price" },
+  { key: "incident", icon: "⚠", mod: "incident" },
+] as const;
+type Features = Record<(typeof AREAS)[number]["key"], boolean>;
+
+/** Gradual rollout: switch parts of the app on one at a time, so people learn one thing at once. */
+export function FeaturesPage() {
+  const { t } = useTranslation();
+  const errText = useErrorText();
+  const [f, setF] = useState<Features | null>(null);
+  const [msg, setMsg] = useState({ error: "", ok: "" });
+  useEffect(() => { get<Features>("/settings/features").then(setF).catch((e) => setMsg({ error: errText(e), ok: "" })); }, [errText]);
+  const save = (next: Features) => {
+    setF(next);
+    put<Features>("/settings/features", next).then((x) => { setF(x); setMsg({ error: "", ok: t("feat.saved") }); }).catch((e) => setMsg({ error: errText(e), ok: "" }));
+  };
+  return (
+    <>
+      <Link to="/admin" className="muted small">← {t("nav.admin")}</Link>
+      <h1>{t("feat.title")}</h1>
+      <p className="muted">{t("feat.help")}</p>
+      <Alert kind="error">{msg.error}</Alert>
+      <Alert kind="success">{msg.ok}</Alert>
+      {f && <div className="list">
+        {AREAS.map((a) => (
+          <label key={a.key} className={`listitem row feat ${f[a.key] ? "on" : ""}`} data-mod={a.mod}>
+            <span><span className="feat-ic" aria-hidden>{a.icon}</span> <strong>{t(`feat.area.${a.key}`)}</strong>
+              <div className="muted small">{t(`feat.desc.${a.key}`)}</div></span>
+            <input type="checkbox" className="switch" checked={f[a.key]} onChange={(e) => save({ ...f, [a.key]: e.target.checked })} />
+          </label>
+        ))}
+      </div>}
+      <div className="alert info">{t("feat.note")}</div>
     </>
   );
 }

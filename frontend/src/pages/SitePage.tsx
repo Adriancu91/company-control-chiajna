@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { DEMO, api, get, post, put } from "../api/client";
 import type {
-  AttachmentOut, CategoryOrigin, CategoryRef, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut, Ref,
+  AttachmentOut, CategoryOrigin, CategoryOut, CategoryRef, CountPreview, StockCountOut, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut, Ref,
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -628,6 +628,7 @@ function StockView() {
           <div className="tiles">
             <button className="tile" onClick={() => setP("status", "in_stock")}><b>{fmtKg(sum.total_kg, i18n.language)}</b><span>{t("site.total")}</span></button>
             <button className="tile held" onClick={() => setP("status", "held")}><b>{fmtKg(sum.blocked_kg, i18n.language)}</b><span>{t("site.held", { n: sum.blocked_lots })}</span></button>
+            {Number(sum.estimated_kg ?? 0) > 0 && <a className="tile estimated" href="#stoc-existent"><b>{fmtKg(sum.estimated_kg!, i18n.language)}</b><span>{t("cnt.estimatedTile")}</span></a>}
             {["equipment", "component", "fraction"].map((k) => <div key={k} className="tile"><b>{fmtKg(sum.by_kind[k] ?? 0, i18n.language)}</b><span>{t(`site.ckind.${k}`)}</span></div>)}
           </div>
           <div className="chips">
@@ -655,7 +656,93 @@ function StockView() {
       {!lots ? <Loading /> : lots.length === 0 ? <Empty icon="📦" text={t("empty.lots")} hint={t("empty.lotsHint")} /> : (
         <div className="list" style={{ marginTop: ".5rem" }}>{lots.map((l) => <LotItem key={l.id} l={l} />)}</div>
       )}
+      {sum && <ExistingStock zones={sum.zones} />}
     </>
+  );
+}
+
+/** Stock that was already on site: typed in as an estimate, then corrected by counting one pile at a time. */
+function ExistingStock({ zones }: { zones: ZoneOut[] }) {
+  const { t, i18n } = useTranslation();
+  const { can } = useAuth();
+  const errText = useErrorText();
+  const [cats, setCats] = useState<CategoryOut[]>([]);
+  const [mode, setMode] = useState<"" | "opening" | "count">("");
+  const [f, setF] = useState({ category_id: "", zone_id: "", kg: "", note: "" });
+  const [prev, setPrev] = useState<CountPreview | null>(null);
+  const [hist, setHist] = useState<StockCountOut[]>([]);
+  const [msg, setMsg] = useState({ error: "", ok: "" });
+  const [busy, setBusy] = useState(false);
+  const manage = can("stock.manage");
+  const loadHist = useCallback(() => { get<StockCountOut[]>("/stock/counts?limit=10").then(setHist).catch(() => undefined); }, []);
+  useEffect(() => {
+    loadHist();
+    if (manage) get<CategoryOut[]>("/cargo-categories").then((c) => setCats(c.filter((x) => x.active))).catch(() => undefined);
+  }, [manage, loadHist]);
+  useEffect(() => {
+    setPrev(null);
+    if (mode === "count" && f.category_id && f.zone_id)
+      get<CountPreview>(`/stock/count-preview?zone_id=${f.zone_id}&category_id=${f.category_id}`).then(setPrev).catch(() => undefined);
+  }, [mode, f.category_id, f.zone_id]);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg({ error: "", ok: "" });
+    try {
+      if (mode === "opening") {
+        await post("/stock/opening", { category_id: f.category_id, zone_id: f.zone_id, kg: f.kg.replace(",", "."), note: f.note || null, estimated: true });
+        setMsg({ error: "", ok: t("cnt.openingDone") });
+      } else {
+        const c = await post<StockCountOut>("/stock/counts", { category_id: f.category_id, zone_id: f.zone_id, counted_kg: f.kg.replace(",", "."), note: f.note || null });
+        setMsg({ error: "", ok: t("cnt.countDone", { diff: fmtKg(c.diff_kg, i18n.language) }) });
+        loadHist();
+      }
+      setF({ ...f, kg: "", note: "" });
+      window.setTimeout(() => window.location.reload(), 1200);
+    } catch (err) { setMsg({ error: errText(err), ok: "" }); } finally { setBusy(false); }
+  };
+  if (!manage && hist.length === 0) return null;
+  return (
+    <div className="card" id="stoc-existent" style={{ marginTop: "1.2rem" }}>
+      <h2 style={{ marginTop: 0 }}>🧮 {t("cnt.title")}</h2>
+      <p className="muted small">{t("cnt.help")}</p>
+      {manage && <div className="gate-big two">
+        <button type="button" className={`bigbtn small ${mode === "opening" ? "on" : ""}`} onClick={() => setMode(mode === "opening" ? "" : "opening")}><span>📥</span>{t("cnt.opening")}</button>
+        <button type="button" className={`bigbtn small ${mode === "count" ? "on" : ""}`} onClick={() => setMode(mode === "count" ? "" : "count")}><span>⚖</span>{t("cnt.count")}</button>
+      </div>}
+      {mode && (
+        <form onSubmit={submit}>
+          <p className="small">{t(mode === "opening" ? "cnt.openingHelp" : "cnt.countHelp")}</p>
+          <label htmlFor="cc">{t("site.category")}</label>
+          <select id="cc" required value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}>
+            <option value="">—</option>{cats.map((c) => <option key={c.id} value={c.id}>{i18n.language === "en" ? c.name_en : c.name_ro}{c.waste_code ? ` (${c.waste_code})` : ""}</option>)}
+          </select>
+          <label htmlFor="cz">{t("site.zone")}</label>
+          <select id="cz" required value={f.zone_id} onChange={(e) => setF({ ...f, zone_id: e.target.value })}>
+            <option value="">—</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+          </select>
+          {prev && <div className="alert info">{t("cnt.appSays", { kg: fmtKg(prev.system_kg, i18n.language), n: prev.lots })}{Number(prev.estimated_kg) > 0 ? ` ${t("cnt.ofEstimated", { kg: fmtKg(prev.estimated_kg, i18n.language) })}` : ""}</div>}
+          <label htmlFor="ck">{t(mode === "opening" ? "cnt.estimatedKg" : "cnt.countedKg")}</label>
+          <input id="ck" className="biginput" inputMode="decimal" required value={f.kg} onChange={(e) => setF({ ...f, kg: e.target.value })} />
+          <label htmlFor="cn">{t("cnt.note")}</label>
+          <input id="cn" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t("cnt.notePh")} />
+          <Alert kind="error">{msg.error}</Alert>
+          <button className="btn block bignext" disabled={busy || !f.kg || !f.category_id || !f.zone_id}>{t(mode === "opening" ? "cnt.saveOpening" : "cnt.saveCount")}</button>
+        </form>
+      )}
+      <Alert kind="success">{msg.ok}</Alert>
+      {hist.length > 0 && <>
+        <h3>{t("cnt.history")}</h3>
+        <div className="list">{hist.map((h) => {
+          const d = Number(h.diff_kg);
+          return (
+            <div key={h.id} className="listitem">
+              <div className="row"><strong>{h.category.name} · {h.zone.name}</strong>
+                <span className={`badge ${d === 0 ? "ok" : Math.abs(d) <= Number(h.system_kg) * 0.02 ? "warn" : "bad"}`}>{d > 0 ? "+" : ""}{fmtKg(h.diff_kg, i18n.language)}</span></div>
+              <div className="muted small">{t("cnt.histLine", { sys: fmtKg(h.system_kg, i18n.language), found: fmtKg(h.counted_kg, i18n.language), who: h.counted_by.name, at: formatDateTime(h.counted_at, i18n.language) })}{h.note ? ` · ${h.note}` : ""}</div>
+            </div>
+          );
+        })}</div>
+      </>}
+    </div>
   );
 }
 
@@ -693,7 +780,7 @@ function LotItem({ l }: { l: LotOut }) {
   const { t, i18n } = useTranslation();
   return (
     <Link to={`/stoc/${l.id}`} className="listitem">
-      <div className="row"><strong>{l.code}</strong><span className={`badge ${lotClass(l.status)}`}>{t(`site.lstatus.${l.status}`)}</span></div>
+      <div className="row"><strong>{l.code}</strong><span className="chips">{l.estimated && <span className="badge warn">{t("cnt.estimatedBadge")}</span>}<span className={`badge ${lotClass(l.status)}`}>{t(`site.lstatus.${l.status}`)}</span></span></div>
       <div className="small"><CatName c={l.category} /> · <strong>{fmtKg(l.kg, i18n.language)}</strong>{l.pieces ? ` · ${l.pieces} buc` : ""}</div>
       <div className="muted small">{l.zone.name}{l.container ? ` · ${l.container.name}` : ""}{l.source_code ? ` · ${l.source_code}` : ""}</div>
     </Link>

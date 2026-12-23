@@ -5,6 +5,7 @@ import { get } from "../api/client";
 import type { IncidentOut, PriceSheetOut, RoleOut, TransportSummary } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Loading } from "../components/ui";
+import { Guide, useGuide } from "../components/Guide";
 import { TransportCard } from "./TransportsPage";
 import { PendingVisits } from "./GatePage";
 import type { RemovalOut, ShiftOut, SiatdPending } from "../api/types";
@@ -19,6 +20,7 @@ export default function HomePage() {
   const [pricesExpiring, setPricesExpiring] = useState<PriceSheetOut[]>([]);
   const [shift, setShift] = useState<ShiftOut | null>(null);
   const [removals, setRemovals] = useState<RemovalOut[]>([]);
+  const guide = useGuide();
 
   useEffect(() => {
     if (can("user.read")) get<RoleOut[]>("/roles").then(setRoles).catch(() => undefined);
@@ -43,6 +45,7 @@ export default function HomePage() {
       <h1>{t("home.hello", { name: user.full_name })}</h1>
       <div className="chips">{user.roles.map((r) => <span key={r} className="badge">{roleName(r)}</span>)}</div>
 
+      {guide.open && <Guide onClose={guide.close} />}
       <QuickActions />
 
       <h2>{t("home.todo")}</h2>
@@ -86,7 +89,7 @@ export default function HomePage() {
           </div>
         </>
       )}
-
+      {!guide.open && <button className="linkish guide-again" onClick={guide.show}>❓ {t("guide.again")}</button>}
     </>
   );
 }

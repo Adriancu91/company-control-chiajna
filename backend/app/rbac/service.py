@@ -1,7 +1,7 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.models import Permission, Role, RolePermission, User, UserPermissionOverride, UserRole
 from app.rbac.catalog import ADMIN_GUARD_PERMISSIONS, PERMISSIONS
@@ -17,6 +17,12 @@ def effective_permissions(user: User) -> set[str]:
     for ov in user.overrides:
         if ov.effect == "deny":
             perms.discard(ov.permission.code)
+    if "settings.manage" not in perms:
+        # gradual rollout: parts of the app switched off by an administrator do not exist
+        # for anyone else (screens, notifications and the API alike)
+        from app.operations.features import disabled_permissions
+
+        perms -= disabled_permissions(object_session(user))
     return perms
 
 
