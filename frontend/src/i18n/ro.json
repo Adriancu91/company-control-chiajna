@@ -61,13 +61,6 @@
   "home": {
     "hello": "Bună, {{name}}",
     "rolesLabel": "Rolurile tale",
-    "phaseNote": "Fazele 2–4 sunt active: transporturi, sigilii, marfă, prețuri, poartă, ieșiri de bunuri, ture de pază și incidente. Urmează:",
-    "upcoming": "Module în lucru",
-    "modules": {
-      "transports": "Transporturi și sigilii – Faza 2",
-      "cargo": "Marfă, cântăriri și prețuri – Faza 3",
-      "dashboard": "Panou, rapoarte, notificări – Faza 5"
-    },
     "adminShortcuts": "Administrare",
     "todo": "De făcut acum",
     "nothingTodo": "Nimic nu așteaptă după tine acum.",
@@ -77,7 +70,16 @@
     "shiftToStart": "Tura ta la {{post}} poate începe",
     "shiftActive": "Ești în tură la {{post}}",
     "removalsPending": "Ieșiri de bunuri de aprobat: {{n}}",
-    "removalsGate": "Ieșiri de bunuri de verificat la poartă: {{n}}"
+    "removalsGate": "Ieșiri de bunuri de verificat la poartă: {{n}}",
+    "qa": {
+      "gate": "Poarta",
+      "reception": "Recepție nouă",
+      "treatment": "Tratare",
+      "stock": "Stoc",
+      "transport": "Transport nou",
+      "problem": "Raportează o problemă",
+      "search": "Caută"
+    }
   },
   "users": {
     "title": "Utilizatori",
@@ -1377,5 +1379,16 @@
       "parking": "Parcare",
       "other": "Altele"
     }
+  },
+  "empty": {
+    "receptions": "Nicio recepție aici încă.",
+    "receptionsHint": "Când intră un camion cu marfă, apasă „Recepție nouă” sus: cântărești, alegi furnizorul și gata.",
+    "lots": "Niciun lot în această listă.",
+    "lotsHint": "Loturile apar singure după fiecare recepție sau tratare.",
+    "treatment": "Nicio tratare aici.",
+    "treatmentHint": "Alege mai sus ce faci (dezmembrare, sortare…) și pornește o tratare dintr-un lot.",
+    "transportsHint": "Apasă „Transport nou” ca să pregătești o livrare.",
+    "incidentsHint": "Totul e în regulă. Dacă vezi o problemă, apasă „Raportează o problemă” de pe ecranul principal.",
+    "notificationsHint": "Aici apare tot ce se întâmplă pe amplasament: intrări, recepții, livrări, probleme."
   }
 }

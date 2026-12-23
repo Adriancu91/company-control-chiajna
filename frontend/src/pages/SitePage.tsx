@@ -10,7 +10,7 @@ import type {
 import { useAuth } from "../auth/AuthContext";
 import { PhotoInput, openAttachment } from "../components/Photo";
 import { PdfButton, XLSX, downloadFile } from "../components/Pdf";
-import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 
 // ---------------------------------------------------------------- helpers
 
@@ -270,7 +270,7 @@ function ReceptionsList() {
         <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`site.rscope.${s}`)}</button>
       ))}</div>
       <Alert kind="error">{error}</Alert>
-      {!data ? <Loading /> : data.length === 0 ? <p className="muted">{t("site.none")}</p> : (
+      {!data ? <Loading /> : data.length === 0 ? <Empty icon="⚖" text={t("empty.receptions")} hint={can("reception.manage") ? t("empty.receptionsHint") : undefined} /> : (
         <div className="list" style={{ marginTop: ".6rem" }}>{data.map((r) => (
           <Link key={r.id} to={`/receptii/${r.id}`} className="listitem">
             <div className="row"><strong>{r.code}</strong><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
@@ -613,7 +613,7 @@ function StockView() {
         <button key={s} className={`chip ${status === s ? "on" : ""}`} onClick={() => setP("status", s === "on_site" ? "" : s)}>{t(`site.lstatus.${s}`)}</button>
       ))}</div>
       <Alert kind="error">{error}</Alert>
-      {!lots ? <Loading /> : lots.length === 0 ? <p className="muted">{t("site.none")}</p> : (
+      {!lots ? <Loading /> : lots.length === 0 ? <Empty icon="📦" text={t("empty.lots")} hint={t("empty.lotsHint")} /> : (
         <div className="list" style={{ marginTop: ".5rem" }}>{lots.map((l) => <LotItem key={l.id} l={l} />)}</div>
       )}
     </>
@@ -815,7 +815,7 @@ function TreatmentList() {
         <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`site.tscope.${s}`)}</button>
       ))}</div>
       <Alert kind="error">{error}</Alert>
-      {!data ? <Loading /> : data.length === 0 ? <p className="muted">{t("site.none")}</p> : (
+      {!data ? <Loading /> : data.length === 0 ? <Empty icon="🔧" text={t("empty.treatment")} hint={t("empty.treatmentHint")} /> : (
         <div className="list" style={{ marginTop: ".5rem" }}>{data.map((op) => (
           <Link key={op.id} to={`/tratare/${op.id}`} className="listitem">
             <div className="row"><strong>{op.code}</strong><span className={`badge ${opClass(op.status)}`}>{t(`site.ostatus.${op.status}`)}</span></div>

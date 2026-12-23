@@ -61,13 +61,6 @@
   "home": {
     "hello": "Hello, {{name}}",
     "rolesLabel": "Your roles",
-    "phaseNote": "Phases 2–4 are live: transports, seals, cargo, prices, gate, property removals, guard shifts and incidents. Next:",
-    "upcoming": "Modules in progress",
-    "modules": {
-      "transports": "Transports and seals – Phase 2",
-      "cargo": "Cargo, weighing and prices – Phase 3",
-      "dashboard": "Dashboard, reports, notifications – Phase 5"
-    },
     "adminShortcuts": "Administration",
     "todo": "To do now",
     "nothingTodo": "Nothing is waiting for you right now.",
@@ -77,7 +70,16 @@
     "shiftToStart": "Your shift at {{post}} can start",
     "shiftActive": "You are on duty at {{post}}",
     "removalsPending": "Property removals to approve: {{n}}",
-    "removalsGate": "Property removals to check at the gate: {{n}}"
+    "removalsGate": "Property removals to check at the gate: {{n}}",
+    "qa": {
+      "gate": "Gate",
+      "reception": "New reception",
+      "treatment": "Treatment",
+      "stock": "Stock",
+      "transport": "New transport",
+      "problem": "Report a problem",
+      "search": "Search"
+    }
   },
   "users": {
     "title": "Users",
@@ -1377,5 +1379,16 @@
       "parking": "Parking",
       "other": "Other"
     }
+  },
+  "empty": {
+    "receptions": "No receptions here yet.",
+    "receptionsHint": "When a truck with goods arrives, tap “New reception” above: weigh, pick the supplier, done.",
+    "lots": "No lots in this list.",
+    "lotsHint": "Lots appear on their own after each reception or treatment.",
+    "treatment": "No treatment here.",
+    "treatmentHint": "Pick what you do above (dismantling, sorting…) and start a treatment from a lot.",
+    "transportsHint": "Tap “New transport” to prepare a delivery.",
+    "incidentsHint": "All good. If you see a problem, tap “Report a problem” on the home screen.",
+    "notificationsHint": "Everything that happens on site shows up here: entries, receptions, deliveries, problems."
   }
 }

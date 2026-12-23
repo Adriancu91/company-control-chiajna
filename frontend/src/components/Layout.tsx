@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { get } from "../api/client";
@@ -12,6 +12,7 @@ export default function Layout() {
   const { can } = useAuth();
   const online = useOnline();
   const unread = useUnread();
+  const mod = moduleOf(useLocation().pathname);
 
   const admin = can("user.read") || can("role.manage") || can("audit.read") || can("nomenclature.manage") || can("settings.manage");
   const items = [
@@ -46,12 +47,12 @@ export default function Layout() {
       </header>
       {import.meta.env.VITE_DEMO === "1" && <DemoBanner switcher />}
       {!online && <div className="banner">{t("net.offline")}</div>}
-      <main>
+      <main data-mod={mod}>
         <Outlet />
       </main>
       <nav className="bottomnav" aria-label="main">
         {items.map((i) => (
-          <NavLink key={i.to} to={i.to} end={i.to === "/"}>
+          <NavLink key={i.to} to={i.to} end={i.to === "/"} data-mod={moduleOf(i.to)}>
             <span className="ic" aria-hidden>
               {i.icon}
             </span>
@@ -78,4 +79,16 @@ function useUnread() {
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("ccc:notifications", load); };
   }, []);
   return n;
+}
+
+/** Each part of the app has its own colour (see --mod in app.css), so people know where they are. */
+export function moduleOf(path: string): string {
+  const first = path.split("/")[1] ?? "";
+  const map: Record<string, string> = {
+    "": "home", amplasament: "site", panou: "site", jurnal: "site", atentionari: "site", ziua: "site",
+    receptii: "reception", stoc: "stock", tratare: "treatment", transporturi: "transport", preturi: "price",
+    paza: "gate", poarta: "gate", iesiri: "gate", ture: "gate", incidente: "incident",
+    cautare: "home", notificari: "home", admin: "admin", audit: "admin", profil: "admin", sincronizare: "admin",
+  };
+  return map[first] ?? "home";
 }

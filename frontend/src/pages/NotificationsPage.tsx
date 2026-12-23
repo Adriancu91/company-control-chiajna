@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { api, get, post, put } from "../api/client";
-import { Alert, formatDateTime, useErrorText } from "../components/ui";
+import { Alert, formatDateTime, useErrorText, Empty } from "../components/ui";
 
 interface Item { id: number; category: string; title: string; body: string | null; url: string | null; created_at: string; read: boolean }
 interface Inbox { unread: number; items: Item[] }
@@ -119,7 +119,7 @@ export default function NotificationsPage() {
         <h2>{t("ntf.inbox")}</h2>
         {box && box.unread > 0 && <button type="button" className="btn small secondary" onClick={async () => { await post("/notifications/read-all"); load(); }}>{t("ntf.readAll")}</button>}
       </div>
-      {box && box.items.length === 0 && <p className="muted">{t("ntf.empty")}</p>}
+      {box && box.items.length === 0 && <Empty icon="🔔" text={t("ntf.empty")} hint={t("empty.notificationsHint")} />}
       <div className="list">
         {box?.items.map((n) => (
           <button type="button" key={n.id} className={`listitem file ${n.read ? "" : "unread"}`} onClick={() => open(n)}>

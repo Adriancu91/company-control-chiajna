@@ -5,7 +5,7 @@ import { api, get, post } from "../api/client";
 import type { AttachmentOut, RemovalItem, RemovalOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthImage, PhotoInput } from "../components/Photo";
-import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 
 export const removalClass = (s: string) =>
   s === "completed" ? "ok" : s === "rejected" || s === "cancelled" ? "bad" : s === "approved" ? "" : "warn";
@@ -46,7 +46,7 @@ export default function RemovalsPage() {
         {scopes.map((s) => <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`rem.scope.${s}`)}</button>)}
       </div>
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <p className="muted">{t("rem.none")}</p> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="📦" text={t("rem.none")} /> : (
         <div className="list" style={{ marginTop: ".6rem" }}>
           {items.map((r) => (
             <Link key={r.id} to={`/iesiri/${r.id}`} className="listitem removal">

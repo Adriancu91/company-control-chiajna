@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { get, post } from "../api/client";
 import type { IncidentOut, Ref, TransportDetail } from "../api/types";
 import { AuthImage } from "../components/Photo";
-import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 
 const sevClass = (s: string) => (s === "high" ? "bad" : s === "medium" ? "warn" : "");
 
@@ -29,7 +29,7 @@ export default function IncidentsPage() {
         ))}
       </div>
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <p className="muted">{t("inc.empty")}</p> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="✅" text={t("inc.empty")} hint={t("empty.incidentsHint")} /> : (
         <div className="list" style={{ marginTop: ".8rem" }}>
           {items.map((i) => (
             <Link key={i.id} to={`/incidente/${i.id}`} className="listitem">

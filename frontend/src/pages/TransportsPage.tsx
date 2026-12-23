@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { get } from "../api/client";
 import type { TransportSummary } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
-import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 import { statusClass } from "./transportUtil";
 
 const FILTERS: Record<string, string> = {
@@ -64,7 +64,7 @@ export default function TransportsPage() {
       </div>
       <input style={{ marginTop: ".6rem" }} placeholder={t("tr.search")} value={q} onChange={(e) => setQ(e.target.value)} />
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <p className="muted">{t("tr.empty")}</p> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="🚚" text={t("tr.empty")} hint={can("transport.create") ? t("empty.transportsHint") : undefined} /> : (
         <div className="list" style={{ marginTop: ".8rem" }}>
           {items.map((x) => <TransportCard key={x.id} t={x} />)}
         </div>

@@ -43,12 +43,12 @@ export default function HomePage() {
       <h1>{t("home.hello", { name: user.full_name })}</h1>
       <div className="chips">{user.roles.map((r) => <span key={r} className="badge">{roleName(r)}</span>)}</div>
 
+      <QuickActions />
+
       <h2>{t("home.todo")}</h2>
       {!todo ? <Loading /> : todo.length === 0 ? <div className="alert success">{t("home.nothingTodo")}</div> : (
         <div className="list">{todo.map((x) => <TransportCard key={x.id} t={x} />)}</div>
       )}
-      {can("site.read") && <Link className="btn block live-btn" style={{ marginTop: ".8rem" }} to="/panou">📡 {t("live.title")}</Link>}
-      {can("transport.create") && <Link className="btn block" style={{ marginTop: ".8rem" }} to="/transporturi/nou">+ {t("tr.new")}</Link>}
 
       {shift && (shift.can_start || shift.status === "active") && (
         <Link className="listitem row" to="/ture" style={{ marginTop: ".8rem" }}>
@@ -86,13 +86,33 @@ export default function HomePage() {
         </>
       )}
 
-      <h2>{t("home.upcoming")}</h2>
-      <div className="alert info">{t("home.phaseNote")}</div>
-      <div className="list">
-        {(["dashboard"] as const).map((m) => (
-          <div key={m} className="listitem row"><span>{t(`home.modules.${m}`)}</span><span className="badge warn">⏳</span></div>
-        ))}
-      </div>
     </>
+  );
+}
+
+/** The few things this person does every day, as big coloured buttons: one tap, no menus. */
+function QuickActions() {
+  const { t } = useTranslation();
+  const { can } = useAuth();
+  const items = [
+    { to: "/poarta", icon: "🚧", label: t("home.qa.gate"), mod: "gate", show: can("visitor.register") },
+    { to: "/receptii/nou", icon: "⚖", label: t("home.qa.reception"), mod: "reception", show: can("reception.manage") },
+    { to: "/tratare", icon: "🔧", label: t("home.qa.treatment"), mod: "treatment", show: can("treatment.operate") },
+    { to: "/stoc", icon: "📦", label: t("home.qa.stock"), mod: "stock", show: can("stock.read") || can("stock.manage") },
+    { to: "/transporturi/nou", icon: "🚚", label: t("home.qa.transport"), mod: "transport", show: can("transport.create") },
+    { to: "/panou", icon: "📡", label: t("live.title"), mod: "site", show: can("site.read") },
+    { to: "/incidente/nou", icon: "⚠", label: t("home.qa.problem"), mod: "incident", show: can("incident.report") },
+    { to: "/cautare", icon: "🔍", label: t("home.qa.search"), mod: "home", show: import.meta.env.VITE_DEMO !== "1" },
+  ].filter((x) => x.show);
+  if (items.length === 0) return null;
+  return (
+    <div className="quick">
+      {items.map((x) => (
+        <Link key={x.to} to={x.to} className="qa" data-mod={x.mod}>
+          <span className="qa-ic" aria-hidden>{x.icon}</span>
+          <span>{x.label}</span>
+        </Link>
+      ))}
+    </div>
   );
 }

@@ -66,3 +66,15 @@ export function Loading() {
   const { t } = useTranslation();
   return <p className="muted">{t("common.loading")}</p>;
 }
+
+/** A friendly empty list: a big icon, what it means, and what to do next. */
+export function Empty({ icon, text, hint, action }: { icon: string; text: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <span className="empty-ic" aria-hidden>{icon}</span>
+      <strong>{text}</strong>
+      {hint && <span className="muted">{hint}</span>}
+      {action}
+    </div>
+  );
+}
