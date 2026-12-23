@@ -67,9 +67,9 @@ def main(argv: list[str]) -> None:
     if "--once" in argv:
         log.info("run: %s", run_once())
         return
-    last = 0.0
+    last: float | None = None  # run the checks at once on start (the health check waits for it)
     while True:
-        if time.monotonic() - last >= INTERVAL_SECONDS:
+        if last is None or time.monotonic() - last >= INTERVAL_SECONDS:
             last = time.monotonic()
             try:
                 log.info("run: %s", run_once())
