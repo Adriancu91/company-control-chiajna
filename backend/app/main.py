@@ -20,6 +20,7 @@ from app.operations.documents import router as documents_router
 from app.operations.gate import router as gate_router
 from app.operations.incidents import router as incidents_router
 from app.operations.nomenclature import router as nomenclature_router
+from app.operations.notifications import router as notifications_router
 from app.operations.pdfs import router as pdfs_router
 from app.operations.prices import router as prices_router
 from app.operations.receptions import router as receptions_router
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     api.include_router(documents_router)
     api.include_router(settings_router)
     api.include_router(search_router)
+    api.include_router(notifications_router)
     app.include_router(api)
 
     @app.get("/healthz", include_in_schema=False)

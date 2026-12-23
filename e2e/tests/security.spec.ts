@@ -90,6 +90,11 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await expect(ap.getByText(/Istoricul mașinii B-55-VIZ/)).toBeVisible();
   await expect(ap.locator(".listitem", { hasText: visitor }).first()).toContainText("A ieșit");
 
+  // management was told about the entry and the exit, without anyone having to call
+  await ap.goto("/notificari");
+  await expect(ap.getByText(new RegExp(`Intrare: ${visitor}`)).first()).toBeVisible();
+  await expect(ap.getByText(new RegExp(`Ieșire: ${visitor}`)).first()).toBeVisible();
+
   // next time the visitor is found by name and no new ID card photo is needed
   await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
   await gd.locator("#gname").fill(visitor.slice(0, 12));

@@ -35,6 +35,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/healthz/],
         // API responses are never cached by the service worker (authenticated, per-user data).
         runtimeCaching: [],
+        // phone notifications (push + tap to open); not in the demo build
+        importScripts: demo ? [] : ["push-sw.js"],
       },
     }),
   ],

@@ -92,6 +92,10 @@ def record(
     ev.hash = compute_hash(prev_hash, _payload(ev))
     db.add(ev)
     db.flush()
+    from app.operations.news import NEWS_ACTIONS, news
+
+    if action in NEWS_ACTIONS:
+        news(db, action, entity_id, ev.after, actor)
     return ev
 
 

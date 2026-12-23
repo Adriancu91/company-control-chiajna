@@ -1317,5 +1317,35 @@
       "removal": "Ieșire bunuri",
       "partner": "Partener"
     }
+  },
+  "ntf": {
+    "title": "Notificări",
+    "phone": "Pe acest telefon",
+    "onHere": "Notificările sunt pornite pe acest telefon.",
+    "offHere": "Pornește notificările ca să afli pe loc ce se întâmplă la punctul de lucru, chiar dacă aplicația e închisă.",
+    "turnOn": "Pornește notificările",
+    "turnOff": "Oprește pe acest telefon",
+    "test": "Trimite o probă",
+    "testSent": "Proba pleacă în câteva secunde.",
+    "enabled": "Gata: notificările sunt pornite.",
+    "denied": "Telefonul nu a permis notificările. Le poți permite din setările telefonului.",
+    "serverOff": "Serverul nu are notificările pornite.",
+    "unsupported": "Acest browser nu poate primi notificări. Lista de mai jos se actualizează singură.",
+    "iosInstall": "Pe iPhone: în Safari apasă Partajează → „Adaugă pe ecranul principal”, apoi deschide aplicația de pe ecran și revino aici.",
+    "devices_one": "{{count}} telefon primește notificările tale.",
+    "devices_few": "{{count}} telefoane primesc notificările tale.",
+    "devices_other": "{{count}} de telefoane primesc notificările tale.",
+    "what": "Ce vrei să afli",
+    "inbox": "Ce s-a întâmplat",
+    "readAll": "Marchează citite",
+    "empty": "Nimic nou deocamdată.",
+    "new": "nou",
+    "cat": {
+      "incident": "Incidente (diferențe la cântar, lipsă stoc, tură neîncepută…)",
+      "gate": "Intrări și ieșiri pe poartă",
+      "reception": "Recepții finalizate",
+      "transport": "Transporturi: plecare, sosire, încheiere",
+      "stock": "Tratare închisă și ziua închisă"
+    }
   }
 }

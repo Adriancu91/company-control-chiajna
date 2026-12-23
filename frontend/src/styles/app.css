@@ -329,3 +329,7 @@ a.tile { color: inherit; text-decoration: none; }
 .doclist .doc:first-child { border-top: 0; }
 .doclist .doc .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ok-text { color: var(--ok); }
+.listitem.unread { border-left: 4px solid var(--warn); }
+.me.bell { position: relative; }
+.bell .count { position: absolute; top: -4px; right: -6px; background: var(--bad); color: #fff; border-radius: 999px; font-size: .65rem; font-weight: 800; min-width: 1.1rem; height: 1.1rem; line-height: 1.1rem; text-align: center; padding: 0 .2rem; }

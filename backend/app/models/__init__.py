@@ -16,6 +16,7 @@ from app.models.identity import (
     UserPermissionOverride,
     UserRole,
 )
+from app.models.notify import Notification, NotificationPref, PushSubscription
 from app.models.operations import (
     Approval,
     Attachment,
@@ -81,6 +82,9 @@ __all__ = [
     "SealVerification",
     "Transport",
     "TransportDocument",
+    "Notification",
+    "NotificationPref",
+    "PushSubscription",
     "TransportStatusHistory",
     "Vehicle",
     "PropertyRemovalItem",

@@ -1317,5 +1317,35 @@
       "removal": "Property removal",
       "partner": "Partner"
     }
+  },
+  "ntf": {
+    "title": "Notifications",
+    "phone": "On this phone",
+    "onHere": "Notifications are on for this phone.",
+    "offHere": "Turn notifications on to know at once what happens at the work point, even with the app closed.",
+    "turnOn": "Turn notifications on",
+    "turnOff": "Turn off on this phone",
+    "test": "Send a test",
+    "testSent": "The test goes out in a few seconds.",
+    "enabled": "Done: notifications are on.",
+    "denied": "The phone did not allow notifications. You can allow them in the phone settings.",
+    "serverOff": "Notifications are not enabled on the server.",
+    "unsupported": "This browser cannot receive notifications. The list below refreshes by itself.",
+    "iosInstall": "On iPhone: in Safari tap Share → “Add to Home Screen”, open the app from the screen and come back here.",
+    "devices_one": "{{count}} phone receives your notifications.",
+    "devices_few": "{{count}} phones receive your notifications.",
+    "devices_other": "{{count}} phones receive your notifications.",
+    "what": "What you want to know",
+    "inbox": "What happened",
+    "readAll": "Mark as read",
+    "empty": "Nothing new yet.",
+    "new": "new",
+    "cat": {
+      "incident": "Incidents (scale differences, stock shortage, shift not started…)",
+      "gate": "Gate entries and exits",
+      "reception": "Finalized receptions",
+      "transport": "Transports: departure, arrival, completion",
+      "stock": "Treatment closed and day closed"
+    }
   }
 }

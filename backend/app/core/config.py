@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     visit_purposes_without_authorization: list[str] = ["delivery"]
     # PDF documents: DejaVu fonts (all Romanian letters); the image installs fonts-dejavu-core
     pdf_font_dir: str = "/usr/share/fonts/truetype/dejavu"
+    # contact sent to push services with every notification: mailto:… or https://host (no path)
+    push_subject: str = "https://adriancu91.github.io"
+    push_enabled: bool = True
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":

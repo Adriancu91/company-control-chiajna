@@ -12,9 +12,10 @@ import time
 from pathlib import Path
 
 from app.core.db import get_sessionmaker
-from app.jobs import run_all
+from app.jobs import run_all, send_pushes
 
 INTERVAL_SECONDS = 300
+PUSH_SECONDS = 5  # phone notifications go out within a few seconds
 # Touched after every successful run; the container health check looks at its age.
 HEARTBEAT = Path(os.environ.get("CCC_WORKER_HEARTBEAT", "/tmp/ccc-worker-heartbeat"))  # noqa: S108 (container-private /tmp)
 log = logging.getLogger("ccc.worker")
@@ -44,6 +45,21 @@ def run_once() -> dict[str, int]:
         db.close()
 
 
+def push_once() -> int:
+    db = get_sessionmaker()()
+    try:
+        n = send_pushes(db)
+        db.commit()
+        if n:
+            log.info("pushed %s", n)
+        return n
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def main(argv: list[str]) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     if "--health" in argv:
@@ -51,13 +67,20 @@ def main(argv: list[str]) -> None:
     if "--once" in argv:
         log.info("run: %s", run_once())
         return
+    last = 0.0
     while True:
+        if time.monotonic() - last >= INTERVAL_SECONDS:
+            last = time.monotonic()
+            try:
+                log.info("run: %s", run_once())
+                beat()
+            except Exception:  # keep the loop alive; the next run retries
+                log.exception("scheduled checks failed")
         try:
-            log.info("run: %s", run_once())
-            beat()
-        except Exception:  # keep the loop alive; the next run retries
-            log.exception("scheduled checks failed")
-        time.sleep(INTERVAL_SECONDS)
+            push_once()
+        except Exception:
+            log.exception("sending notifications failed")
+        time.sleep(PUSH_SECONDS)
 
 
 if __name__ == "__main__":

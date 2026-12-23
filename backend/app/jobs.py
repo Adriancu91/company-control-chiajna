@@ -137,3 +137,9 @@ def run_all(db: Session, now: datetime | None = None) -> dict[str, int]:
         "anonymized": anonymize_visitors(db, now),
         "gate_photos_deleted": delete_gate_photos(db, now),
     }
+
+
+def send_pushes(db: Session) -> int:
+    from app.operations.notifications import send_pending
+
+    return send_pending(db)
