@@ -1,0 +1,596 @@
+{
+ "permissions": [
+  {
+   "code": "user.read",
+   "module": "admin",
+   "description_ro": "Vizualizare utilizatori",
+   "description_en": "View users"
+  },
+  {
+   "code": "user.manage",
+   "module": "admin",
+   "description_ro": "Administrare utilizatori",
+   "description_en": "Manage users"
+  },
+  {
+   "code": "role.manage",
+   "module": "admin",
+   "description_ro": "Administrare roluri și permisiuni",
+   "description_en": "Manage roles and permissions"
+  },
+  {
+   "code": "settings.manage",
+   "module": "admin",
+   "description_ro": "Administrare setări",
+   "description_en": "Manage settings"
+  },
+  {
+   "code": "nomenclature.manage",
+   "module": "admin",
+   "description_ro": "Administrare nomenclatoare",
+   "description_en": "Manage master data"
+  },
+  {
+   "code": "transport.read",
+   "module": "transports",
+   "description_ro": "Vizualizare transporturi",
+   "description_en": "View transports"
+  },
+  {
+   "code": "transport.create",
+   "module": "transports",
+   "description_ro": "Creare transport",
+   "description_en": "Create transport"
+  },
+  {
+   "code": "transport.edit",
+   "module": "transports",
+   "description_ro": "Editare transport",
+   "description_en": "Edit transport"
+  },
+  {
+   "code": "transport.assign",
+   "module": "transports",
+   "description_ro": "Atribuire transport",
+   "description_en": "Assign transport"
+  },
+  {
+   "code": "transport.cancel",
+   "module": "transports",
+   "description_ro": "Anulare transport",
+   "description_en": "Cancel transport"
+  },
+  {
+   "code": "transport.submit",
+   "module": "transports",
+   "description_ro": "Trimitere transport",
+   "description_en": "Submit transport"
+  },
+  {
+   "code": "transport.gate_exit",
+   "module": "transports",
+   "description_ro": "Confirmare ieșire pe poartă",
+   "description_en": "Confirm gate exit"
+  },
+  {
+   "code": "seal.register",
+   "module": "seals",
+   "description_ro": "Înregistrare sigiliu",
+   "description_en": "Register seal"
+  },
+  {
+   "code": "seal.photo",
+   "module": "seals",
+   "description_ro": "Fotografie sigiliu",
+   "description_en": "Seal photo"
+  },
+  {
+   "code": "seal.verify_origin",
+   "module": "seals",
+   "description_ro": "Verificare sigiliu la plecare",
+   "description_en": "Verify seal at origin"
+  },
+  {
+   "code": "seal.verify_destination",
+   "module": "seals",
+   "description_ro": "Verificare sigiliu la destinație",
+   "description_en": "Verify seal at destination"
+  },
+  {
+   "code": "cargo.read",
+   "module": "cargo",
+   "description_ro": "Vizualizare marfă",
+   "description_en": "View cargo"
+  },
+  {
+   "code": "cargo.edit",
+   "module": "cargo",
+   "description_ro": "Editare marfă",
+   "description_en": "Edit cargo"
+  },
+  {
+   "code": "cargo.weigh",
+   "module": "cargo",
+   "description_ro": "Înregistrare cântărire",
+   "description_en": "Record weighing"
+  },
+  {
+   "code": "cargo.submit",
+   "module": "cargo",
+   "description_ro": "Trimitere documentație marfă",
+   "description_en": "Submit cargo documentation"
+  },
+  {
+   "code": "cargo.approve",
+   "module": "cargo",
+   "description_ro": "Aprobare documentație marfă",
+   "description_en": "Approve cargo documentation"
+  },
+  {
+   "code": "price.read",
+   "module": "pricing",
+   "description_ro": "Vizualizare prețuri",
+   "description_en": "View prices"
+  },
+  {
+   "code": "price.propose",
+   "module": "pricing",
+   "description_ro": "Propunere preț",
+   "description_en": "Propose price"
+  },
+  {
+   "code": "price.approve",
+   "module": "pricing",
+   "description_ro": "Aprobare preț",
+   "description_en": "Approve price"
+  },
+  {
+   "code": "price.read_value",
+   "module": "pricing",
+   "description_ro": "Vizualizare valoare transport",
+   "description_en": "View transport value"
+  },
+  {
+   "code": "delivery.announce",
+   "module": "delivery",
+   "description_ro": "Anunțare livrare",
+   "description_en": "Announce delivery"
+  },
+  {
+   "code": "delivery.verify",
+   "module": "delivery",
+   "description_ro": "Verificare livrare",
+   "description_en": "Verify delivery"
+  },
+  {
+   "code": "delivery.confirm",
+   "module": "delivery",
+   "description_ro": "Confirmare recepție",
+   "description_en": "Confirm reception"
+  },
+  {
+   "code": "departure.approve",
+   "module": "approvals",
+   "description_ro": "Aprobare plecare",
+   "description_en": "Approve departure"
+  },
+  {
+   "code": "documentation.approve",
+   "module": "approvals",
+   "description_ro": "Aprobare documentație",
+   "description_en": "Approve documentation"
+  },
+  {
+   "code": "visitor.register",
+   "module": "gate",
+   "description_ro": "Înregistrare vizitator",
+   "description_en": "Register visitor"
+  },
+  {
+   "code": "visitor.read",
+   "module": "gate",
+   "description_ro": "Vizualizare vizitatori",
+   "description_en": "View visitors"
+  },
+  {
+   "code": "visitor.authorize",
+   "module": "gate",
+   "description_ro": "Autorizare vizitator",
+   "description_en": "Authorize visitor"
+  },
+  {
+   "code": "visitor.read_id",
+   "module": "gate",
+   "description_ro": "Vizualizare poză buletin",
+   "description_en": "View ID card photo"
+  },
+  {
+   "code": "vehicle_exception.approve",
+   "module": "gate",
+   "description_ro": "Aprobare excepție vehicul",
+   "description_en": "Approve vehicle exception"
+  },
+  {
+   "code": "removal.request",
+   "module": "removals",
+   "description_ro": "Cerere ieșire bunuri",
+   "description_en": "Request property removal"
+  },
+  {
+   "code": "removal.approve",
+   "module": "removals",
+   "description_ro": "Aprobare ieșire bunuri",
+   "description_en": "Approve property removal"
+  },
+  {
+   "code": "removal.gate_check",
+   "module": "removals",
+   "description_ro": "Verificare ieșire la poartă",
+   "description_en": "Gate check removal"
+  },
+  {
+   "code": "removal.read",
+   "module": "removals",
+   "description_ro": "Vizualizare ieșiri bunuri",
+   "description_en": "View property removals"
+  },
+  {
+   "code": "shift.read",
+   "module": "security",
+   "description_ro": "Vizualizare ture",
+   "description_en": "View shifts"
+  },
+  {
+   "code": "shift.manage",
+   "module": "security",
+   "description_ro": "Planificare ture",
+   "description_en": "Plan shifts"
+  },
+  {
+   "code": "shift.start_end",
+   "module": "security",
+   "description_ro": "Începere/predare tură proprie",
+   "description_en": "Start/end own shift"
+  },
+  {
+   "code": "security_log.write",
+   "module": "security",
+   "description_ro": "Jurnal pază",
+   "description_en": "Write security log"
+  },
+  {
+   "code": "incident.report",
+   "module": "incidents",
+   "description_ro": "Raportare incident",
+   "description_en": "Report incident"
+  },
+  {
+   "code": "incident.read",
+   "module": "incidents",
+   "description_ro": "Vizualizare incidente",
+   "description_en": "View incidents"
+  },
+  {
+   "code": "incident.investigate",
+   "module": "incidents",
+   "description_ro": "Investigare incident",
+   "description_en": "Investigate incident"
+  },
+  {
+   "code": "incident.approve_closure",
+   "module": "incidents",
+   "description_ro": "Aprobare închidere incident",
+   "description_en": "Approve incident closure"
+  },
+  {
+   "code": "site.read",
+   "module": "site",
+   "description_ro": "Vizualizare amplasament și jurnalul zilei",
+   "description_en": "View site and day log"
+  },
+  {
+   "code": "stock.read",
+   "module": "site",
+   "description_ro": "Vizualizare stoc",
+   "description_en": "View stock"
+  },
+  {
+   "code": "stock.manage",
+   "module": "site",
+   "description_ro": "Gestionare stoc (mutare, blocare, rezervare)",
+   "description_en": "Manage stock"
+  },
+  {
+   "code": "reception.manage",
+   "module": "site",
+   "description_ro": "Fișe de recepție",
+   "description_en": "Reception sheets"
+  },
+  {
+   "code": "treatment.operate",
+   "module": "site",
+   "description_ro": "Operațiuni de tratare",
+   "description_en": "Treatment operations"
+  },
+  {
+   "code": "day.close",
+   "module": "site",
+   "description_ro": "Închiderea zilei",
+   "description_en": "Close the day"
+  },
+  {
+   "code": "dashboard.view",
+   "module": "dashboard",
+   "description_ro": "Panou management",
+   "description_en": "Management dashboard"
+  },
+  {
+   "code": "report.export",
+   "module": "dashboard",
+   "description_ro": "Export rapoarte",
+   "description_en": "Export reports"
+  },
+  {
+   "code": "audit.read",
+   "module": "audit",
+   "description_ro": "Vizualizare audit",
+   "description_en": "View audit"
+  },
+  {
+   "code": "attachment.upload",
+   "module": "files",
+   "description_ro": "Încărcare fișiere",
+   "description_en": "Upload files"
+  },
+  {
+   "code": "attachment.read",
+   "module": "files",
+   "description_ro": "Vizualizare fișiere",
+   "description_en": "View files"
+  }
+ ],
+ "roles": [
+  {
+   "code": "admin",
+   "name_ro": "Administrator",
+   "name_en": "Administrator",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "audit.read",
+    "cargo.approve",
+    "cargo.edit",
+    "cargo.read",
+    "cargo.submit",
+    "cargo.weigh",
+    "dashboard.view",
+    "day.close",
+    "delivery.announce",
+    "delivery.confirm",
+    "delivery.verify",
+    "departure.approve",
+    "documentation.approve",
+    "incident.approve_closure",
+    "incident.investigate",
+    "incident.read",
+    "incident.report",
+    "nomenclature.manage",
+    "price.approve",
+    "price.propose",
+    "price.read",
+    "price.read_value",
+    "reception.manage",
+    "removal.approve",
+    "removal.gate_check",
+    "removal.read",
+    "removal.request",
+    "report.export",
+    "role.manage",
+    "seal.photo",
+    "seal.register",
+    "seal.verify_destination",
+    "seal.verify_origin",
+    "settings.manage",
+    "shift.manage",
+    "shift.read",
+    "site.read",
+    "stock.manage",
+    "stock.read",
+    "transport.assign",
+    "transport.cancel",
+    "transport.create",
+    "transport.edit",
+    "transport.gate_exit",
+    "transport.read",
+    "transport.submit",
+    "treatment.operate",
+    "user.manage",
+    "user.read",
+    "vehicle_exception.approve",
+    "visitor.authorize",
+    "visitor.read",
+    "visitor.read_id",
+    "visitor.register"
+   ]
+  },
+  {
+   "code": "logistics_manager",
+   "name_ro": "Manager logistică",
+   "name_en": "Logistics Manager",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "cargo.approve",
+    "cargo.edit",
+    "cargo.read",
+    "cargo.submit",
+    "cargo.weigh",
+    "dashboard.view",
+    "day.close",
+    "delivery.announce",
+    "departure.approve",
+    "documentation.approve",
+    "incident.investigate",
+    "incident.read",
+    "incident.report",
+    "nomenclature.manage",
+    "price.read",
+    "price.read_value",
+    "reception.manage",
+    "removal.request",
+    "report.export",
+    "seal.photo",
+    "seal.register",
+    "seal.verify_origin",
+    "site.read",
+    "stock.manage",
+    "stock.read",
+    "transport.assign",
+    "transport.cancel",
+    "transport.create",
+    "transport.edit",
+    "transport.read",
+    "transport.submit",
+    "treatment.operate",
+    "user.read",
+    "visitor.authorize"
+   ]
+  },
+  {
+   "code": "receptionist",
+   "name_ro": "Recepționer",
+   "name_en": "Receptionist",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "cargo.edit",
+    "cargo.read",
+    "cargo.submit",
+    "cargo.weigh",
+    "incident.read",
+    "incident.report",
+    "reception.manage",
+    "removal.request",
+    "site.read",
+    "stock.manage",
+    "stock.read",
+    "transport.read",
+    "treatment.operate",
+    "visitor.authorize",
+    "visitor.read"
+   ]
+  },
+  {
+   "code": "commercial_negotiator",
+   "name_ro": "Negociator comercial",
+   "name_en": "Commercial Negotiator",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "dashboard.view",
+    "incident.read",
+    "incident.report",
+    "nomenclature.manage",
+    "price.propose",
+    "price.read",
+    "price.read_value",
+    "removal.request",
+    "report.export",
+    "stock.read",
+    "transport.read"
+   ]
+  },
+  {
+   "code": "driver",
+   "name_ro": "Șofer",
+   "name_en": "Driver",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "incident.read",
+    "incident.report",
+    "removal.request",
+    "seal.photo",
+    "seal.register",
+    "transport.read"
+   ]
+  },
+  {
+   "code": "security_guard",
+   "name_ro": "Agent pază",
+   "name_en": "Security Guard",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "incident.read",
+    "incident.report",
+    "removal.gate_check",
+    "removal.read",
+    "removal.request",
+    "seal.verify_origin",
+    "security_log.write",
+    "shift.read",
+    "shift.start_end",
+    "site.read",
+    "transport.gate_exit",
+    "transport.read",
+    "visitor.read",
+    "visitor.register"
+   ]
+  },
+  {
+   "code": "delivery_rep",
+   "name_ro": "Reprezentant livrare",
+   "name_en": "Delivery Representative",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "delivery.confirm",
+    "delivery.verify",
+    "incident.read",
+    "incident.report",
+    "removal.request",
+    "seal.verify_destination",
+    "transport.read"
+   ]
+  },
+  {
+   "code": "management_approver",
+   "name_ro": "Aprobator management",
+   "name_en": "Management Approver",
+   "permissions": [
+    "attachment.read",
+    "attachment.upload",
+    "audit.read",
+    "cargo.approve",
+    "cargo.read",
+    "dashboard.view",
+    "day.close",
+    "departure.approve",
+    "documentation.approve",
+    "incident.approve_closure",
+    "incident.investigate",
+    "incident.read",
+    "incident.report",
+    "price.approve",
+    "price.read",
+    "price.read_value",
+    "removal.approve",
+    "removal.read",
+    "removal.request",
+    "report.export",
+    "shift.manage",
+    "shift.read",
+    "site.read",
+    "stock.read",
+    "transport.cancel",
+    "transport.read",
+    "user.read",
+    "vehicle_exception.approve",
+    "visitor.authorize",
+    "visitor.read",
+    "visitor.read_id"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$CCC_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Optional site-specific snippets (e.g. an extra basic-auth gate for the TEST
+	# environment) are mounted into /etc/caddy/extra on the server, never committed.
+	import /etc/caddy/extra/*.caddy
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), geolocation=(), microphone=()"
+		X-Robots-Tag "noindex, nofollow"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	request_body /api/* {
+		max_size 30MB
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/www
+		@immutable path /assets/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		@nocache path /sw.js /index.html /manifest.webmanifest /registerSW.js
+		header @nocache Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

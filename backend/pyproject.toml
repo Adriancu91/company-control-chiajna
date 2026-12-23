@@ -1,0 +1,68 @@
+[project]
+name = "company-control-backend"
+version = "0.1.0"
+description = "Company Control Chiajna – backend API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.168,<1",
+  "uvicorn[standard]>=0.57",
+  "gunicorn>=27",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "email-validator>=2.4",
+  "sqlalchemy>=2.1,<2.2",
+  "psycopg[binary]>=3.3,<4",
+  "alembic>=1.20,<2",
+  "argon2-cffi>=25.1",
+  "pyjwt>=2.15,<3",
+  "pyotp>=2.12,<3",
+  "python-multipart>=0.0.34",
+  "boto3>=1.45,<2",
+  "fpdf2>=2.8,<3",
+  "segno>=1.6,<2",
+  "pywebpush>=2.5,<3",
+  "openpyxl>=3.1,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "httpx>=0.29",
+  "ruff>=0.17",
+  "mypy>=2.4",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "N"]
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S608"]
+"migrations/versions/*" = ["E501", "E402", "S608"]
+"app/seed.py" = ["S105", "S106"]
+# document layouts: form labels are long legal texts, kept on one line to read like the form
+"app/operations/doc_pdf.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]

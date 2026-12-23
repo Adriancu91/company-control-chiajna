@@ -31,7 +31,7 @@ Motivul principal: dacă testăm de la început pe **aceeași rețetă Docker Co
 
 1. Un **domeniu** (sau subdomeniu) pentru test, ex. `control-test.<domeniul-firmei>.ro`. Alternativ un domeniu nou dedicat testului.
 2. Un **cont de hosting** (VPS) pe numele companiei. Costul pentru un VPS mic (2 vCPU, 4 GB RAM) plus stocare de obiecte este de ordinul a câțiva zeci de lei/lună – se confirmă la alegere.
-3. Acces la setările **GitHub Environments** pentru a pune secretele de deploy (cheie SSH, parole DB) – acestea stau în GitHub Secrets, nu în cod.
+3. ~~Secrete de deploy în GitHub~~ – nu mai sunt necesare: serverul își ia singur versiunile noi (ADR 0006).
 
 ### Protecția accesului în test
 
@@ -46,7 +46,7 @@ Motivul principal: dacă testăm de la început pe **aceeași rețetă Docker Co
 |---|---|---|
 | `ci.yml` | fiecare PR și push | ruff + mypy (backend), eslint + tsc (frontend), pytest cu PostgreSQL real în container, vitest, build PWA, teste Playwright pe viewport-uri Android/iPhone |
 | `security.yml` | fiecare PR + săptămânal | **gitleaks** (scanare secrete în tot istoricul), `pip-audit`, `npm audit`, **Trivy** pe imaginile Docker, CodeQL (gratuit pentru depozite publice) |
-| `deploy-staging.yml` | merge în `main` | build imagini → GHCR → deploy pe VPS prin SSH (GitHub Environment `staging` cu aprobare obligatorie) → migrații Alembic → smoke test pe `/healthz` |
+| Deploy (pe server, nu în GitHub) | merge în `main` + CI verde | timerul `ccc-update` de pe server construiește și pornește noua versiune, rulează migrațiile și revine automat dacă nu e sănătoasă – vezi [ADR 0006](../adr/0006-deploy-pull-fara-secrete-in-github.md) |
 | Dependabot | săptămânal | PR-uri de actualizare dependențe |
 
 Activăm și **GitHub Secret Scanning + Push Protection** (gratuit pe depozite publice) – blochează push-ul dacă detectează o cheie.

@@ -24,6 +24,7 @@ backups/
 dumps/
 uploads/
 storage/
+!backend/app/storage/
 media/
 data/real/
 **/real-data/
@@ -63,3 +64,11 @@ docker-compose.override.yml
 .DS_Store
 Thumbs.db
 *.swp
+
+# ==== Frontend build artefacts ====
+frontend/dev-dist/
+*.tsbuildinfo
+.data/
+e2e/test-results/
+e2e/playwright-report/
+infra/compose/.demo-password
