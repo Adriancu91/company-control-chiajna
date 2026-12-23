@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Loading } from "../components/ui";
 import { TransportCard } from "./TransportsPage";
 import { PendingVisits } from "./GatePage";
-import type { RemovalOut, ShiftOut } from "../api/types";
+import type { RemovalOut, ShiftOut, SiatdPending } from "../api/types";
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
@@ -62,6 +62,7 @@ export default function HomePage() {
         </Link>
       )}
       {can("visitor.authorize") && <PendingVisits />}
+      {can("reception.manage") && <SiatdDue />}
       {pricesPending.some((s) => s.actions.includes("decide")) && (
         <Link className="listitem row" to="/preturi" style={{ marginTop: ".8rem" }}>
           <span>🏷 {t("home.pricesPending", { n: pricesPending.filter((s) => s.actions.includes("decide")).length })}</span><span className="badge warn">⏳</span>
@@ -114,5 +115,23 @@ function QuickActions() {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Receipts that still have to be confirmed in SIATD: a late one can bring a fine. */
+function SiatdDue() {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<SiatdPending[]>([]);
+  useEffect(() => {
+    if (import.meta.env.VITE_DEMO === "1") return;
+    get<SiatdPending[]>("/siatd/pending").then(setItems).catch(() => undefined);
+  }, []);
+  if (items.length === 0) return null;
+  const urgent = items.filter((x) => x.days_left <= 3).length;
+  return (
+    <Link className={`listitem row ${urgent ? "urgent" : ""}`} to={`/receptii/${items[0].reception_id}#siatd`} style={{ marginTop: ".8rem" }}>
+      <span>🧾 {t("siatd.home", { n: items.length })}<div className="muted small">{t("siatd.next", { code: items[0].reception_code, due: items[0].due.split("-").reverse().join(".") })}</div></span>
+      <span className={`badge ${urgent ? "bad" : "warn"}`}>{urgent ? t("siatd.urgent", { n: urgent }) : "⏳"}</span>
+    </Link>
   );
 }

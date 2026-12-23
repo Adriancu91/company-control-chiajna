@@ -554,8 +554,47 @@ function ReceptionDetail() {
           <button className="btn small danger" disabled={busy || reason.trim().length < 3} onClick={() => act(() => post(`/receptions/${r.id}/cancel`, { version: r.version, reason }))}>{t("site.cancel")}</button>
         </div>
       )}
+      {r.siatd && <SiatdCard r={r} onDone={reload} />}
       {r.status === "finalized" && <PdfButton path={`/receptions/${r.id}/pdf`} filename={`${r.code}.pdf`} label={t("site.pdf")} />}
     </>
+  );
+}
+
+/** How many days are left to confirm this receipt in SIATD, and where to write the code. */
+function SiatdCard({ r, onDone }: { r: ReceptionOut; onDone: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { can } = useAuth();
+  const errText = useErrorText();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const s = r.siatd;
+  if (!s) return null;
+  const done = !!s.confirmed_at;
+  const cls = done ? "ok" : s.days_left < 0 ? "bad" : s.days_left <= 3 ? "bad" : s.days_left <= 7 ? "warn" : "ok";
+  return (
+    <div className={`card siatd ${done ? "done" : cls}`} id="siatd">
+      <div className="row-between">
+        <h2 style={{ margin: 0 }}>🧾 SIATD · {t(`siatd.flow.${s.flow}`)}</h2>
+        <span className={`badge ${cls}`}>{done ? t("siatd.confirmed") : s.days_left < 0 ? t("siatd.late", { n: -s.days_left }) : t("siatd.left", { count: s.days_left })}</span>
+      </div>
+      {done ? (
+        <p>{t("siatd.doneText", { code: s.code, at: formatDateTime(s.confirmed_at, i18n.language) })}</p>
+      ) : (
+        <>
+          <p className="small">{t("siatd.help", { days: s.days, due: s.due.split("-").reverse().join(".") })}</p>
+          {can("reception.manage") && <>
+            <label htmlFor="siatd-code">{t("siatd.codeLabel")}</label>
+            <input id="siatd-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. 123456" />
+            <Alert kind="error">{error}</Alert>
+            <button className="btn block" style={{ marginTop: ".6rem" }} disabled={busy || code.trim().length < 3}
+              onClick={() => { setBusy(true); setError(""); post(`/receptions/${r.id}/siatd`, { code: code.trim() }).then(onDone).catch((e) => setError(errText(e))).finally(() => setBusy(false)); }}>
+              ✓ {t("siatd.confirm")}
+            </button>
+          </>}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -1026,6 +1065,7 @@ function alertLink(a: SiteAlert): string {
   if (a.kind === "price_expiring") return "/preturi";
   if (a.kind === "day_not_closed") return "/ziua";
   if (a.kind === "lots_old") return "/stoc";
+  if (a.kind === "siatd_due") return `/receptii/${a.entity_id}#siatd`;
   if (a.kind === "zone_full") return `/stoc?zone=${a.entity_id}`;
   return entityLink(a) ?? "/amplasament";
 }
@@ -1150,7 +1190,9 @@ function AlertsView() {
         <div className="list">{data.map((a, i) => (
           <Link key={i} to={link(a)} className={`listitem alertitem ${a.severity}`}>
             <div className="row"><strong>{t(`site.al.${a.kind}`, { title: a.title })}</strong>
-              {a.days_left !== null && <span className="badge warn">{t("site.daysLeft", { n: a.days_left })}</span>}</div>
+              {a.days_left !== null && (a.days_left < 0
+                ? <span className="badge bad">{t("siatd.late", { n: -a.days_left })}</span>
+                : <span className="badge warn">{t("site.daysLeft", { n: a.days_left })}</span>)}</div>
             {a.due && <div className="muted small">{dayLabel(a.due, i18n.language)}</div>}
           </Link>
         ))}</div>

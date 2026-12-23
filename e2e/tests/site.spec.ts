@@ -42,6 +42,11 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await expect(rc.locator(".badge", { hasText: "Finalizată" })).toBeVisible();
   const lot = (await rc.locator(".tbl a").first().innerText()).trim();
   expect(lot).toMatch(/^LOT-/);
+  // WEEE (20 01 36): 15 days to confirm it in SIATD; the code is written on the sheet.
+  await expect(rc.locator("#siatd")).toContainText("Mai sunt 15 zile");
+  await rc.locator("#siatd-code").fill("ST-E2E-1");
+  await rc.getByRole("button", { name: "Am confirmat în SIATD" }).click();
+  await expect(rc.locator("#siatd")).toContainText("ST-E2E-1");
 
   // Dismantling: the whole lot goes in, two fractions come out; the rest must be exactly 0 to close.
   await rc.goto("/tratare");

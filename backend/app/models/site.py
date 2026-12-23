@@ -183,6 +183,11 @@ class Reception(Base):
     finalized_by: Mapped[uuid.UUID | None] = _fk_user()
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
+    # SIATD (national waste traceability, AFM): receipt must be confirmed there within a deadline
+    siatd_code: Mapped[str | None] = mapped_column(String(40))
+    siatd_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    siatd_confirmed_by: Mapped[uuid.UUID | None] = _fk_user()
+    siatd_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
 

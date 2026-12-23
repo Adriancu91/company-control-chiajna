@@ -25,10 +25,14 @@ def test_monthly_report_downloads_as_excel_with_deliveries(client):
         "Fracții",
         "Livrări",
         "Stoc acum",
+        "Evidența deșeurilor",
+        "SIATD",
     ]
     rows = list(wb["Livrări"].iter_rows(min_row=2, values_only=True))
     assert rows[0][0] == t["code"] and rows[0][6] == 4270.0
     assert rows[-1][0] == "TOTAL"
+    reg = list(wb["Evidența deșeurilor"].iter_rows(min_row=2, values_only=True))
+    assert reg[-1][0] == "TOTAL" and sum(x[5] or 0 for x in reg[:-1]) == 4270.0  # delivered
     # a driver does not get the site's figures; a bad month is refused
     assert (
         client.get(f"{API}/reports/monthly.xlsx", params={"month": month}, headers=w.dr).status_code

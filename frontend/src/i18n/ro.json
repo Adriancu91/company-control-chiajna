@@ -1111,7 +1111,8 @@
       "lots_old": "{{title}} loturi stau în stoc de peste 30 de zile",
       "zone_full": "Zonă aproape plină: {{title}}",
       "shift_gap": "Gol în turele de pază: {{title}}",
-      "price_expiring": "Preț care expiră: {{title}}"
+      "price_expiring": "Preț care expiră: {{title}}",
+      "siatd_due": "SIATD de confirmat: {{title}}"
     },
     "dayClosedBy": "Ziua a fost închisă de {{name}}, {{at}}.",
     "dayReady": "Ziua se poate închide.",
@@ -1390,5 +1391,25 @@
     "transportsHint": "Apasă „Transport nou” ca să pregătești o livrare.",
     "incidentsHint": "Totul e în regulă. Dacă vezi o problemă, apasă „Raportează o problemă” de pe ecranul principal.",
     "notificationsHint": "Aici apare tot ce se întâmplă pe amplasament: intrări, recepții, livrări, probleme."
+  },
+  "siatd": {
+    "flow": {
+      "weee": "DEEE",
+      "batteries": "Baterii",
+      "packaging": "Ambalaje",
+      "tyres": "Anvelope"
+    },
+    "confirmed": "Confirmat",
+    "late": "Întârziat {{n}} zile",
+    "left_one": "Mai e {{count}} zi",
+    "left_few": "Mai sunt {{count}} zile",
+    "left_other": "Mai sunt {{count}} de zile",
+    "doneText": "Confirmat în SIATD cu codul {{code}}, {{at}}.",
+    "help": "Primirea trebuie confirmată în SIATD (platforma AFM) în {{days}} zile, până la {{due}}. După ce ai confirmat-o acolo, scrie aici codul tranzacției.",
+    "codeLabel": "Codul tranzacției din SIATD",
+    "confirm": "Am confirmat în SIATD",
+    "home": "De confirmat în SIATD: {{n}}",
+    "next": "Prima: {{code}}, termen {{due}}",
+    "urgent": "{{n}} urgente"
   }
 }

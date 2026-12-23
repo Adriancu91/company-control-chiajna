@@ -274,6 +274,7 @@ export interface ReceptionOut {
   deductions: Deduction[]; lines: ReceptionLineOut[]; notes: string | null; diff_explanation: string | null; check: WeighCheck;
   blocking: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
   cancel_reason: string | null; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: string[]; version: number;
+  siatd?: SiatdInfo | null;
 }
 export interface RecentVehicle { plate: string; driver_name: string | null; carrier_id: string | null; partner_id: string }
 export interface ReceptionOptions { partners: Ref[]; carriers: Ref[]; recent_vehicles: RecentVehicle[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null }
@@ -321,3 +322,7 @@ export interface DayStatus {
   day: string; closed: boolean; closed_by: Ref | null; closed_at: string | null; notes: string | null; blocking: string[];
   summary: Record<string, unknown>;
 }
+
+/** SIATD: the national waste traceability system; receipts of some flows must be confirmed there in time. */
+export interface SiatdInfo { flow: "weee" | "batteries" | "packaging" | "tyres"; days: number; due: string; days_left: number; code: string | null; confirmed_at: string | null; }
+export interface SiatdPending { reception_id: string; reception_code: string; partner: string; day: string; flow: SiatdInfo["flow"]; due: string; days_left: number; }

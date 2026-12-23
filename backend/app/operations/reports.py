@@ -41,6 +41,7 @@ router = APIRouter(tags=["reports"])
 HEAD = PatternFill("solid", fgColor="0B1F3A")
 TOTAL = PatternFill("solid", fgColor="E2E8F0")
 KIND = {"dismantling": "Dezmembrare", "retreatment": "Retratare", "sorting": "Sortare"}
+SIATD_FLOW = {"weee": "DEEE", "batteries": "Baterii", "packaging": "Ambalaje", "tyres": "Anvelope"}
 TR_STATUS = {
     "draft": "Ciornă",
     "pending_documentation": "Așteaptă documentația",
@@ -136,6 +137,8 @@ def build(db: Session, month: str) -> bytes:
         ).scalars():
             lines[ln.reception_id].append(ln)
     by_sup: dict[tuple[str, str], list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0)])
+    # per category: received, into treatment, out of treatment, delivered
+    flow: dict = defaultdict(lambda: [Decimal(0), Decimal(0), Decimal(0), Decimal(0)])
     ws = _sheet(
         wb,
         "Recepții",
@@ -171,6 +174,7 @@ def build(db: Session, month: str) -> bytes:
                 ]
             )
             by_sup[(sup, c.name_ro if c else "?")][0] += ln.kg
+            flow[ln.category_id][0] += ln.kg
             rec_kg += ln.kg
     for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
         row[0].number_format = "dd.mm.yyyy"
@@ -219,6 +223,12 @@ def build(db: Session, month: str) -> bytes:
             db.execute(select(TreatmentOutput).where(TreatmentOutput.op_id == op.id)).scalars()
         )
         kin = sum((i.kg for i in ins), Decimal(0))
+        for i in ins:
+            lot = db.get(StockLot, i.lot_id)
+            if lot is not None:
+                flow[lot.category_id][1] += i.kg
+        for o in outs:
+            flow[o.category_id][2] += o.kg
         kout = sum((o.kg for o in outs), Decimal(0))
         tr_in += kin
         tr_out += kout
@@ -275,15 +285,11 @@ def build(db: Session, month: str) -> bytes:
     )
     del_kg = Decimal(0)
     for t in trs:
-        net = sum(
-            (
-                c.net_weight or Decimal(0)
-                for c in db.execute(
-                    select(CargoItem).where(CargoItem.transport_id == t.id)
-                ).scalars()
-            ),
-            Decimal(0),
-        )
+        items = list(db.execute(select(CargoItem).where(CargoItem.transport_id == t.id)).scalars())
+        net = sum((c.net_weight or Decimal(0) for c in items), Decimal(0))
+        if t.status != "cancelled":
+            for it in items:
+                flow[it.category_id][3] += it.net_weight or Decimal(0)
         loc = (
             db.get(PartnerLocation, t.destination_location_id)
             if t.destination_location_id
@@ -343,6 +349,66 @@ def build(db: Session, month: str) -> bytes:
         stock_kg += kg
     _total(ws, "TOTAL", [4, 5])
     _kgfmt(ws, [4])
+
+    # ---- waste register: one row per waste code, the base of the monthly waste records
+    ws = _sheet(
+        wb,
+        "Evidența deșeurilor",
+        [
+            "Cod deșeu",
+            "Categorii",
+            "Primit kg",
+            "Intrat la tratare kg",
+            "Rezultat din tratare kg",
+            "Livrat kg",
+            "Stoc acum kg",
+        ],
+        [11, 40, 13, 13, 13, 13, 13],
+    )
+    by_code: dict = defaultdict(lambda: [set(), *[Decimal(0)] * 5])
+    for cid in set(flow) | set(stock):
+        c = cats.get(cid)
+        row = by_code[(c.waste_code if c else None) or "fără cod"]
+        row[0].add(c.name_ro if c else "?")
+        for k in range(4):
+            row[k + 1] += flow[cid][k] if cid in flow else Decimal(0)
+        row[5] += stock[cid][0] if cid in stock else Decimal(0)
+    for code, row in sorted(by_code.items()):
+        ws.append([code, ", ".join(sorted(row[0])), *[_f(x) for x in row[1:]]])
+    _total(ws, "TOTAL", [3, 4, 5, 6, 7])
+    _kgfmt(ws, [3, 4, 5, 6, 7])
+    # SIATD: receptions of the month still not confirmed
+    from app.operations.siatd import siatd_info
+
+    ws = _sheet(
+        wb,
+        "SIATD",
+        ["Fișa", "Data", "Furnizor", "Flux", "Termen", "Cod SIATD", "Confirmat"],
+        [14, 11, 28, 10, 11, 18, 17],
+    )
+    today = datetime.now(ZoneInfo(get_settings().timezone_display)).date()
+    for r in recs:
+        info = siatd_info(db, r, today)
+        if info is None:
+            continue
+        ws.append(
+            [
+                r.code,
+                r.day,
+                partners[r.partner_id].name if r.partner_id in partners else "?",
+                SIATD_FLOW.get(info.flow, info.flow),
+                info.due,
+                info.code,
+                info.confirmed_at.astimezone(ZoneInfo(get_settings().timezone_display)).replace(
+                    tzinfo=None
+                )
+                if info.confirmed_at
+                else "NECONFIRMAT",
+            ]
+        )
+    for col in (2, 5):
+        for row in ws.iter_rows(min_row=2, min_col=col, max_col=col):
+            row[0].number_format = "dd.mm.yyyy"
 
     # ---- cover
     co = company(db)

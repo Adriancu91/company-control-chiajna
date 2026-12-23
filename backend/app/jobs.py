@@ -136,7 +136,15 @@ def run_all(db: Session, now: datetime | None = None) -> dict[str, int]:
         "missed_shifts": check_shifts(db, now),
         "anonymized": anonymize_visitors(db, now),
         "gate_photos_deleted": delete_gate_photos(db, now),
+        "siatd_reminders": siatd_reminders(db),
     }
+
+
+def siatd_reminders(db: Session) -> int:
+    from app.operations.siatd import warn_due
+    from app.operations.stock import local_today
+
+    return warn_due(db, local_today())
 
 
 def send_pushes(db: Session) -> int:

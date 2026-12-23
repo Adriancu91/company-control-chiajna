@@ -441,6 +441,24 @@ def build_alerts(db: Session, p: Principal, today: date) -> list[Alert]:
                         days_left=(v.valid_to - today).days,
                     )
                 )
+    if p.has("reception.manage") or p.has("site.read"):
+        from app.operations.siatd import WARN_DAYS, pending
+
+        for sp in pending(db, today):
+            if sp.days_left > WARN_DAYS + 4:
+                continue
+            alerts.append(
+                Alert(
+                    kind="siatd_due",
+                    severity="high" if sp.days_left <= WARN_DAYS else "medium",
+                    title=f"{sp.reception_code} · {sp.partner}",
+                    code=sp.reception_code,
+                    entity_type="reception",
+                    entity_id=str(sp.reception_id),
+                    due=sp.due,
+                    days_left=sp.days_left,
+                )
+            )
     order = {"high": 0, "medium": 1, "low": 2}
     alerts.sort(key=lambda a: (order[a.severity], a.due or horizon))
     return alerts

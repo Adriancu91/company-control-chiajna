@@ -236,6 +236,7 @@ class ReceptionOut(BaseModel):
     attachments: list[Any]
     incidents: list[Any]
     actions: list[str]
+    siatd: Any = None
     version: int
 
 

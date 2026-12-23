@@ -413,3 +413,7 @@ main .stepdots span.on { background: var(--mod); }
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; padding: 1.6rem 1rem; margin: .8rem 0; border: 2px dashed color-mix(in srgb, var(--mod) 35%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--mod) 5%, var(--card)); }
 .empty-ic { font-size: 2.4rem; line-height: 1; width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--mod) 14%, transparent); margin-bottom: .3rem; }
 .empty .btn { margin-top: .5rem; }
+.card.siatd { border-left: 6px solid var(--ok); }
+.card.siatd.warn { border-left-color: #f59e0b; }
+.card.siatd.bad { border-left-color: var(--bad); }
+.listitem.urgent { border-left: 5px solid var(--bad); }

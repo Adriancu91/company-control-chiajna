@@ -1111,7 +1111,8 @@
       "lots_old": "{{title}} lots have been in stock for over 30 days",
       "zone_full": "Zone nearly full: {{title}}",
       "shift_gap": "Gap in guard shifts: {{title}}",
-      "price_expiring": "Price expiring: {{title}}"
+      "price_expiring": "Price expiring: {{title}}",
+      "siatd_due": "SIATD to confirm: {{title}}"
     },
     "dayClosedBy": "The day was closed by {{name}}, {{at}}.",
     "dayReady": "The day can be closed.",
@@ -1390,5 +1391,25 @@
     "transportsHint": "Tap “New transport” to prepare a delivery.",
     "incidentsHint": "All good. If you see a problem, tap “Report a problem” on the home screen.",
     "notificationsHint": "Everything that happens on site shows up here: entries, receptions, deliveries, problems."
+  },
+  "siatd": {
+    "flow": {
+      "weee": "WEEE",
+      "batteries": "Batteries",
+      "packaging": "Packaging",
+      "tyres": "Tyres"
+    },
+    "confirmed": "Confirmed",
+    "late": "{{n}} days late",
+    "left_one": "{{count}} day left",
+    "left_few": "{{count}} days left",
+    "left_other": "{{count}} days left",
+    "doneText": "Confirmed in SIATD with code {{code}}, {{at}}.",
+    "help": "The receipt must be confirmed in SIATD (the AFM platform) within {{days}} days, by {{due}}. Once confirmed there, type the transaction code here.",
+    "codeLabel": "SIATD transaction code",
+    "confirm": "I confirmed it in SIATD",
+    "home": "To confirm in SIATD: {{n}}",
+    "next": "First: {{code}}, due {{due}}",
+    "urgent": "{{n}} urgent"
   }
 }

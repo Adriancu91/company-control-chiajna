@@ -33,6 +33,7 @@ from app.operations.common import idempotent, next_code, normalize_registration
 from app.operations.gate import _incident_refs
 from app.operations.incidents import create_source_incident
 from app.operations.schemas import Ref
+from app.operations.siatd import siatd_info
 from app.operations.site_schemas import (
     CategoryRef,
     Deduction,
@@ -176,6 +177,7 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
         attachments=[attachment_out(db, a) for a in atts],
         incidents=_incident_refs(db, "reception", r.id),
         actions=_actions(p, r),
+        siatd=siatd_info(db, r, local_today()),
         version=r.version,
     )
 
