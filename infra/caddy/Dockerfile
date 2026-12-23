@@ -12,7 +12,7 @@ RUN npm run build
 FROM caddy:2-builder-alpine AS caddy
 # --replace pins non-module deps (no blank import); bump when Trivy reports a fixed version.
 RUN xcaddy build --with github.com/klauspost/compress@v1.20.2 \
-    --replace golang.org/x/net=golang.org/x/net@v0.62.0
+    --replace golang.org/x/net=golang.org/x/net@v0.64.0
 
 FROM caddy:2-alpine
 RUN apk upgrade --no-cache
