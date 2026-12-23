@@ -84,6 +84,12 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await confirm.click();
   await expect(gd.getByText(`${visitor} a ieșit.`)).toBeVisible();
 
+  // the plate's history is one search away
+  await ap.goto("/cautare");
+  await ap.getByRole("searchbox").fill("b-55-viz");
+  await expect(ap.getByText(/Istoricul mașinii B-55-VIZ/)).toBeVisible();
+  await expect(ap.locator(".listitem", { hasText: visitor }).first()).toContainText("A ieșit");
+
   // next time the visitor is found by name and no new ID card photo is needed
   await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
   await gd.locator("#gname").fill(visitor.slice(0, 12));

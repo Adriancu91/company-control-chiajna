@@ -10,7 +10,7 @@ export default function Layout() {
   const { can } = useAuth();
   const online = useOnline();
 
-  const admin = can("user.read") || can("role.manage") || can("audit.read") || can("nomenclature.manage");
+  const admin = can("user.read") || can("role.manage") || can("audit.read") || can("nomenclature.manage") || can("settings.manage");
   const items = [
     { to: "/", label: t("nav.home"), icon: "⌂", show: true },
     { to: "/amplasament", label: t("nav.site"), icon: "🏭", show: can("site.read") || can("stock.read") },
@@ -32,6 +32,7 @@ export default function Layout() {
           <span className={`dot ${online ? "" : "off"}`} />
           {online ? t("common.online") : t("common.offline")}
         </span>
+        {import.meta.env.VITE_DEMO !== "1" && <Link to="/cautare" className="me" aria-label={t("search.title")} title={t("search.title")}>🔍</Link>}
         {admin && <Link to="/admin" className="me" aria-label={t("nav.admin")} title={t("nav.admin")}>⚙</Link>}
         <Link to="/profil" className="me" aria-label={t("nav.profile")} title={t("nav.profile")}>👤</Link>
       </header>

@@ -1295,5 +1295,27 @@
       "lines_product_code": "product code on the category",
       "recovery_operation": "recovery operation (R code)"
     }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Plate, lot, sheet, transport, name…",
+    "help": "A plate shows its whole history: gate entries, receptions and transports.",
+    "none": "Nothing found.",
+    "plateHistory": "History of vehicle {{plate}}, newest first",
+    "in": "In",
+    "out": "Out",
+    "visit": {
+      "inside": "On site",
+      "left": "Left"
+    },
+    "kind": {
+      "visit": "Gate",
+      "reception": "Reception",
+      "transport": "Transport",
+      "lot": "Lot",
+      "incident": "Incident",
+      "removal": "Property removal",
+      "partner": "Partner"
+    }
   }
 }

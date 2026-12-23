@@ -1295,5 +1295,27 @@
       "lines_product_code": "codul de produs pe categorie",
       "recovery_operation": "operațiunea de valorificare (R)"
     }
+  },
+  "search": {
+    "title": "Caută",
+    "placeholder": "Nr. mașină, lot, fișă, transport, nume…",
+    "help": "Un număr de mașină arată tot istoricul ei: intrări pe poartă, recepții și transporturi.",
+    "none": "Nu am găsit nimic.",
+    "plateHistory": "Istoricul mașinii {{plate}}, cele mai noi primele",
+    "in": "Intrare",
+    "out": "Ieșire",
+    "visit": {
+      "inside": "Pe amplasament",
+      "left": "A ieșit"
+    },
+    "kind": {
+      "visit": "Poartă",
+      "reception": "Recepție",
+      "transport": "Transport",
+      "lot": "Lot",
+      "incident": "Incident",
+      "removal": "Ieșire bunuri",
+      "partner": "Partener"
+    }
   }
 }
