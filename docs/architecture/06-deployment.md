@@ -47,6 +47,7 @@ Motivul principal: dacă testăm de la început pe **aceeași rețetă Docker Co
 | `ci.yml` | fiecare PR și push | ruff + mypy (backend), eslint + tsc (frontend), pytest cu PostgreSQL real în container, vitest, build PWA, teste Playwright pe viewport-uri Android/iPhone |
 | `security.yml` | fiecare PR + săptămânal | **gitleaks** (scanare secrete în tot istoricul), `pip-audit`, `npm audit`, **Trivy** pe imaginile Docker, CodeQL (gratuit pentru depozite publice) |
 | Deploy (pe server, nu în GitHub) | merge în `main` + CI verde | timerul `ccc-update` de pe server construiește și pornește noua versiune, rulează migrațiile și revine automat dacă nu e sănătoasă – vezi [ADR 0006](../adr/0006-deploy-pull-fara-secrete-in-github.md) |
+| Deploy pe serverul de TEST (ramură de feature, date fictive) | push pe ramura urmărită, dacă nicio verificare nu a picat deja | același timer, la 2 minute, cu poarta `fast`: suita completă rulează înainte de push, iar verificările GitHub se termină în paralel. `main` refuză poarta `fast`. Comutare o singură dată: `infra/scripts/set-fast-deploy.sh` |
 | Dependabot | săptămânal | PR-uri de actualizare dependențe |
 
 Activăm și **GitHub Secret Scanning + Push Protection** (gratuit pe depozite publice) – blochează push-ul dacă detectează o cheie.
