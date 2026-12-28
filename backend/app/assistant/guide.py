@@ -22,12 +22,13 @@ Aplicația merge pe telefon și calculator. Fiecare angajat vede doar ce ține d
 Coduri: FR recepție, FL fișă de încărcare, LOT lot de stoc, REC recipient, TRT tratare, TR transport, INC incident. Forma este PREFIX-AN-NUMĂR.
 Greutățile sunt în kg. Tot ce se face rămâne în audit, cu nume și oră; ce faci tu apare pe numele administratorului, cu mențiunea „prin Claude”.
 Multe date au un câmp version: se trimite înapoi la modificare. Dacă primești version_conflict, altcineva a schimbat între timp: citește din nou.
-Răspunsurile spun singure ce urmează: actions = ce se poate face acum, blocking = ce lipsește.""",
+Răspunsurile spun singure ce urmează: actions = ce se poate face acum, blocking = ce oprește pasul, warnings = ce lipsește sau nu se potrivește, dar nu oprește lucrul.
+Regula casei: un detaliu lipsă nu blochează munca. Spune ce lipsește, dar nu insista; se poate completa mai târziu.""",
     "ecrane": """\
 / acasă; /panou panoul zilei în direct; /amplasament; /poarta intrări și ieșiri; /receptii și /receptii/nou (și încărcările TIR); /stoc; /tratare; /transporturi și /transporturi/nou; /preturi; /incidente; /iesiri ieșiri de bunuri; /ture pază; /jurnal jurnalul zilei; /atentionari; /ziua închiderea zilei; /cautare; /audit; /admin (utilizatori, roluri, nomenclatoare, firma, etape); /profil parolă, verificare în doi pași, conectarea cu Claude.""",
     "receptie": """\
 Marfă care intră: fișă de recepție (furnizor, transportator, mașină, șofer, brut, tară, scăzăminte, linii pe categorii cu kg și zonă). Fișa este ciornă (draft) până la finalizare; la finalizare fiecare linie devine un lot în stoc.
-Nu se finalizează fără mașină, cântăriri și cel puțin o linie. Dacă netul camionului diferă de linii plus scăzăminte cu peste 0,5% sau 50 kg (oricare limită e atinsă prima), trebuie o explicație și se deschide un incident.
+Pentru finalizare trebuie doar cel puțin o linie de marfă. Lipsa mașinii, a cântăririlor sau a explicației este avertizare. Zona nu e obligatorie: fără ea marfa intră în depozitul principal. Dacă netul camionului diferă de linii plus scăzăminte cu peste 0,5% sau 50 kg (oricare limită e atinsă prima), se deschide un incident; o explicație ajută.
 Unele deșeuri (după codul de deșeu) au termen de confirmare în SIATD; termenul apare pe recepție și la atenționări. Confirmarea se face pe site-ul SIATD, aici doar se notează.""",
     "stoc": """\
 Stocul este format din loturi: categorie, kg, zonă, stare. Stări: available disponibil, reserved rezervat, blocked blocat, in_treatment în tratare (blocat până se termină), consumed consumat în tratare, shipped plecat cu un transport.
@@ -36,7 +37,7 @@ Un lot vine dintr-o recepție, dintr-o tratare, din stocul de pornire sau este d
 Stocul vechi se introduce treptat: întâi estimat (stoc de pornire), apoi numărătoarea pe zonă și categorie corectează diferența. estimated = încă nenumărat.""",
     "tratare": """\
 Tratare = dezmembrare (dismantling), retratare (retreatment) sau sortare (sorting). Se începe operațiunea, se bagă marfă (dintr-un lot sau după categorie, întâi loturile cele mai vechi), se trec fracțiile rezultate, apoi se încheie.
-Ce intră trebuie să fie egal cu ce iese (rest 0 kg). Pierderile se trec ca fracție. Operațiunea se face și se încheie în aceeași zi; una deschisă blochează închiderea zilei.""",
+Ce intră ar trebui să fie egal cu ce iese, cu pierderile trecute ca fracție. O diferență este avertizare și rămâne în istoric, nu oprește încheierea. Operațiunea se face și se încheie în aceeași zi; una deschisă blochează închiderea zilei.""",
     "livrare": """\
 Încărcare TIR, drumul obișnuit pentru marfa care pleacă: omul de la încărcare completează o fișă de încărcare (FL): client, număr auto, brut, tară, lista pe categorii și scăzăminte (paleți, ambalaje), cu pozele cerute. În operații este tot o recepție, cu direction = out.
 La finalizare marfa iese din stoc, din loturile cele mai vechi, chiar dacă lipsesc poze sau stocul nu este trecut încă în aplicație (short_kg = cât a depășit stocul).
@@ -44,7 +45,7 @@ Biroul vede lista „Documente de făcut” (list_receptions cu scope docs), fac
     "transport": """\
 Transport cu aprobări, sigiliu și documente emise din aplicație. Pentru o încărcare obișnuită vezi livrare. Stări, în ordine: draft ciornă, pending_documentation așteaptă documentația, pending_price_approval așteaptă prețuri, pending_seal_verification așteaptă sigiliul, pending_departure_approval așteaptă aprobarea plecării, approved_for_departure poate pleca, in_transit pe drum, arrived ajuns, reception_verification verificare la destinație, completed finalizat, incident_reported cu incident, cancelled anulat.
 Marfa plecată se scade din stoc, din loturile cele mai vechi ale categoriei. Dacă stocul nu ajunge, se deschide incident.
-Cine a creat sau răspunde de transport nu îi poate aproba plecarea, iar cine a montat sigiliul nu îl verifică. Sigiliile cer fotografii făcute în aplicație.
+Cine a creat sau răspunde de transport nu îi poate aproba plecarea, iar cine a montat sigiliul nu îl verifică. Montarea sigiliului cere o fotografie făcută în aplicație. Pozele de documente, de bon și de la destinație sunt opționale.
 Documente: în țară aviz, Anexa 3, CMR și listă de încărcare; în străinătate CMR, Anexa 3, Anexa 7 și listă. PDF-urile se descarcă din aplicație, de pe pagina transportului.""",
     "poarta": """\
 Paznicul înregistrează intrările și ieșirile, cu poze: vizitatori, angajați veniți cu mașina, camioane (număr și sigiliu). Intrările doar se înregistrează, nu așteaptă aprobare. Datele vizitatorilor se anonimizează după 90 de zile. Camioanele cu marfă țin de recepție.
