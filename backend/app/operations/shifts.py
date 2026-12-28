@@ -328,8 +328,7 @@ def start_shift(
     ).first():
         raise AppError(409, "shift_already_active", "Hand over your current shift first")
     prev = _previous(db, sh)
-    if prev is not None and prev.handover_notes and not body.handover_ack:
-        raise AppError(409, "handover_ack_required", "Read and confirm the handover notes")
+    # The handover notes are shown on the shift; starting it is reading them (no extra tick).
     late = sh.status == "missed"
     sh.status, sh.actual_user_id, sh.actual_start = "active", p.user.id, now
     sh.handover_from_shift_id = prev.id if prev else None

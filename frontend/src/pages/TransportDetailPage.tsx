@@ -495,15 +495,15 @@ function VerifyDestination({ x, online, onResult }: { x: TransportDetail; online
       <label htmlFor="dn">{t("tr.dest.notes")}</label>
       <textarea id="dn" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <Alert kind="error">{error}</Alert>
-      <button className="btn block" disabled={busy || !online || !observed || !photo || !ticket || !isKg(received)} onClick={async () => {
+      <button className="btn block" disabled={busy || !online || !observed || !isKg(received)} onClick={async () => {
         setBusy(true);
         setError("");
         try {
-          const ph = await uploadNow(x.id, "seal_destination", photo as File);
-          const tk = await uploadNow(x.id, "ticket_destination", ticket as File);
+          const ph = photo ? await uploadNow(x.id, "seal_destination", photo) : null;
+          const tk = ticket ? await uploadNow(x.id, "ticket_destination", ticket) : null;
           const r = await post<TransportDetail>(`/transports/${x.id}/destination-verification`, {
-            observed_seal_number: observed, integrity, photo_attachment_id: ph.id, received_net_weight: received,
-            ticket_attachment_id: tk.id, notes: notes || null,
+            observed_seal_number: observed, integrity, photo_attachment_id: ph?.id ?? null, received_net_weight: received,
+            ticket_attachment_id: tk?.id ?? null, notes: notes || null,
           });
           if (r.status === "incident_reported") setResult(r);
           else onResult(r);

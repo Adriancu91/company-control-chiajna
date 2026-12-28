@@ -33,7 +33,6 @@ function MyShift() {
   const { t, i18n } = useTranslation();
   const errText = useErrorText();
   const [x, setX] = useState<ShiftOut | null | undefined>(undefined);
-  const [ack, setAck] = useState(false);
   const [log, setLog] = useState({ kind: "round", text: "" });
   const [handover, setHandover] = useState("");
   const [notice, setNotice] = useState("");
@@ -67,11 +66,10 @@ function MyShift() {
                 <div className="alert info handover">
                   <strong>{t("shift.handoverFrom", { name: x.previous_guard?.name ?? "—" })}</strong>
                   <div>{x.previous_handover}</div>
-                  <label className="check"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> {t("shift.ack")}</label>
                 </div>
               )}
-              <button className="btn block" disabled={busy || (!!x.previous_handover && !ack)}
-                onClick={() => run(() => post(`/shifts/${x.id}/start`, { handover_ack: ack }), t("shift.started"))}>{t("shift.start")}</button>
+              <button className="btn block" disabled={busy}
+                onClick={() => run(() => post(`/shifts/${x.id}/start`, { handover_ack: true }), t("shift.started"))}>{t("shift.start")}</button>
             </>
           )}
           {!x.can_start && x.status !== "active" && <p className="muted small">{t("shift.notYet", { time: hhmm(x.planned_start, i18n.language) })}</p>}

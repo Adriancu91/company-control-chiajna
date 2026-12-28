@@ -17,6 +17,7 @@
     "delete": "Delete",
     "confirm": "Confirm",
     "more": "More",
+    "moreDetails": "More details (optional)",
     "none": "—",
     "online": "online",
     "offline": "offline",
@@ -437,14 +438,14 @@
       "readNumber": "Seal number read",
       "notShown": "The original number is not shown: type what you read on the seal.",
       "integrity": "Integrity",
-      "photo": "Seal photo (required)",
+      "photo": "Seal photo (optional)",
       "notes": "Notes",
       "confirm": "Confirm reception",
       "incidentTitle": "Incident created",
       "managementNotified": "Management sees the incident in the app. The transport stays “Incident reported” until it is closed.",
       "receivedWeight": "Net weight received (kg, from the destination ticket)",
       "weightHelp": "The difference from origin is computed automatically. Above 0.5% or 50 kg an incident is created.",
-      "ticket": "Destination scale ticket (required)",
+      "ticket": "Destination scale ticket (optional)",
       "loaded": "Loaded",
       "received": "Received",
       "difference": "Difference",
@@ -948,7 +949,7 @@
     "linesPlusDed": "Lines + deductions",
     "diff": "Difference to net",
     "notes": "Notes",
-    "saveDraft": "Save",
+    "saveDraft": "Save, finish later",
     "receptionSheet": "Reception sheet",
     "dayLbl": "Day",
     "lot": "Lot",
@@ -969,7 +970,7 @@
       "balance_rest": "The balance is off: {{kg}} still to weigh (losses go in as the fraction \"Process losses\").",
       "balance_excess": "The balance is off: {{kg}} more came out than went in. Check the weighings."
     },
-    "explainDiff": "Explanation of the difference (required over the limit)",
+    "explainDiff": "Where does the difference come from? (optional)",
     "ticketPhoto": "Weighbridge ticket",
     "takeTicket": "Photograph the ticket",
     "upload": "Upload",
@@ -1202,7 +1203,15 @@
       "help": "Receptions by supplier, treatment and yields, deliveries and current stock, in one Excel file.",
       "month": "Month",
       "download": "Download Excel"
-    }
+    },
+    "warn": {
+      "vehicle_missing": "The registration is missing (it can be added later).",
+      "weighing_missing": "The weighings are missing (they can be added later).",
+      "diff_explanation_missing": "The difference from the scale is over the limit.",
+      "balance_rest": "{{kg}} not weighed: recorded as losses.",
+      "balance_excess": "{{kg}} more came out than went in: management sees it."
+    },
+    "doneIn": "Done (goes into stock)"
   },
   "fields": {
     "line": "line {{n}}",
@@ -1559,6 +1568,7 @@
     "collectAtOffice": "Missing in the app: {{list}}. Get them from the driver at the reception office.",
     "markDone": "I made the documents",
     "docsDone": "Documents made by {{name}}, {{at}}.",
-    "home": "Trucks waiting for documents: {{n}}"
+    "home": "Trucks waiting for documents: {{n}}",
+    "doneOut": "Done (leaves stock)"
   }
 }

@@ -681,20 +681,8 @@ def assign(
 ):
     t = _get(db, transport_id, lock=True)
     _require_status(t, "draft")
-    missing = [
-        f
-        for f in (
-            "partner_id",
-            "destination_location_id",
-            "truck_vehicle_id",
-            "driver_user_id",
-            "responsible_user_id",
-            "delivery_rep_user_id",
-        )
-        if getattr(t, f) is None
-    ]
-    if missing:
-        raise AppError(422, "transport_incomplete", "Missing data", missing=missing)
+    # Nothing is required to move on: missing data is shown on the transport and can be
+    # filled in later (Adrian, 28.12: never block work for a missing detail).
     _move(db, t, "pending_documentation", p.user)
     return detail(db, t, p)
 
@@ -709,17 +697,6 @@ def submit_documentation(
         raise forbidden("missing_permission", "Missing permission: cargo.submit")
     t = _get(db, transport_id, lock=True)
     _require_status(t, "pending_documentation")
-    docs = db.execute(
-        select(func.count())
-        .select_from(Attachment)
-        .where(
-            Attachment.entity_type == "transport",
-            Attachment.entity_id == t.id,
-            Attachment.purpose == "document",
-        )
-    ).scalar_one()
-    if docs == 0:
-        raise AppError(422, "documents_missing", "Attach at least one transport document")
     lines = cargo_lines(db, t.id)
     if not lines:
         raise AppError(422, "cargo_missing", "Add at least one cargo line")
@@ -728,7 +705,7 @@ def submit_documentation(
         raise AppError(
             422,
             "cargo_incomplete",
-            "Every cargo line needs gross, tare, a positive net weight and a scale ticket",
+            "Every cargo line needs gross and tare with a positive net weight",
             lines=problems,
         )
     for c in lines:
@@ -1107,15 +1084,16 @@ def verify_destination(
     seal = next((s for s in t.seals if s.status == "verified_origin"), None)
     if seal is None:
         raise AppError(409, "no_verified_seal", "No seal verified at origin")
-    _attachment(db, body.photo_attachment_id, t, {"seal_destination"})
-    ticket = db.get(Attachment, body.ticket_attachment_id)
-    if (
+    if body.photo_attachment_id:
+        _attachment(db, body.photo_attachment_id, t, {"seal_destination"})
+    ticket = db.get(Attachment, body.ticket_attachment_id) if body.ticket_attachment_id else None
+    if body.ticket_attachment_id and (
         ticket is None
         or ticket.entity_type != "transport"
         or ticket.entity_id != t.id
         or ticket.purpose != "ticket_destination"
     ):
-        raise AppError(422, "attachment_invalid", "The destination scale ticket is required")
+        raise AppError(422, "attachment_invalid", "The destination scale ticket is not valid")
     weight = weight_check(db, t, body.received_net_weight)
     observed = body.observed_seal_number.strip().upper()
     matches = observed == seal.seal_number
@@ -1145,7 +1123,7 @@ def verify_destination(
             expected_net_weight=weight["expected"],
             difference_kg=weight["diff_kg"],
             difference_pct=weight["diff_pct"],
-            ticket_attachment_id=ticket.id,
+            ticket_attachment_id=ticket.id if ticket else None,
             notes=body.notes,
             result="confirmed" if ok else "discrepancy",
         )

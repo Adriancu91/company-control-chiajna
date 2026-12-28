@@ -120,18 +120,46 @@ def weigh_check(r: Reception, lines: list[ReceptionLine]) -> WeighCheck:
     )
 
 
+def default_zone(db: Session) -> SiteZone:
+    """The main warehouse zone; made on the spot if the site has no zones yet."""
+    zone = (
+        db.execute(
+            select(SiteZone)
+            .where(SiteZone.active.is_(True))
+            .order_by(SiteZone.kind != "warehouse", SiteZone.sort)
+        )
+        .scalars()
+        .first()
+    )
+    if zone is None:
+        zone = db.execute(select(SiteZone).where(SiteZone.code == "DEPOZIT")).scalar_one_or_none()
+        if zone is None:
+            zone = SiteZone(code="DEPOZIT", name="Depozit", kind="warehouse")
+            db.add(zone)
+        zone.active = True
+        db.flush()
+    return zone
+
+
 def blocking(r: Reception, lines: list[ReceptionLine], check: WeighCheck) -> list[str]:
-    """Plain-language reasons why the sheet cannot be finalized yet (codes for the UI)."""
-    b: list[str] = []
+    """What really stops a sheet: only having no goods on it at all.
+
+    Everything else (plate, weighings, an unexplained difference) is a warning: work goes
+    on, the missing part can be filled in later and management sees it (Adrian, 28.12).
+    """
+    return [] if lines else ["lines_missing"]
+
+
+def warnings(r: Reception, lines: list[ReceptionLine], check: WeighCheck) -> list[str]:
+    """What is missing or odd on the sheet; shown, never blocking."""
+    w: list[str] = []
     if not (r.vehicle_plate or "").strip():
-        b.append("vehicle_missing")
+        w.append("vehicle_missing")
     if r.gross_kg is None or r.tare_kg is None:
-        b.append("weighing_missing")
-    if not lines:
-        b.append("lines_missing")
+        w.append("weighing_missing")
     if not check.ok and not (r.diff_explanation or "").strip():
-        b.append("diff_explanation_missing")
-    return b
+        w.append("diff_explanation_missing")
+    return w
 
 
 def _actions(p: Principal, r: Reception) -> list[str]:
@@ -191,6 +219,7 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
         diff_explanation=r.diff_explanation,
         check=check,
         blocking=blocking(r, lines, check) if r.status == "draft" else [],
+        warnings=warnings(r, lines, check),
         created_by=user_ref(db, r.created_by),  # type: ignore[arg-type]
         created_at=r.created_at,
         finalized_by=user_ref(db, r.finalized_by),
@@ -271,7 +300,7 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
         get_category(db, ln.category_id, kinds=("equipment", "component", "fraction", "other"))
         if r.direction == "in":
             if ln.zone_id is None:
-                raise AppError(422, "zone_required", "Choose the zone", line=i)
+                ln.zone_id = default_zone(db).id  # nobody has to pick a zone
             get_zone(db, ln.zone_id)
         db.add(
             ReceptionLine(
@@ -493,7 +522,8 @@ def finalize_reception(
             description=(
                 f"Fișa {r.code}: netul camionului {check.truck_net_kg} kg, recepționat "
                 f"{check.lines_kg} kg + scăzăminte {check.deductions_kg} kg; diferență "
-                f"{check.diff_kg} kg (prag {check.limit_kg} kg). Explicație: {r.diff_explanation}"
+                f"{check.diff_kg} kg (prag {check.limit_kg} kg). "
+                f"Explicație: {r.diff_explanation or 'nescrisă'}"
             ),
             actor=p.user,
             source_type="reception",
@@ -531,17 +561,7 @@ def _ship_lines(db: Session, p: Principal, r: Reception, lines: list[ReceptionLi
         )
         first = takes[0][0] if takes else None
         if missing > 0:
-            zone = (
-                db.execute(
-                    select(SiteZone)
-                    .where(SiteZone.active.is_(True))
-                    .order_by(SiteZone.kind != "warehouse", SiteZone.sort)
-                )
-                .scalars()
-                .first()
-            )
-            if zone is None:
-                raise AppError(409, "no_zones", "Define the site zones first")
+            zone = default_zone(db)
             extra = new_lot(
                 db,
                 p.user,

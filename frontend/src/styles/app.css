@@ -436,3 +436,10 @@ input.switch:checked::after { left: 1.5rem; }
 .slot.todo { border-left: 5px solid #f59e0b; }
 .slot.done { border-left: 5px solid var(--ok); }
 .docs-todo { border: 2px solid #f59e0b; }
+
+/* Optional details stay folded: less to read, nothing lost. */
+details.more { margin: .5rem 0; border-radius: 12px; }
+details.more > summary { cursor: pointer; padding: .6rem .2rem; color: var(--muted); font-weight: 600; list-style: none; }
+details.more > summary::before { content: "▸ "; }
+details.more[open] > summary::before { content: "▾ "; }
+details.more > summary::-webkit-details-marker { display: none; }

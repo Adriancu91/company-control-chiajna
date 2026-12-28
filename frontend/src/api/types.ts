@@ -274,7 +274,7 @@ export interface ReceptionOut {
   id: string; code: string; day: string; status: "draft" | "finalized" | "cancelled"; partner: Ref; carrier?: Ref | null; transport: Ref | null;
   vehicle_plate: string | null; driver_name: string | null; gross_kg: string | null; tare_kg: string | null; ticket_number: string | null;
   deductions: Deduction[]; lines: ReceptionLineOut[]; notes: string | null; diff_explanation: string | null; check: WeighCheck;
-  blocking: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
+  blocking: string[]; warnings?: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
   cancel_reason: string | null; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: string[]; version: number;
   siatd?: SiatdInfo | null;
   direction?: "in" | "out"; docs_done_at?: string | null; docs_done_by?: Ref | null; photos_missing?: string[];
@@ -288,7 +288,7 @@ export interface TreatmentOutputOut {
 }
 export interface TreatmentOpOut {
   id: string; code: string; day: string; kind: string; status: "open" | "closed" | "cancelled"; zone: Ref; notes: string | null;
-  inputs: TreatmentInputOut[]; outputs: TreatmentOutputOut[]; balance: Balance; blocking: string[]; created_by: Ref;
+  inputs: TreatmentInputOut[]; outputs: TreatmentOutputOut[]; balance: Balance; blocking: string[]; warnings?: string[]; created_by: Ref;
   created_at: string; closed_by: Ref | null; closed_at: string | null; cancel_reason: string | null; actions: string[]; version: number;
 }
 export interface TreatmentOptions {

@@ -222,18 +222,16 @@ def test_full_flow_from_draft_to_completed(w, db):
     assert verify_chain(db) == (True, None)
 
 
-def test_assign_requires_complete_data(w):
+def test_assign_goes_on_with_missing_data(w):
     t = w.create(driver_user_id=None)
-    r = w.c.post(f"{API}/transports/{t['id']}/assign", headers=w.lm)
-    assert r.status_code == 422 and "driver_user_id" in r.json()["missing"]
+    out = w.post(f"/transports/{t['id']}/assign", w.lm)
+    assert out["status"] == "pending_documentation" and out["driver"] is None
 
 
-def test_documentation_needs_a_document_and_another_approver(w):
+def test_documentation_needs_another_approver(w):
     t = w.create()
     tid = t["id"]
     w.post(f"/transports/{tid}/assign", w.lm)
-    r = w.c.post(f"{API}/transports/{tid}/submit-documentation", headers=w.rc)
-    assert r.json()["code"] == "documents_missing"
     w.upload(tid, "document", w.lm, PDF, "aviz.pdf")
     w.cargo(tid, headers=w.lm)
     w.post(f"/transports/{tid}/submit-documentation", w.lm)

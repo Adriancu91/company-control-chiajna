@@ -17,6 +17,7 @@
     "delete": "Șterge",
     "confirm": "Confirmă",
     "more": "Mai multe",
+    "moreDetails": "Mai multe detalii (nu e obligatoriu)",
     "none": "—",
     "online": "online",
     "offline": "offline",
@@ -437,14 +438,14 @@
       "readNumber": "Numărul sigiliului citit",
       "notShown": "Numărul original nu este afișat: scrie ce citești pe sigiliu.",
       "integrity": "Integritate",
-      "photo": "Poză sigiliu (obligatorie)",
+      "photo": "Poză sigiliu (opțional)",
       "notes": "Observații",
       "confirm": "Confirmă recepția",
       "incidentTitle": "Incident creat",
       "managementNotified": "Managementul vede incidentul în aplicație. Transportul rămâne „Incident raportat” până la închiderea incidentului.",
       "receivedWeight": "Greutatea netă primită (kg, de pe bonul de la destinație)",
       "weightHelp": "Diferența față de plecare se calculează automat. Peste 0,5% sau 50 kg se creează incident.",
-      "ticket": "Bon cântar destinație (obligatoriu)",
+      "ticket": "Bon cântar destinație (opțional)",
       "loaded": "Plecare",
       "received": "Primit",
       "difference": "Diferență",
@@ -948,7 +949,7 @@
     "linesPlusDed": "Linii + scăzăminte",
     "diff": "Diferență față de net",
     "notes": "Observații",
-    "saveDraft": "Salvează",
+    "saveDraft": "Salvează, termin mai târziu",
     "receptionSheet": "Fișă de recepție",
     "dayLbl": "Ziua",
     "lot": "Lot",
@@ -969,7 +970,7 @@
       "balance_rest": "Bilanțul nu iese: mai sunt {{kg}} de cântărit (pierderile se trec ca fracția „Pierderi tehnologice”).",
       "balance_excess": "Bilanțul nu iese: au ieșit cu {{kg}} mai mult decât au intrat. Verifică cântăririle."
     },
-    "explainDiff": "Explicația diferenței (obligatorie peste prag)",
+    "explainDiff": "De unde vine diferența? (opțional)",
     "ticketPhoto": "Bonul de cântar",
     "takeTicket": "Fotografiază bonul",
     "upload": "Încarcă",
@@ -1202,7 +1203,15 @@
       "help": "Recepții pe furnizor, tratare și randamente, livrări și stocul de acum, într-un fișier Excel.",
       "month": "Luna",
       "download": "Descarcă Excel"
-    }
+    },
+    "warn": {
+      "vehicle_missing": "Lipsește numărul mașinii (se poate scrie și mai târziu).",
+      "weighing_missing": "Lipsesc cântăririle (se pot scrie și mai târziu).",
+      "diff_explanation_missing": "Diferența față de cântar trece de prag.",
+      "balance_rest": "Mai sunt {{kg}} necântărite: se trec la pierderi.",
+      "balance_excess": "Au ieșit cu {{kg}} mai mult decât au intrat: se vede la șefi."
+    },
+    "doneIn": "Gata (intră în stoc)"
   },
   "fields": {
     "line": "linia {{n}}",
@@ -1559,6 +1568,7 @@
     "collectAtOffice": "Lipsesc din aplicație: {{list}}. Se iau de la șofer, la biroul de recepție.",
     "markDone": "Am făcut documentele",
     "docsDone": "Documente făcute de {{name}}, {{at}}.",
-    "home": "TIR-uri pentru documente: {{n}}"
+    "home": "TIR-uri pentru documente: {{n}}",
+    "doneOut": "Gata (iese din stoc)"
   }
 }
