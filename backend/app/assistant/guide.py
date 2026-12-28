@@ -45,11 +45,11 @@ Biroul vede lista „Documente de făcut” (list_receptions cu scope docs), fac
     "transport": """\
 Transport cu aprobări, sigiliu și documente emise din aplicație. Pentru o încărcare obișnuită vezi livrare. Stări, în ordine: draft ciornă, pending_documentation așteaptă documentația, pending_price_approval așteaptă prețuri, pending_seal_verification așteaptă sigiliul, pending_departure_approval așteaptă aprobarea plecării, approved_for_departure poate pleca, in_transit pe drum, arrived ajuns, reception_verification verificare la destinație, completed finalizat, incident_reported cu incident, cancelled anulat.
 Marfa plecată se scade din stoc, din loturile cele mai vechi ale categoriei. Dacă stocul nu ajunge, se deschide incident.
-Cine a creat sau răspunde de transport nu îi poate aproba plecarea, iar cine a montat sigiliul nu îl verifică. Montarea sigiliului cere o fotografie făcută în aplicație. Pozele de documente, de bon și de la destinație sunt opționale.
+Aprobările sunt oprite implicit (Admin, Pornire pe etape, „Așteaptă aprobarea altcuiva”): documentația, prețul și plecarea se aplică imediat, fără al doilea om, iar auditul arată cine ce a făcut; un preț lipsă nu mai ține camionul. Cu aprobările pornite: cine a creat sau răspunde de transport nu îi poate aproba plecarea. Cine a montat sigiliul nu îl verifică. Montarea sigiliului cere o fotografie făcută în aplicație. Pozele de documente, de bon și de la destinație sunt opționale.
 Documente: în țară aviz, Anexa 3, CMR și listă de încărcare; în străinătate CMR, Anexa 3, Anexa 7 și listă. PDF-urile se descarcă din aplicație, de pe pagina transportului.""",
     "poarta": """\
 Paznicul înregistrează intrările și ieșirile, cu poze: vizitatori, angajați veniți cu mașina, camioane (număr și sigiliu). Intrările doar se înregistrează, nu așteaptă aprobare. Datele vizitatorilor se anonimizează după 90 de zile. Camioanele cu marfă țin de recepție.
-Ieșirile de bunuri (în afara transporturilor) cer aprobarea altei persoane decât solicitantul, apoi verificare la poartă.
+Ieșirile de bunuri (în afara transporturilor) se aprobă singure la trimitere când aprobările sunt oprite (implicit); altfel cer aprobarea altei persoane decât solicitantul. Paznicul verifică bunurile la poartă; poza e opțională.
 Ture de pază: o tură neîncepută după 15 minute dă alertă.""",
     "incidente": """\
 Un incident trece prin: open deschis, under_investigation în investigare, awaiting_approval așteaptă aprobarea rezolvării, resolved rezolvat, closed închis. Unele se deschid singure: diferență de cântar, sigiliu care nu se potrivește, stoc insuficient, tură lipsă.""",
