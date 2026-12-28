@@ -133,20 +133,23 @@ fi
 
 log "Automatic deployment timer (deploys $BRANCH only after CI is green)"
 install -m 0755 "$APP_DIR/infra/scripts/update.sh" /usr/local/bin/ccc-update
+# A test server (feature branch, fictional data) deploys new commits at once; main waits for all checks.
+GATE=all; INTERVAL=10min
+[[ "$BRANCH" != "main" ]] && { GATE=fast; INTERVAL=2min; }
 cat > /etc/systemd/system/ccc-update.service <<UNIT
 [Unit]
 Description=Company Control Chiajna – deploy new commits from $BRANCH after CI passed
 After=docker.service network-online.target
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ccc-update $APP_DIR $BRANCH
+ExecStart=/usr/local/bin/ccc-update $APP_DIR $BRANCH $GATE
 UNIT
-cat > /etc/systemd/system/ccc-update.timer <<'UNIT'
+cat > /etc/systemd/system/ccc-update.timer <<UNIT
 [Unit]
-Description=Check for new Company Control Chiajna releases every 10 minutes
+Description=Check for new Company Control Chiajna releases every $INTERVAL
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=10min
+OnUnitActiveSec=$INTERVAL
 RandomizedDelaySec=60
 [Install]
 WantedBy=timers.target

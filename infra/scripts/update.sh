@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # Pull-based deployment: no deploy keys or server credentials are stored in GitHub.
-# Deploys the tracked branch (default main; a test server may track a feature branch) only when every GitHub check on that commit succeeded;
-# rolls back to the previous commit if the new version is not healthy.
+# Deploys the tracked branch (default main; a test server may track a feature branch).
+# GATE "all" (default, production): only when every GitHub check on that commit succeeded.
+# GATE "fast" (test server only, fictional data): at once, unless a check already failed; the
+#   full suite runs before each push and GitHub's checks finish later in parallel.
+# Rolls back to the previous commit if the new version is not healthy.
 set -euo pipefail
 APP_DIR="${1:-/opt/ccc}"
 BRANCH="${2:-main}"
+GATE="${3:-all}"
+if [[ "$GATE" == "fast" && "$BRANCH" == "main" ]]; then
+  echo "The fast gate is for test servers only; using all checks for main"; GATE=all
+fi
 REPO="Adriancu91/company-control-chiajna"
 cd "$APP_DIR"
 exec 9>/run/ccc-update.lock
@@ -21,7 +28,7 @@ RUNS=$(curl -fsS -H "Accept: application/vnd.github+json" \
 TOTAL=$(jq '.check_runs | length' <<<"$RUNS")
 PENDING=$(jq '[.check_runs[] | select(.status != "completed")] | length' <<<"$RUNS")
 BAD=$(jq '[.check_runs[] | select(.status == "completed" and (.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))] | length' <<<"$RUNS")
-if [[ "$TOTAL" -eq 0 || "$PENDING" -gt 0 ]]; then
+if [[ "$GATE" == "all" && ( "$TOTAL" -eq 0 || "$PENDING" -gt 0 ) ]]; then
   echo "CI not finished for $TARGET (total=$TOTAL pending=$PENDING); waiting"; exit 0
 fi
 if [[ "$BAD" -gt 0 ]]; then
@@ -40,6 +47,8 @@ echo "Deploying $TARGET (was $CURRENT)"
 if deploy "$TARGET"; then
   echo "Deployed $TARGET"
   docker image prune -f >/dev/null
+  # keep this script in step with the deployed version
+  install -m 0755 infra/scripts/update.sh /usr/local/bin/ccc-update
 else
   echo "New version unhealthy; rolling back to $CURRENT"
   deploy "$CURRENT"
