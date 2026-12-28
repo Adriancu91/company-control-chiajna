@@ -127,22 +127,17 @@ test("goods truck: the guard confirms only plate and seal", async ({ browser }, 
   await expect(gd.getByText(`${reg} a ieșit.`)).toBeVisible();
 });
 
-test("property removal is approved by someone else and checked at the gate", async ({ browser }, info) => {
+test("property removal goes at once and is checked at the gate", async ({ browser }, info) => {
   const what = `Laptop fictiv ${info.project.name}`;
   const lm = await as(browser, info, "demo.logistica");
   await lm.goto("/iesiri/nou");
   await lm.locator("#rr").fill("Trimis la service (test fictiv).");
   await lm.locator("#ri0").fill(what);
   await lm.locator(".photo-input input[type=file]").setInputFiles(PNG);
-  await lm.getByRole("button", { name: "Trimite spre aprobare" }).click();
-  await expect(lm.getByText("Cererea a fost trimisă spre aprobare.")).toBeVisible();
-  await expect(lm.getByRole("button", { name: "Aprobă" })).toHaveCount(0); // not your own
+  await lm.getByRole("button", { name: "Trimite", exact: true }).click();
+  await expect(lm.getByText("Cererea a fost trimisă.")).toBeVisible();
+  await expect(lm.getByText(/automat/)).toBeVisible(); // no approver needed; the audit shows it
   const url = lm.url();
-
-  const ap = await as(browser, info, "demo.aprobator");
-  await ap.goto(url);
-  await ap.getByRole("button", { name: "Aprobă" }).click();
-  await expect(ap.getByText("Ieșirea a fost aprobată.")).toBeVisible();
 
   const gd = await as(browser, info, "demo.paza");
   await gd.goto(url);

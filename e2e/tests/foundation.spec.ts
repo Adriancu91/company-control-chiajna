@@ -60,7 +60,7 @@ test("admin creates a user who must change the temporary password", async ({ pag
   await ctx.close();
 
   await page.goto("/audit");
-  await expect(page.getByText("user.created").first()).toBeVisible();
+  await expect(page.getByText("a creat un cont").first()).toBeVisible();
   await page.getByRole("button", { name: "Verifică integritatea" }).click();
   await expect(page.getByText("Lanțul de audit este intact.")).toBeVisible();
 });

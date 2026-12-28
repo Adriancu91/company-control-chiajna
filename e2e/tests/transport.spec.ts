@@ -63,14 +63,11 @@ test("transport from draft to completion with a destination weight discrepancy",
   await rc.locator(".action-panel", { hasText: "Documentația transportului" }).locator("input[type=file]").setInputFiles(PDF);
   await rc.getByRole("button", { name: "Încarcă" }).click();
   await expect(rc.getByText(/1 document/)).toBeVisible();
-  await rc.getByRole("button", { name: "Trimite documentația spre aprobare" }).click();
-  await expect(rc.locator(".badge", { hasText: "Documentație de aprobat" })).toBeVisible();
-
-  // Management approves the documentation; the approved price is applied automatically.
+  // Nothing waits for an approver: the documentation is accepted and the price applied at once.
+  await rc.getByRole("button", { name: "Trimite documentația" }).click();
+  await expect(rc.locator(".badge", { hasText: "Așteaptă sigiliul" })).toBeVisible();
   const ap = await as(browser, info, "demo.aprobator");
   await ap.goto(url);
-  await ap.getByRole("button", { name: "Aprobă" }).click();
-  await expect(ap.locator(".badge", { hasText: "Așteaptă sigiliul" })).toBeVisible();
   await expect(ap.getByText("Valoare estimată totală")).toBeVisible();
   await expect(ap.getByText("5.124,00 RON").first()).toBeVisible();
 
@@ -99,12 +96,8 @@ test("transport from draft to completion with a destination weight discrepancy",
   await gd.goto(url);
   await gd.locator("#ob").fill(seal);
   await gd.getByRole("button", { name: "Confirmă verificarea" }).click();
-  await expect(gd.locator(".badge", { hasText: "Așteaptă aprobarea plecării" })).toBeVisible();
-
-  // Management approves departure; the guard lets the truck out.
-  await ap.goto(url);
-  await ap.getByRole("button", { name: "Aprobă" }).click();
-  await expect(ap.locator(".badge", { hasText: "Aprobat pentru plecare" })).toBeVisible();
+  // a good seal means the truck may leave at once; the guard lets it out
+  await expect(gd.locator(".badge", { hasText: "Aprobat pentru plecare" })).toBeVisible();
   await gd.goto(url);
   await gd.locator("#rg").fill("B-01-TST");
   await gd.getByRole("button", { name: "Confirmă ieșirea" }).click();
@@ -137,7 +130,7 @@ test("transport from draft to completion with a destination weight discrepancy",
   await expect(ap.locator(".badge", { hasText: "Finalizat" })).toBeVisible();
 });
 
-test("negotiator proposes a price and another person approves it", async ({ browser }, info) => {
+test("negotiator saves a price and it applies at once", async ({ browser }, info) => {
   // One price sheet per browser project, so parallel projects do not collide.
   const category = info.project.name.includes("iphone") ? "Cupru" : "Carton";
   const cm = await as(browser, info, "demo.comercial");
@@ -148,15 +141,8 @@ test("negotiator proposes a price and another person approves it", async ({ brow
   await cm.locator("#pv").fill("2.50");
   // the form must fit the phone screen (no sideways scrolling, which also breaks taps)
   expect(await cm.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await cm.getByRole("button", { name: "Trimite spre aprobare" }).click();
-  await expect(cm.getByText("Prețul a fost trimis spre aprobare.")).toBeVisible();
-  // the negotiator cannot approve their own price
-  await expect(cm.locator(".pending-version").getByRole("button", { name: /Aprobă/ })).toHaveCount(0);
-
-  const ap = await as(browser, info, "demo.aprobator");
-  await ap.goto("/preturi");
-  const sheet = ap.locator(".price-sheet", { hasText: "Metal Test SA" }).filter({ hasText: category });
-  await sheet.locator(".pending-version").getByRole("button", { name: /Aprobă/ }).click();
-  await expect(ap.getByText(/Preț aprobat/)).toBeVisible();
+  await cm.getByRole("button", { name: "Salvează prețul" }).click();
+  await expect(cm.getByText("Prețul a fost salvat.")).toBeVisible();
+  const sheet = cm.locator(".price-sheet", { hasText: "Metal Test SA" }).filter({ hasText: category });
   await expect(sheet.locator(".badge", { hasText: "2.5 RON/kg" })).toBeVisible();
 });

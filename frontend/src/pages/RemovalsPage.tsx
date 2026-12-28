@@ -158,7 +158,7 @@ export function RemovalDetailPage() {
         {x.destination && <div className="small">📍 {x.destination}</div>}
         <ul className="items">{x.items.map((i) => <li key={i.id}><strong>{Number(i.quantity)} {i.unit}</strong> {i.description}</li>)}</ul>
         <div className="muted small">{t("rem.requestedBy", { name: x.requested_by.name })} · {fmt(x.created_at)}</div>
-        {x.approved_by && <div className="muted small">✔ {t("rem.approvedBy", { name: x.approved_by.name })} · {fmt(x.approved_at)}</div>}
+        {x.approved_at && <div className="muted small">✔ {t("rem.approvedBy", { name: x.approved_by?.name ?? t("common.auto") })} · {fmt(x.approved_at)}</div>}
         {x.decision_comment && <div className="small">💬 {x.decision_comment}</div>}
         {x.gate_checked_by && <div className="muted small">🚧 {t("rem.checkedBy", { name: x.gate_checked_by.name })} · {fmt(x.gate_checked_at)}</div>}
         {x.gate_notes && <div className="small">🚧 {x.gate_notes}</div>}

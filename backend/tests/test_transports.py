@@ -69,8 +69,9 @@ class World:
         r = self.c.post(f"{API}/price-versions", json=body, headers=self.cm)
         assert r.status_code == 201, r.text
         sheet = r.json()
-        if approve:
-            vid = next(v["id"] for v in sheet["versions"] if v["status"] == "pending_approval")
+        pending = [v["id"] for v in sheet["versions"] if v["status"] == "pending_approval"]
+        if approve and pending:  # with approvals off it is approved already
+            vid = pending[0]
             r = self.c.post(
                 f"{API}/price-versions/{vid}/decision",
                 json={"decision": "approved"},

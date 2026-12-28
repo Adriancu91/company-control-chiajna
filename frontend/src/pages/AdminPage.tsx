@@ -315,7 +315,7 @@ const AREAS = [
   { key: "price", icon: "🏷", mod: "price" },
   { key: "incident", icon: "⚠", mod: "incident" },
 ] as const;
-type Features = Record<(typeof AREAS)[number]["key"], boolean>;
+type Features = Record<(typeof AREAS)[number]["key"], boolean> & { approvals: boolean };
 
 /** Gradual rollout: switch parts of the app on one at a time, so people learn one thing at once. */
 export function FeaturesPage() {
@@ -344,6 +344,14 @@ export function FeaturesPage() {
           </label>
         ))}
       </div>}
+      {f && <>
+        <h2>{t("feat.approvalsTitle")}</h2>
+        <label className={`listitem row feat ${f.approvals ? "on" : ""}`} data-mod="admin">
+          <span><span className="feat-ic" aria-hidden>✋</span> <strong>{t("feat.approvals")}</strong>
+            <div className="muted small">{t("feat.approvalsDesc")}</div></span>
+          <input type="checkbox" className="switch" checked={f.approvals} onChange={(e) => save({ ...f, approvals: e.target.checked })} />
+        </label>
+      </>}
       <div className="alert info">{t("feat.note")}</div>
     </>
   );

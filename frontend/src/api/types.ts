@@ -56,6 +56,7 @@ export interface AuditOut {
   occurred_at: string;
   actor_user_id: string | null;
   actor_name: string | null;
+  operation_code?: string | null;
   actor_roles: string[];
   action: string;
   entity_type: string;

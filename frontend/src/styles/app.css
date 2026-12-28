@@ -443,3 +443,5 @@ details.more > summary { cursor: pointer; padding: .6rem .2rem; color: var(--mut
 details.more > summary::before { content: "▸ "; }
 details.more[open] > summary::before { content: "▾ "; }
 details.more > summary::-webkit-details-marker { display: none; }
+.audit-day { font-size: .95rem; text-transform: capitalize; margin: 1rem 0 .3rem; color: var(--muted); }
+.chips + input { margin-top: .6rem; }

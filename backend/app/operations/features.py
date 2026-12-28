@@ -74,6 +74,14 @@ class Features(BaseModel):
     transport: bool = True
     price: bool = True
     incident: bool = True
+    # Adrian 28.12: people do the work anyway, so nothing waits for someone else's OK.
+    # Off = every step applies at once and the audit shows who did what; on = the old
+    # four-eyes approvals (documents, prices, departure, property removal).
+    approvals: bool = False
+
+
+def approvals_required(db: Session) -> bool:
+    return features(db).approvals
 
 
 def features(db: Session | None) -> Features:
@@ -87,7 +95,7 @@ def disabled_permissions(db: Session | None) -> set[str]:
     f = features(db).model_dump()
     out: set[str] = set()
     for area, on in f.items():
-        if not on:
+        if area in AREAS and not on:
             out.update(AREAS[area])
     return out
 

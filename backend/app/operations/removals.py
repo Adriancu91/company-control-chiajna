@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.operations.attachments import attachment_out
 from app.operations.common import ensure_online, idempotent, next_code
+from app.operations.features import approvals_required
 from app.operations.gate import _incident_refs
 from app.operations.schemas import Ref
 from app.operations.security_schemas import (
@@ -245,17 +246,23 @@ def submit_removal(
     if "submit" not in _actions(p, r):
         raise AppError(409, "invalid_status", "Only your own draft can be submitted")
     _check_version(r, body.version)
-    r.status, r.submitted_at = "pending_approval", datetime.now(UTC)
+    now = datetime.now(UTC)
+    r.status, r.submitted_at = "pending_approval", now
     r.version += 1
-    db.add(
-        Approval(
-            entity_type="removal",
-            entity_id=r.id,
-            approval_type="property_removal",
-            requested_by=p.user.id,
-        )
+    appr = Approval(
+        entity_type="removal",
+        entity_id=r.id,
+        approval_type="property_removal",
+        requested_by=p.user.id,
     )
+    db.add(appr)
     _audit(db, p, r, "submitted")
+    if not approvals_required(db):
+        # Nothing waits for a second person; the guard still checks the goods at the gate.
+        r.status, r.approved_by, r.approved_at = "approved", None, now
+        appr.decision, appr.decided_by, appr.decided_at = "approved", None, now
+        appr.comment = "automat: fără așteptare (vezi auditul)"
+        _audit(db, p, r, "approved", auto=True)
     return removal_out(db, r, p)
 
 

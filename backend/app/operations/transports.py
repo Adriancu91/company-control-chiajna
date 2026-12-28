@@ -43,6 +43,7 @@ from app.operations.common import (
     next_code,
     normalize_registration,
 )
+from app.operations.features import approvals_required
 from app.operations.prices import snapshots_out, try_advance
 from app.operations.schemas import (
     ApprovalOut,
@@ -70,6 +71,9 @@ from app.rbac.deps import Principal, ensure_not_self, get_active_principal, requ
 router = APIRouter(tags=["transports"])
 
 # Allowed transitions (docs/architecture/04-fluxuri.md §1).
+# Written on approvals given by the app itself when nothing waits for a second person.
+AUTO = "automat: fără așteptare (vezi auditul)"
+
 TRANSITIONS: dict[str, set[str]] = {
     "draft": {"pending_documentation", "cancelled"},
     "pending_documentation": {"pending_price_approval", "cancelled"},
@@ -712,15 +716,16 @@ def submit_documentation(
         c.status = "submitted"
     t.documentation_submitted_by = p.user.id
     t.documentation_approved_at = None
-    db.add(
-        Approval(
-            entity_type="transport",
-            entity_id=t.id,
-            approval_type="documentation",
-            requested_by=p.user.id,
-        )
+    appr = Approval(
+        entity_type="transport",
+        entity_id=t.id,
+        approval_type="documentation",
+        requested_by=p.user.id,
     )
+    db.add(appr)
     _move(db, t, "pending_price_approval", p.user)
+    if not approvals_required(db):
+        _decide_documentation(db, t, appr, p.user, "approved", AUTO, auto=True)
     return detail(db, t, p)
 
 
@@ -751,31 +756,45 @@ def decide_documentation(
     _require_status(t, "pending_price_approval")
     a = _pending_approval(db, t, "documentation")
     ensure_not_self(p.user, a.requested_by, t.documentation_submitted_by)
-    a.decision, a.decided_by, a.comment = body.decision, p.user.id, body.comment
+    _decide_documentation(db, t, a, p.user, body.decision, body.comment)
+    return detail(db, t, p)
+
+
+def _decide_documentation(
+    db: Session,
+    t: Transport,
+    a: Approval,
+    actor: User,
+    decision: str,
+    comment: str | None,
+    auto: bool = False,
+) -> None:
+    # an automatic approval has no second person (the database keeps four-eyes rows honest)
+    a.decision, a.decided_by, a.comment = decision, None if auto else actor.id, comment
     a.decided_at = datetime.now(UTC)
     db.flush()
     lines = cargo_lines(db, t.id)
-    if body.decision == "approved":
+    if decision == "approved":
         t.documentation_approved_at = a.decided_at
         for c in lines:
             c.status = "approved"
         record(
             db,
-            actor=p.user,
+            actor=actor,
             action="transport.documentation_approved",
             entity_type="transport",
             entity_id=str(t.id),
             operation_code=t.code,
+            after={"auto": True} if auto else None,
         )
         # Module D: apply the approved prices; a missing/expired price holds the transport.
-        try_advance(db, t, p.user)
+        try_advance(db, t, actor)
     else:
-        if not body.comment:
+        if not comment:
             raise AppError(422, "comment_required", "Say why it is rejected")
         for c in lines:
             c.status = "draft"
-        _move(db, t, "pending_documentation", p.user, body.comment)
-    return detail(db, t, p)
+        _move(db, t, "pending_documentation", actor, comment)
 
 
 # ---------------------------------------------------------------- seals
@@ -885,6 +904,11 @@ def verify_origin(
             )
         )
         _move(db, t, "pending_departure_approval", p.user)
+        if not approvals_required(db):
+            dep = _pending_approval(db, t, "departure")
+            dep.decision, dep.decided_by, dep.comment = "approved", None, AUTO
+            dep.decided_at = datetime.now(UTC)
+            _move(db, t, "approved_for_departure", p.user, AUTO)
     else:
         create_incident(
             db,

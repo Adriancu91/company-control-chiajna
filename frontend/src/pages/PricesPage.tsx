@@ -92,7 +92,7 @@ export default function PricesPage() {
                 <span className={`badge ${v.status === "approved" ? "ok" : v.status === "rejected" ? "bad" : v.status === "superseded" ? "" : "warn"}`}>{t(`price.status.${v.status}`)}</span>
                 <div className="muted">
                   {t("price.negotiatedBy", { name: v.negotiator.name, date: v.negotiated_at })}
-                  {v.approved_by && ` · ${t("price.approvedBy", { name: v.approved_by.name, date: formatDateTime(v.approved_at, i18n.language) })}`}
+                  {v.approved_at && ` · ${t("price.approvedBy", { name: v.approved_by?.name ?? t("common.auto"), date: formatDateTime(v.approved_at, i18n.language) })}`}
                   {v.decision_comment && ` · „${v.decision_comment}”`}
                 </div>
               </div>

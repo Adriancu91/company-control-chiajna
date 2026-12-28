@@ -21,7 +21,7 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.db import get_engine, get_sessionmaker  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.main import create_app  # noqa: E402
-from app.models import Role, User, UserRole  # noqa: E402
+from app.models import OrgSetting, Role, User, UserRole  # noqa: E402
 from app.seed import seed_roles  # noqa: E402
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -120,6 +120,8 @@ def clean_db(migrated_db) -> Iterator[None]:
     login_limiter.reset()
     with get_sessionmaker()() as db:
         seed_roles(db)
+        # Most tests exercise the four-eyes flows; test_instant.py covers the default (off).
+        db.add(OrgSetting(key="features", value={"approvals": True}))
         db.commit()
     yield
 

@@ -194,7 +194,7 @@ export default function TransportDetailPage() {
           {x.approvals.map((a) => (
             <div key={a.id} className="small">
               <span className={`badge ${a.decision === "approved" ? "ok" : a.decision === "rejected" ? "bad" : "warn"}`}>{t(`tr.decision.${a.decision}`)}</span>{" "}
-              {t(`tr.approvalType.${a.approval_type}`)} · {a.decided_by?.name ?? a.requested_by?.name ?? ""} · {fmt(a.decided_at ?? a.requested_at)}
+              {t(`tr.approvalType.${a.approval_type}`)} · {a.decided_by?.name ?? (a.decided_at ? t("common.auto") : a.requested_by?.name ?? "")} · {fmt(a.decided_at ?? a.requested_at)}
               {a.comment && <div className="muted">„{a.comment}”</div>}
             </div>
           ))}

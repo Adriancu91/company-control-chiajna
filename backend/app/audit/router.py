@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.audit.service import CLAUDE_AGENT, verify_chain
@@ -13,6 +13,18 @@ from app.models import AuditEvent, User
 from app.rbac.deps import Principal, require
 
 router = APIRouter(prefix="/audit", tags=["audit"])
+
+# Plain areas for the audit screen: each is a set of action prefixes.
+AREAS: dict[str, tuple[str, ...]] = {
+    "gate": ("visit", "visitor", "removal", "shift", "security_post", "vehicle_exception"),
+    "reception": ("reception", "container"),
+    "treatment": ("treatment",),
+    "stock": ("stock",),
+    "transport": ("transport", "seal", "cargo", "delivery", "document"),
+    "price": ("price",),
+    "incident": ("incident",),
+    "accounts": ("auth", "user", "role", "connector", "settings"),
+}
 
 
 class AuditOut(BaseModel):
@@ -48,6 +60,7 @@ def list_events(
     before_id: int | None = Query(default=None, ge=1),
     limit: int = Query(default=50, ge=1, le=200),
     action: str | None = Query(default=None, max_length=64),
+    area: str | None = Query(default=None, max_length=20),
     entity_type: str | None = Query(default=None, max_length=64),
     entity_id: str | None = Query(default=None, max_length=64),
     code: str | None = Query(default=None, max_length=64),
@@ -67,6 +80,8 @@ def list_events(
         stmt = stmt.where(AuditEvent.id < before_id)
     if action:
         stmt = stmt.where(AuditEvent.action.like(f"{action}%"))
+    if area in AREAS:
+        stmt = stmt.where(or_(*(AuditEvent.action.like(f"{x}.%") for x in AREAS[area])))
     if entity_type:
         stmt = stmt.where(AuditEvent.entity_type == entity_type)
     if entity_id:

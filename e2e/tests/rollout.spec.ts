@@ -32,8 +32,10 @@ test("admin sees the step-by-step rollout switches", async ({ browser }, info) =
   await a.goto("/admin");
   await a.getByRole("link", { name: /Pornire pe etape/ }).click();
   await expect(a.getByRole("heading", { name: "Pornire pe etape" })).toBeVisible();
-  await expect(a.locator("input.switch")).toHaveCount(7);
-  for (const s of await a.locator("input.switch").all()) await expect(s).toBeChecked();
+  await expect(a.locator("input.switch")).toHaveCount(8); // 7 areas + approvals
+  const sw = await a.locator("input.switch").all();
+  for (const s of sw.slice(0, 7)) await expect(s).toBeChecked();
+  await expect(sw[7]).not.toBeChecked(); // approvals are off: everything applies at once
 });
 
 test("existing stock: an estimate, then a count corrects it and stays in the history", async ({ browser }, info) => {

@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.operations.cargo import cargo_lines, category_out
 from app.operations.common import ensure_online, local_tz
+from app.operations.features import approvals_required
 from app.operations.schemas import (
     Decision,
     PriceSheetOut,
@@ -157,6 +158,9 @@ def try_advance(db: Session, t: Transport, actor: User) -> bool:
     )
     if ok:
         _move(db, t, "pending_seal_verification", actor, "documentation and prices approved")
+    elif not approvals_required(db):
+        # a missing price is shown on the transport and in the audit; the truck goes on
+        _move(db, t, "pending_seal_verification", actor, "price missing: continued")
     return ok
 
 
@@ -330,6 +334,10 @@ def propose_price(
             "valid_to": str(body.valid_to) if body.valid_to else None,
         },
     )
+    if not approvals_required(db):
+        _decide_price(
+            db, v, p.user, "approved", "automat: fără așteptare (vezi auditul)", auto=True
+        )
     db.flush()
     db.refresh(sheet)
     return sheet_out(db, sheet, p)
@@ -352,13 +360,27 @@ def decide_price(
     if v.status != "pending_approval":
         raise AppError(409, "invalid_status", "Nothing to decide", current_status=v.status)
     ensure_not_self(p.user, v.negotiator_user_id)
+    sheet = _decide_price(db, v, p.user, body.decision, body.comment)
+    db.flush()
+    db.refresh(sheet)
+    return sheet_out(db, sheet, p)
+
+
+def _decide_price(
+    db: Session,
+    v: PriceVersion,
+    actor: User,
+    decision: str,
+    comment: str | None,
+    auto: bool = False,
+) -> CommercialPrice:
     sheet = db.get(CommercialPrice, v.commercial_price_id)
     assert sheet is not None
     now = datetime.now(UTC)
-    if body.decision == "rejected":
-        if not body.comment:
+    if decision == "rejected":
+        if not comment:
             raise AppError(422, "comment_required", "Say why it is rejected")
-        v.status, v.decision_comment = "rejected", body.comment
+        v.status, v.decision_comment = "rejected", comment
     else:
         # Older approved versions whose period overlaps the new one are superseded.
         for old in sheet.versions:
@@ -369,8 +391,8 @@ def decide_price(
                 if overlap:
                     old.status = "superseded"
         db.flush()
-        v.status, v.approved_by, v.approved_at = "approved", p.user.id, now
-        v.decision_comment = body.comment
+        v.status, v.approved_by, v.approved_at = "approved", None if auto else actor.id, now
+        v.decision_comment = comment
     try:
         db.flush()
     except IntegrityError:
@@ -385,18 +407,18 @@ def decide_price(
     ).scalar_one_or_none()
     if a is not None:
         a.decision, a.decided_by, a.decided_at, a.comment = (
-            body.decision,
-            p.user.id,
+            decision,
+            None if auto else actor.id,
             now,
-            body.comment,
+            comment,
         )
     record(
         db,
-        actor=p.user,
-        action=f"price.{body.decision}",
+        actor=actor,
+        action=f"price.{decision}",
         entity_type="price_version",
         entity_id=str(v.id),
-        after={"version_no": v.version_no, "comment": body.comment},
+        after={"version_no": v.version_no, "comment": comment},
     )
     if v.status == "approved":
         # Transports held only by this price can move on now.
@@ -414,10 +436,8 @@ def decide_price(
             .scalars()
         )
         for t in waiting:
-            try_advance(db, t, p.user)
-    db.flush()
-    db.refresh(sheet)
-    return sheet_out(db, sheet, p)
+            try_advance(db, t, actor)
+    return sheet
 
 
 @router.get("/prices/expiring", response_model=list[PriceSheetOut])
