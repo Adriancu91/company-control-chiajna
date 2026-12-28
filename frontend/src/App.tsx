@@ -7,6 +7,7 @@ import AuditPage from "./pages/AuditPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import ClaudeConsentPage from "./pages/ClaudePage";
 import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/RolesPage";
 import UserDetailPage from "./pages/UserDetailPage";
@@ -48,6 +49,7 @@ export default function App() {
   if (user.must_change_password) return <ChangePasswordPage forced />;
   return (
     <Routes>
+      <Route path="conector-claude" element={<ClaudeConsentPage />} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="admin/utilizatori" element={<Guard perm="user.read"><UsersPage /></Guard>} />

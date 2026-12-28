@@ -29,6 +29,10 @@
 	handle /api/* {
 		reverse_proxy api:8000
 	}
+	# discovery documents for the administrator's Claude app (see docs/conector-claude.md)
+	handle /.well-known/oauth-* {
+		reverse_proxy api:8000
+	}
 	handle /healthz {
 		reverse_proxy api:8000
 	}

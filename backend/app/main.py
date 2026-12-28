@@ -8,6 +8,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import __version__
+from app.assistant.oauth import oauth_router
+from app.assistant.oauth import router as connector_router
+from app.assistant.server import mcp_router
+from app.assistant.trace import router as trace_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.core.config import get_settings
@@ -113,7 +117,12 @@ def create_app() -> FastAPI:
     api.include_router(siatd_router)
     api.include_router(features_router)
     api.include_router(stock_count_router)
+    api.include_router(trace_router)
+    api.include_router(connector_router)
     app.include_router(api)
+    # the administrator's Claude app: sign-in (OAuth) and the MCP endpoint /api/mcp
+    app.include_router(oauth_router)
+    app.include_router(mcp_router)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

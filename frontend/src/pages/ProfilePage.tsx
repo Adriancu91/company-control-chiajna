@@ -6,6 +6,7 @@ import type { Me } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, useErrorText } from "../components/ui";
 import { setLanguage, type Lang } from "../i18n";
+import { ClaudeCard } from "./ClaudePage";
 import ChangePasswordPage from "./ChangePasswordPage";
 
 export default function ProfilePage() {
@@ -89,6 +90,8 @@ export default function ProfilePage() {
           </>
         )}
       </div>
+
+      <ClaudeCard />
 
       <ChangePasswordPage />
 

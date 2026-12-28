@@ -44,6 +44,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:8000",
       "/healthz": "http://localhost:8000",
+      "/.well-known/oauth-": "http://localhost:8000",
     },
   },
   test: {

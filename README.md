@@ -13,4 +13,5 @@ Pornire rapidă pentru dezvoltatori: [docs/dezvoltare.md](docs/dezvoltare.md).
 - [Rezumat Faza 0 și decizii pentru aprobare](docs/00-rezumat-faza-0.md)
 - [Arhitectura](docs/architecture/01-arhitectura.md) · [Baza de date](docs/architecture/02-baza-de-date.md) · [Permisiuni](docs/architecture/03-permisiuni.md) · [Fluxuri](docs/architecture/04-fluxuri.md) · [Wireframe-uri](docs/architecture/05-wireframes.md) · [Deployment](docs/architecture/06-deployment.md) · [Roadmap](docs/architecture/07-roadmap.md)
 - [Decizii arhitecturale (ADR)](docs/adr/)
+- [Conectorul Claude al administratorului](docs/conector-claude.md)
 - [Politica de securitate](SECURITY.md)

@@ -64,6 +64,7 @@ export interface AuditOut {
   after: Record<string, unknown> | null;
   ip: string | null;
   request_id: string | null;
+  via: string | null;
 }
 
 export interface AuditPage { items: AuditOut[]; next_before_id: number | null }

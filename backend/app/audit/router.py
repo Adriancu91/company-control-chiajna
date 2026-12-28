@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.audit.service import verify_chain
+from app.audit.service import CLAUDE_AGENT, verify_chain
 from app.core.db import USE_DB
 from app.models import AuditEvent, User
 from app.rbac.deps import Principal, require
@@ -29,6 +29,8 @@ class AuditOut(BaseModel):
     after: dict[str, Any] | None
     ip: str | None
     request_id: str | None
+    # "claude": asked for in a conversation with Claude, done in the person's name
+    via: str | None = None
 
 
 class AuditPage(BaseModel):
@@ -48,6 +50,7 @@ def list_events(
     action: str | None = Query(default=None, max_length=64),
     entity_type: str | None = Query(default=None, max_length=64),
     entity_id: str | None = Query(default=None, max_length=64),
+    code: str | None = Query(default=None, max_length=64),
     actor_user_id: uuid.UUID | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
@@ -68,6 +71,8 @@ def list_events(
         stmt = stmt.where(AuditEvent.entity_type == entity_type)
     if entity_id:
         stmt = stmt.where(AuditEvent.entity_id == entity_id)
+    if code:
+        stmt = stmt.where(AuditEvent.operation_code == code.strip().upper())
     if actor_user_id:
         stmt = stmt.where(AuditEvent.actor_user_id == actor_user_id)
     if date_from:
@@ -90,6 +95,7 @@ def list_events(
             after=e.after,
             ip=e.ip,
             request_id=e.request_id,
+            via="claude" if e.user_agent == CLAUDE_AGENT else None,
         )
         for e, name in rows[:limit]
     ]
