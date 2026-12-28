@@ -100,7 +100,7 @@ def test_submit_needs_complete_cargo_lines(w):
     w.upload(tid, "document", w.rc, PDF, "aviz.pdf")
     r = w.c.post(f"{API}/transports/{tid}/submit-documentation", headers=w.rc)
     assert r.json()["code"] == "cargo_missing"
-    # a line without scale ticket and without tare
+    # a line without tare (the scale ticket photo is optional)
     w.post(
         f"/transports/{tid}/cargo",
         w.rc,
@@ -110,7 +110,7 @@ def test_submit_needs_complete_cargo_lines(w):
     r = w.c.post(f"{API}/transports/{tid}/submit-documentation", headers=w.rc)
     body = r.json()
     assert body["code"] == "cargo_incomplete"
-    assert set(body["lines"]["1"]) == {"tare_weight", "ticket"}
+    assert set(body["lines"]["1"]) == {"tare_weight"}
 
 
 def test_cargo_is_locked_after_submit_and_reopened_on_rejection(w):

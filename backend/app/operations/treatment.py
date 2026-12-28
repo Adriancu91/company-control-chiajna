@@ -112,10 +112,15 @@ def op_blocking(inputs: list[TreatmentInput], outputs: list[TreatmentOutput]) ->
         b.append("inputs_missing")
     if not outputs:
         b.append("outputs_missing")
+    return b
+
+
+def op_warnings(inputs: list[TreatmentInput], outputs: list[TreatmentOutput]) -> list[str]:
+    """A balance that does not close is shown (and kept in the history), never blocking."""
     bal = balance(inputs, outputs)
     if inputs and outputs and bal.rest_kg != 0:
-        b.append("balance_rest" if bal.rest_kg > 0 else "balance_excess")
-    return b
+        return ["balance_rest" if bal.rest_kg > 0 else "balance_excess"]
+    return []
 
 
 def _session(db: Session, op: TreatmentOp) -> TreatmentSession:
@@ -178,6 +183,7 @@ def op_out(db: Session, op: TreatmentOp, p: Principal) -> TreatmentOpOut:
         outputs=output_rows,
         balance=bal,
         blocking=op_blocking(ins, outs) if op.status == "open" else [],
+        warnings=op_warnings(ins, outs),
         created_by=user_ref(db, op.created_by),  # type: ignore[arg-type]
         created_at=op.created_at,
         closed_by=user_ref(db, op.closed_by),
@@ -550,7 +556,7 @@ def close_op(
     op.closed_at = datetime.now(UTC)
     op.version += 1
     bal = balance(ins, outs)
-    _audit(db, p, op, "closed", in_kg=str(bal.in_kg), outputs=len(outs))
+    _audit(db, p, op, "closed", in_kg=str(bal.in_kg), outputs=len(outs), rest_kg=str(bal.rest_kg))
     return op_out(db, op, p)
 
 

@@ -109,9 +109,7 @@ def line_problems(c: CargoItem) -> list[str]:
     if c.gross_weight is not None and c.tare_weight is not None:
         if c.gross_weight - c.tare_weight <= 0:
             missing.append("net_weight")
-    if c.ticket_attachment_id is None:
-        missing.append("ticket")
-    return missing
+    return missing  # the scale ticket photo is welcome, never required
 
 
 # ---------------------------------------------------------------- categories

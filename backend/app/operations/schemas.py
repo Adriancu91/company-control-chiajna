@@ -163,10 +163,10 @@ class DeliveryAnnounce(BaseModel):
 class DestinationCheck(BaseModel):
     observed_seal_number: str = Field(min_length=1, max_length=40)
     integrity: Literal["intact", "damaged"]
-    photo_attachment_id: uuid.UUID
-    # Net weight on the destination scale ticket (kg) and the ticket itself.
+    photo_attachment_id: uuid.UUID | None = None
+    # Net weight on the destination scale ticket (kg) and, if photographed, the ticket.
     received_net_weight: Decimal = Field(ge=0, le=1_000_000, decimal_places=2)
-    ticket_attachment_id: uuid.UUID
+    ticket_attachment_id: uuid.UUID | None = None
     notes: str | None = Field(default=None, max_length=1000)
 
 

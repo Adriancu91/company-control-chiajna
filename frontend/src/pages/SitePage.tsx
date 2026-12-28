@@ -344,12 +344,12 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
   const linesKg = f.lines.reduce((s, l) => s + (Number(num(l.kg)) || 0), 0);
   const dedKg = f.deductions.reduce((s, d) => s + (Number(num(d.kg)) || 0), 0);
 
-  async function save(e: FormEvent) {
+  async function save(e: FormEvent, finish = false) {
     e.preventDefault();
-    const bad = f!.lines.findIndex((l) => !l.category_id || !(Number(num(l.kg)) > 0) || (!out && !l.zone_id));
+    const bad = f!.lines.findIndex((l) => !l.category_id || !(Number(num(l.kg)) > 0));
     if (bad >= 0) {
       const l = f!.lines[bad];
-      setError(t(!l.category_id ? "site.category_missing" : !(Number(num(l.kg)) > 0) ? "site.kg_missing" : opt!.zones.length ? "site.zone_missing" : "site.no_zones", { n: bad + 1 }));
+      setError(t(!l.category_id ? "site.category_missing" : "site.kg_missing", { n: bad + 1 }));
       return;
     }
     setBusy(true); setError("");
@@ -357,13 +357,26 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
       const body = { ...recBody(f!, out), direction: out ? "out" : "in" };
       const r = initial ? await put<ReceptionOut>(`/receptions/${initial.id}`, { ...body, version: initial.version })
         : await post<ReceptionOut>("/receptions", body);
+      if (finish && r.blocking.length === 0) {
+        // one tap: saved and finished; if finishing fails the saved sheet opens with the reason
+        try { onSaved(await post<ReceptionOut>(`/receptions/${r.id}/finalize`, { version: r.version })); return; } catch { /* shown on the sheet */ }
+      }
       onSaved(r);
     } catch (err) { setError(errText(err)); } finally { setBusy(false); }
   }
 
   return (
     <form className="card" onSubmit={save}>
-      {opt.zones.length === 0 && <Alert kind="info">{t("site.no_zones")}</Alert>}
+      <label htmlFor="fv">{t("site.plate")}</label>
+      <input id="fv" list="recent-plates" autoComplete="off" value={f.vehicle_plate} onChange={(e) => {
+        const plate = e.target.value.toUpperCase();
+        const known = opt.recent_vehicles.find((v) => v.plate === plate.replace(/[^A-Z0-9]/g, ""));
+        // a truck that came before brings back its client/supplier, driver and carrier
+        set({ vehicle_plate: plate, ...(known ? {
+          partner_id: f.partner_id || known.partner_id || "", driver_name: f.driver_name || known.driver_name || "", carrier_id: f.carrier_id || known.carrier_id || "",
+        } : {}) });
+      }} />
+      <datalist id="recent-plates">{opt.recent_vehicles.map((v) => <option key={v.plate} value={v.plate}>{v.driver_name ?? ""}</option>)}</datalist>
       <label htmlFor="fp">{t(out ? "load.client" : "site.partner")}</label>
       <select id="fp" value={f.partner_id} onChange={(e) => set({ partner_id: e.target.value })} required>
         <option value="">—</option>{[...opt.partners, ...extraPartners.supplier].map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -373,6 +386,64 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
           setExtraPartners({ ...extraPartners, supplier: [...extraPartners.supplier, p] }); set({ partner_id: p.id }); setNewPartner(null);
         }} />
       ) : <button type="button" className="link small" onClick={() => setNewPartner("supplier")}>＋ {t("site.newSupplier")}</button>}
+      <h2>{t("site.weighing")}</h2>
+      <div className="grid2">
+        <div><label htmlFor="fg">{t("site.gross")}</label><input id="fg" inputMode="decimal" value={f.gross_kg} onChange={(e) => set({ gross_kg: e.target.value })} /></div>
+        <div><label htmlFor="fta">{t("site.tare")}</label><input id="fta" inputMode="decimal" value={f.tare_kg} onChange={(e) => set({ tare_kg: e.target.value })} /></div>
+      </div>
+      <p className="muted small">{t("site.truckNet")}: <strong>{net === null ? "—" : fmtKg(net, i18n.language)}</strong></p>
+      {out && <>
+      <h2>{t("site.deductions")}</h2>
+      {f.deductions.map((d, i) => (
+        <div key={i} className="grid2">
+          <select aria-label={t("site.deduction")} value={d.kind} onChange={(e) => set({ deductions: f.deductions.map((x, n) => (n === i ? { ...x, kind: e.target.value } : x)) })}>
+            {DEDUCTIONS.map((k) => <option key={k} value={k}>{t(`site.ded.${k}`)}</option>)}
+          </select>
+          <input aria-label="kg" inputMode="decimal" value={d.kg} onChange={(e) => set({ deductions: f.deductions.map((x, n) => (n === i ? { ...x, kg: e.target.value } : x)) })} />
+        </div>
+      ))}
+      {out && <p className="muted small">{t("load.dedHelp")}</p>}
+      <button type="button" className="btn small secondary" onClick={() => set({ deductions: [...f.deductions, { kind: out ? "pallets" : "wood", kg: "" }] })}>＋ {t(out ? "load.addDed" : "site.addDeduction")}</button>
+      </>}
+      <h2>{t(out ? "load.lines" : "site.lines")}</h2>
+      {f.lines.map((l, i) => (
+        <div key={i} className="card removal-item">
+          <label htmlFor={`lc${i}`}>{t("site.category")} {i + 1}</label>
+          <select id={`lc${i}`} value={l.category_id} onChange={(e) => setLine(i, { category_id: e.target.value })}>
+            <option value="">—</option>
+            {[...opt.categories, ...extraCats].map((c) => <option key={c.id} value={c.id}>{c.name}{c.waste_code ? ` (${c.waste_code})` : ""}</option>)}
+          </select>
+          {newCatFor === i ? (
+            <QuickCategory onClose={() => setNewCatFor(null)} onCreated={(c) => { setExtraCats([...extraCats, c]); setLine(i, { category_id: c.id }); setNewCatFor(null); }} />
+          ) : (
+            <button type="button" className="linkish small" onClick={() => setNewCatFor(i)}>＋ {t("site.newCategory")}</button>
+          )}
+          <label htmlFor={`lk${i}`}>kg</label><input id={`lk${i}`} inputMode="decimal" value={l.kg} onChange={(e) => setLine(i, { kg: e.target.value })} />
+          {out && l.category_id && <p className="muted small">{t("load.inStock", { kg: fmtKg(opt.stock_kg?.[l.category_id] ?? 0, i18n.language) })}</p>}
+          <details className="more" open={!!(l.pieces || l.container_type)}>
+            <summary>{t("common.more")}</summary>
+            <label htmlFor={`lp${i}`}>{t("site.pieces")}</label><input id={`lp${i}`} inputMode="numeric" value={l.pieces} onChange={(e) => setLine(i, { pieces: e.target.value.replace(/\D/g, "") })} />
+          {!out && <div className="grid2">
+            <div><label htmlFor={`lz${i}`}>{t("site.zone")}</label>
+              <select id={`lz${i}`} value={l.zone_id} onChange={(e) => setLine(i, { zone_id: e.target.value })}>
+                {!l.zone_id && <option value="">{t("site.chooseZone")}</option>}
+                {opt.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </select></div>
+            <div><label htmlFor={`lt${i}`}>{t("site.container")}</label>
+              <select id={`lt${i}`} value={l.container_type} onChange={(e) => setLine(i, { container_type: e.target.value })}>
+                <option value="">{t("site.bulk")}</option>{CONTAINERS.map((c) => <option key={c} value={c}>{t(`site.ct.${c}`)}</option>)}
+              </select></div>
+          </div>}
+          </details>
+          {f.lines.length > 1 && <button type="button" className="btn small secondary" onClick={() => set({ lines: f.lines.filter((_, n) => n !== i) })}>{t("site.removeLine")}</button>}
+        </div>
+      ))}
+      <button type="button" className="btn small secondary" onClick={() => set({ lines: [...f.lines, { category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" }] })}>＋ {t("site.addLine")}</button>
+      <div className="card"><div className="row"><span>{t("site.linesPlusDed")}</span><strong>{fmtKg(linesKg + dedKg, i18n.language)}</strong></div>
+        {net !== null && <div className="row"><span>{t("site.diff")}</span><strong>{fmtKg(net - linesKg - dedKg, i18n.language)}</strong></div>}</div>
+      <details className="more" open={!!(f.driver_name || f.carrier_id || f.transport_id || f.ticket_number || f.notes || (!out && f.deductions.length))}>
+        <summary>{t("common.moreDetails")}</summary>
+      <label htmlFor="fd">{t("site.driver")}</label><input id="fd" value={f.driver_name} onChange={(e) => set({ driver_name: e.target.value })} />
       <label htmlFor="fc">{t("site.carrier")}</label>
       <select id="fc" value={f.carrier_id} onChange={(e) => set({ carrier_id: e.target.value })}>
         <option value="">{t("site.carrierSame")}</option>
@@ -389,24 +460,9 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
           <option value="">{t("site.noTransport")}</option>{opt.transports.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
       </>}
-      <div className="grid2">
-        <div><label htmlFor="fv">{t("site.plate")}</label><input id="fv" list="recent-plates" autoComplete="off" value={f.vehicle_plate} onChange={(e) => {
-          const plate = e.target.value.toUpperCase();
-          const known = opt.recent_vehicles.find((v) => v.plate === plate.replace(/[^A-Z0-9]/g, ""));
-          // a truck that came before brings back its driver and carrier
-          set({ vehicle_plate: plate, ...(known ? { driver_name: f.driver_name || known.driver_name || "", carrier_id: f.carrier_id || known.carrier_id || "" } : {}) });
-        }} />
-          <datalist id="recent-plates">{opt.recent_vehicles.map((v) => <option key={v.plate} value={v.plate}>{v.driver_name ?? ""}</option>)}</datalist></div>
-        <div><label htmlFor="fd">{t("site.driver")}</label><input id="fd" value={f.driver_name} onChange={(e) => set({ driver_name: e.target.value })} /></div>
-      </div>
-      <h2>{t("site.weighing")}</h2>
-      <div className="grid2">
-        <div><label htmlFor="fg">{t("site.gross")}</label><input id="fg" inputMode="decimal" value={f.gross_kg} onChange={(e) => set({ gross_kg: e.target.value })} /></div>
-        <div><label htmlFor="fta">{t("site.tare")}</label><input id="fta" inputMode="decimal" value={f.tare_kg} onChange={(e) => set({ tare_kg: e.target.value })} /></div>
-      </div>
       <label htmlFor="ftn">{t("site.ticket")}</label>
       <input id="ftn" value={f.ticket_number} onChange={(e) => set({ ticket_number: e.target.value })} />
-      <p className="muted small">{t("site.truckNet")}: <strong>{net === null ? "—" : fmtKg(net, i18n.language)}</strong></p>
+      {!out && <>
       <h2>{t("site.deductions")}</h2>
       {f.deductions.map((d, i) => (
         <div key={i} className="grid2">
@@ -418,46 +474,14 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
       ))}
       {out && <p className="muted small">{t("load.dedHelp")}</p>}
       <button type="button" className="btn small secondary" onClick={() => set({ deductions: [...f.deductions, { kind: out ? "pallets" : "wood", kg: "" }] })}>＋ {t(out ? "load.addDed" : "site.addDeduction")}</button>
-      <h2>{t(out ? "load.lines" : "site.lines")}</h2>
-      {f.lines.map((l, i) => (
-        <div key={i} className="card removal-item">
-          <label htmlFor={`lc${i}`}>{t("site.category")} {i + 1}</label>
-          <select id={`lc${i}`} value={l.category_id} onChange={(e) => setLine(i, { category_id: e.target.value })}>
-            <option value="">—</option>
-            {[...opt.categories, ...extraCats].map((c) => <option key={c.id} value={c.id}>{c.name}{c.waste_code ? ` (${c.waste_code})` : ""}</option>)}
-          </select>
-          {newCatFor === i ? (
-            <QuickCategory onClose={() => setNewCatFor(null)} onCreated={(c) => { setExtraCats([...extraCats, c]); setLine(i, { category_id: c.id }); setNewCatFor(null); }} />
-          ) : (
-            <button type="button" className="linkish small" onClick={() => setNewCatFor(i)}>＋ {t("site.newCategory")}</button>
-          )}
-          <div className="grid2">
-            <div><label htmlFor={`lk${i}`}>kg</label><input id={`lk${i}`} inputMode="decimal" value={l.kg} onChange={(e) => setLine(i, { kg: e.target.value })} /></div>
-            <div><label htmlFor={`lp${i}`}>{t("site.pieces")}</label><input id={`lp${i}`} inputMode="numeric" value={l.pieces} onChange={(e) => setLine(i, { pieces: e.target.value.replace(/\D/g, "") })} /></div>
-          </div>
-          {out && l.category_id && <p className="muted small">{t("load.inStock", { kg: fmtKg(opt.stock_kg?.[l.category_id] ?? 0, i18n.language) })}</p>}
-          {!out && <div className="grid2">
-            <div><label htmlFor={`lz${i}`}>{t("site.zone")}</label>
-              <select id={`lz${i}`} value={l.zone_id} onChange={(e) => setLine(i, { zone_id: e.target.value })}>
-                {!l.zone_id && <option value="">{t("site.chooseZone")}</option>}
-                {opt.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-              </select></div>
-            <div><label htmlFor={`lt${i}`}>{t("site.container")}</label>
-              <select id={`lt${i}`} value={l.container_type} onChange={(e) => setLine(i, { container_type: e.target.value })}>
-                <option value="">{t("site.bulk")}</option>{CONTAINERS.map((c) => <option key={c} value={c}>{t(`site.ct.${c}`)}</option>)}
-              </select></div>
-          </div>}
-          {f.lines.length > 1 && <button type="button" className="btn small secondary" onClick={() => set({ lines: f.lines.filter((_, n) => n !== i) })}>{t("site.removeLine")}</button>}
-        </div>
-      ))}
-      <button type="button" className="btn small secondary" onClick={() => set({ lines: [...f.lines, { category_id: "", kg: "", pieces: "", zone_id: opt.default_zone_id ?? opt.zones[0]?.id ?? "", container_type: "" }] })}>＋ {t("site.addLine")}</button>
-      <div className="card"><div className="row"><span>{t("site.linesPlusDed")}</span><strong>{fmtKg(linesKg + dedKg, i18n.language)}</strong></div>
-        {net !== null && <div className="row"><span>{t("site.diff")}</span><strong>{fmtKg(net - linesKg - dedKg, i18n.language)}</strong></div>}</div>
+      </>}
       <label htmlFor="fn">{t("site.notes")}</label>
       <textarea id="fn" rows={2} value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
+      </details>
       <Alert kind="error">{error}</Alert>
       <div className="actions">
-        <button className="btn" disabled={busy || !f.partner_id}>{t("site.saveDraft")}</button>
+        <button type="button" className="btn" disabled={busy} onClick={(e) => { const form = e.currentTarget.form; if (form && !form.reportValidity()) return; void save(e, true); }}>✓ {t(out ? "load.doneOut" : "site.doneIn")}</button>
+        <button className="btn secondary" disabled={busy}>{t("site.saveDraft")}</button>
         <button type="button" className="btn secondary" onClick={() => nav(-1)}>{t("common.cancel")}</button>
       </div>
     </form>
@@ -554,13 +578,14 @@ function ReceptionDetail() {
       <Alert kind="error">{error}</Alert>
       {r.actions.includes("finalize") && (
         <div className="card">
-          {r.blocking.filter((b) => b !== "diff_explanation_missing").map((b) => <div key={b} className="small bad">• {t(`site.block.${b}`)}</div>)}
+          {r.blocking.map((b) => <div key={b} className="small bad">• {t(`site.block.${b}`)}</div>)}
+          {(r.warnings ?? []).filter((w) => w !== "diff_explanation_missing").map((w) => <div key={w} className="small warn-text">• {t(`site.warn.${w}`)}</div>)}
           {!c.ok && <>
             <label htmlFor="fx">{t("site.explainDiff")}</label>
             <textarea id="fx" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
           </>}
           <div className="actions">
-            <button className="btn" disabled={busy || r.blocking.some((b) => b !== "diff_explanation_missing") || (!c.ok && explanation.trim().length < 5)}
+            <button className="btn" disabled={busy || r.blocking.length > 0}
               onClick={() => act(() => post(`/receptions/${r.id}/finalize`, { version: r.version, diff_explanation: explanation || null }))}>{t("site.finalize")}</button>
             <button className="btn secondary" disabled={busy} onClick={() => setEditing(true)}>{t("site.edit")}</button>
           </div>
@@ -1164,12 +1189,13 @@ function TreatmentOpView() {
       )}
       {op.status === "open" && (
         <div className="card">
-          {op.blocking.map((x) => <div key={x} className="small bad">• {t(`site.block.${x}`, { kg: fmtKg(b.rest_kg.replace("-", ""), i18n.language) })}</div>)}
+          {op.blocking.map((x) => <div key={x} className="small bad">• {t(`site.block.${x}`)}</div>)}
+          {(op.warnings ?? []).map((x) => <div key={x} className="small warn-text">• {t(`site.warn.${x}`, { kg: fmtKg(b.rest_kg.replace("-", ""), i18n.language) })}</div>)}
           <h2>{t("site.photo")}</h2>
           <PhotoInput value={photo} onChange={setPhoto} label={t("site.takePhoto")} />
           {photo && <button className="btn small secondary" disabled={busy} onClick={() => { setBusy(true); uploadFor("treatment", op.id, "treatment_photo", photo).then(() => setPhoto(null)).catch((e) => setError(errText(e))).finally(() => setBusy(false)); }}>{t("site.upload")}</button>}
           <div className="actions">
-            <button className="btn" disabled={busy || !b.ok} onClick={() => act(() => post(`/treatment-ops/${op.id}/close`, { version: op.version }))}>{t("site.closeOp")}</button>
+            <button className="btn" disabled={busy || op.blocking.length > 0} onClick={() => act(() => post(`/treatment-ops/${op.id}/close`, { version: op.version }))}>{t("site.closeOp")}</button>
           </div>
           <label htmlFor="ocr">{t("site.cancelReason")}</label>
           <input id="ocr" value={reason} onChange={(e) => setReason(e.target.value)} />

@@ -30,8 +30,6 @@ test("guard takes over the shift, writes the journal and hands over", async ({ b
   await expect(gd.getByText(/Tura ta la Poarta principală poate începe/)).toBeVisible();
   await gd.goto("/ture");
   await expect(gd.getByText(/Predare de la Petra Pază/)).toBeVisible();
-  await expect(gd.getByRole("button", { name: "Încep tura" })).toBeDisabled();
-  await gd.getByLabel("Am citit predarea").check();
   await gd.getByRole("button", { name: "Încep tura" }).click();
   await expect(gd.getByText("Tura a început.")).toBeVisible();
   await gd.locator("#lt").fill("Rond perimetru, totul în regulă (test).");

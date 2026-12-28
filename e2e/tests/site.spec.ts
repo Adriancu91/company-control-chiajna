@@ -28,6 +28,7 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await rc.goto("/receptii/nou");
   await rc.locator("#fp").selectOption({ label: "Colector DEEE Fictiv SRL" });
   await rc.locator("#fv").fill("B99TST");
+  await rc.locator("details:has(#fd)").evaluate((d) => { (d as HTMLDetailsElement).open = true; });
   await rc.locator("#fd").fill("Șofer Fictiv");
   await rc.locator("#fg").fill("12000");
   await rc.locator("#fta").fill("10000");
@@ -36,6 +37,7 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await expect(rc.getByText("Alege categoria pentru linia 1.")).toBeVisible();
   await rc.locator("#lc0").selectOption({ label: "Echipamente mici (20 01 36)" });
   await rc.locator("#lk0").fill("2000");
+  await rc.locator("details:has(#lt0)").evaluate((d) => { (d as HTMLDetailsElement).open = true; });
   await rc.locator("#lt0").selectOption({ label: "Big-bag" });
   await rc.getByRole("button", { name: "Salvează" }).click();
   await rc.getByRole("button", { name: "Finalizează fișa" }).click();
@@ -61,7 +63,8 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   await rc.locator("#ok").fill("700");
   await rc.getByRole("button", { name: "Adaugă" }).last().click();
   await expect(rc.locator(".listitem", { hasText: "Plastic" })).toBeVisible();
-  await expect(rc.getByRole("button", { name: "Închide operațiunea" })).toBeDisabled();
+  // an open balance is only a warning now (the rest would count as losses)
+  await expect(rc.getByText(/necântărite: se trec la pierderi/)).toBeVisible();
   await rc.locator("#oc").selectOption({ label: "Pierderi tehnologice" });
   await rc.getByRole("button", { name: /^Pune restul/ }).click();
   await rc.getByRole("button", { name: "Adaugă" }).last().click();

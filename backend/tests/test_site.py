@@ -133,7 +133,9 @@ def test_reception_creates_lots_and_history(s):
 
 def test_reception_cannot_finalize_incomplete(s):
     r = s.post("/receptions", s.rc, {"partner_id": s.partner, "lines": []}, expect=201)
-    assert set(r["blocking"]) == {"vehicle_missing", "weighing_missing", "lines_missing"}
+    # only "no goods at all" stops a sheet; the rest are warnings
+    assert r["blocking"] == ["lines_missing"]
+    assert set(r["warnings"]) == {"vehicle_missing", "weighing_missing"}
     res = s.post(f"/receptions/{r['id']}/finalize", s.rc, {"version": r["version"]}, expect=409)
     assert res["code"] == "reception_incomplete"
     # gross below tare is refused
@@ -154,8 +156,7 @@ def test_reception_weight_difference_needs_explanation_and_raises_incident(s):
     # truck net 600 kg, lines 500 kg: 100 kg difference > min(3 kg, 50 kg)
     r = s.reception([("frigidere", "500.00", None)], finalize=False)
     assert r["check"]["ok"] is False and r["check"]["diff_kg"] == "100.00"
-    assert "diff_explanation_missing" in r["blocking"]
-    s.post(f"/receptions/{r['id']}/finalize", s.rc, {"version": r["version"]}, expect=409)
+    assert "diff_explanation_missing" in r["warnings"] and r["blocking"] == []
     done = s.post(
         f"/receptions/{r['id']}/finalize",
         s.rc,
@@ -247,10 +248,8 @@ def test_treatment_balance_must_be_exact(s):
             },
         )
     assert op["balance"] == {"in_kg": "400.00", "out_kg": "370.00", "rest_kg": "30.00", "ok": False}
-    assert op["blocking"] == ["balance_rest"]
-    err = s.post(f"/treatment-ops/{op['id']}/close", s.rc, {"version": op["version"]}, expect=409)
-    assert err["code"] == "balance_not_ok" and err["rest_kg"] == "30.00"
-    # too much out is refused too
+    assert op["warnings"] == ["balance_rest"] and op["blocking"] == []
+    # too much out is flagged too
     over = s.post(
         f"/treatment-ops/{op['id']}/outputs",
         s.rc,
@@ -261,7 +260,7 @@ def test_treatment_balance_must_be_exact(s):
             "version": op["version"],
         },
     )
-    assert over["blocking"] == ["balance_excess"]
+    assert over["warnings"] == ["balance_excess"]
     bad = next(o for o in over["outputs"] if o["kg"] == "31.00")
     op = s.post(
         f"/treatment-ops/{op['id']}/outputs/{bad['id']}/remove", s.rc, {"version": over["version"]}

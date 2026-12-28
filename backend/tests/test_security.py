@@ -262,8 +262,6 @@ def test_property_removal_full_flow(g):
     r = _removal(g)
     assert r["status"] == "draft" and set(r["actions"]) == {"edit", "submit", "cancel"}
     v = r["version"]
-    res = g.c.post(f"{API}/removals/{r['id']}/submit", json={"version": v}, headers=g.lm)
-    assert res.status_code == 422 and res.json()["code"] == "photo_required"
     g.photo("removal", r["id"], "removal_before", g.lm)
     r = g.post(f"/removals/{r['id']}/submit", g.lm, {"version": v})
     assert r["status"] == "pending_approval"
@@ -414,9 +412,8 @@ def test_guard_starts_logs_and_hands_over(g):
     nxt = g.get("/shifts/current", g.gd2)
     assert nxt["id"] == second["id"]
     assert nxt["previous_handover"] == "Poarta 2 blocată, cheia la recepție."
-    res = g.c.post(f"{API}/shifts/{second['id']}/start", json={}, headers=g.gd2)
-    assert res.status_code == 409 and res.json()["code"] == "handover_ack_required"
-    sh = g.post(f"/shifts/{second['id']}/start", g.gd2, {"handover_ack": True})
+    # the notes are shown on the shift; starting it needs no extra confirmation
+    sh = g.post(f"/shifts/{second['id']}/start", g.gd2, {})
     assert sh["previous_guard"]["id"] == g.gd_id
     with get_sessionmaker()() as db, pytest.raises(Exception, match="append-only|not allowed"):
         db.execute(text("UPDATE security_logs SET text = 'altceva'"))

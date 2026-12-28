@@ -234,6 +234,7 @@ class ReceptionOut(BaseModel):
     diff_explanation: str | None
     check: WeighCheck
     blocking: list[str]
+    warnings: list[str] = []
     created_by: Ref
     created_at: datetime
     finalized_by: Ref | None
@@ -354,6 +355,7 @@ class TreatmentOpOut(BaseModel):
     outputs: list[TreatmentOutputOut]
     balance: Balance
     blocking: list[str]
+    warnings: list[str] = []
     created_by: Ref
     created_at: datetime
     closed_by: Ref | None

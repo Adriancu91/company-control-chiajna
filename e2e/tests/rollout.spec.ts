@@ -65,21 +65,22 @@ test("truck load: the loader finalizes, stock goes out, the office makes the doc
   await expect(rc.getByRole("heading", { name: "Încărcare TIR nouă" })).toBeVisible();
   await rc.locator("#fp").selectOption({ index: 1 });
   await rc.locator("#fv").fill(info.project.name.includes("iphone") ? "B10LIV" : "B11LIV");
+  await rc.locator("details:has(#fd)").evaluate((d) => { (d as HTMLDetailsElement).open = true; });
   await rc.locator("#fd").fill("Șofer Client");
   await rc.locator("#fg").fill("15000");
   await rc.locator("#fta").fill("14000");
   await rc.getByRole("button", { name: "Adaugă paleți / ambalaje" }).click();
-  await rc.getByLabel("kg", { exact: true }).first().fill("100");
+  await rc.getByRole("combobox", { name: "Scăzământ" }).locator("..").getByLabel("kg", { exact: true }).fill("100");
   const cat = await rc.locator("#lc0 option", { hasText: "Fier vechi" }).getAttribute("value");
   await rc.locator("#lc0").selectOption(cat!);
   await expect(rc.getByText(/În stoc în aplicație/)).toBeVisible();
   await rc.locator("#lk0").fill("900");
-  await rc.getByRole("button", { name: "Salvează" }).click();
+  // one tap: saved and the goods leave the stock
+  await rc.getByRole("button", { name: "Gata (iese din stoc)" }).click();
   await expect(rc.getByRole("heading", { name: /FL-/ })).toBeVisible();
-  // the photo steps show what is still missing
-  await expect(rc.locator(".slot.todo")).toHaveCount(5);
-  await rc.getByRole("button", { name: "Finalizează fișa" }).click();
   await expect(rc.locator(".badge", { hasText: "Finalizată" })).toBeVisible();
+  // the photo steps show what is still missing; they never block
+  await expect(rc.locator(".slot.todo")).toHaveCount(5);
   await expect(rc.getByText("Documente de transport (birou)")).toBeVisible();
   await expect(rc.getByText(/Se iau de la șofer/)).toBeVisible();
 

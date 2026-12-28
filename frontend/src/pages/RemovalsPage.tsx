@@ -186,7 +186,7 @@ function SubmitDraft({ x, onDone }: { x: RemovalOut; onDone: (r: RemovalOut) => 
       <h2>{t("rem.send")}</h2>
       {!has && <PhotoInput value={photo} onChange={setPhoto} label={t("rem.takePhoto")} />}
       <Alert kind="error">{error}</Alert>
-      <button className="btn block" disabled={!has && !photo} onClick={async () => {
+      <button className="btn block" onClick={async () => {
         setError("");
         try {
           if (!has && photo) await uploadRemovalPhoto(x.id, "removal_before", photo);
@@ -221,7 +221,7 @@ function GateCheck({ x, act }: { x: RemovalOut; act: (fn: () => Promise<RemovalO
   const [photo, setPhoto] = useState<File | null>(null);
   const [matches, setMatches] = useState<boolean | null>(null);
   const [notes, setNotes] = useState("");
-  const valid = photo && matches !== null && (matches || notes.trim().length >= 5);
+  const valid = matches !== null && (matches || notes.trim().length >= 5);
   return (
     <div className="card action-panel warn">
       <h2>{t("rem.gateCheck")}</h2>
@@ -234,8 +234,8 @@ function GateCheck({ x, act }: { x: RemovalOut; act: (fn: () => Promise<RemovalO
       {matches === false && <><label htmlFor="gn">{t("rem.whatDiffers")}</label>
         <textarea id="gn" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></>}
       <button className="btn block" disabled={!valid} onClick={() => act(async () => {
-        const a = await uploadRemovalPhoto(x.id, "removal_gate", photo as File);
-        return post<RemovalOut>(`/removals/${x.id}/gate-check`, { matches, notes: notes || null, gate_photo_id: a.id, version: x.version });
+        const a = photo ? await uploadRemovalPhoto(x.id, "removal_gate", photo) : null;
+        return post<RemovalOut>(`/removals/${x.id}/gate-check`, { matches, notes: notes || null, gate_photo_id: a?.id ?? null, version: x.version });
       }, matches ? t("rem.letOut") : t("rem.incidentRaised"))}>{t("rem.confirmCheck")}</button>
     </div>
   );

@@ -245,8 +245,6 @@ def submit_removal(
     if "submit" not in _actions(p, r):
         raise AppError(409, "invalid_status", "Only your own draft can be submitted")
     _check_version(r, body.version)
-    if not _photos(db, r, "removal_before"):
-        raise AppError(422, "photo_required", "Add a photo of the goods first")
     r.status, r.submitted_at = "pending_approval", datetime.now(UTC)
     r.version += 1
     db.add(
@@ -329,8 +327,8 @@ def gate_check_removal(
         raise AppError(409, "not_approved", "Goods may leave only with an approved request")
     _check_version(r, body.version)
     ensure_not_self(p.user, r.requested_by)
-    photo = db.get(Attachment, body.gate_photo_id)
-    if (
+    photo = db.get(Attachment, body.gate_photo_id) if body.gate_photo_id else None
+    if body.gate_photo_id and (
         photo is None
         or photo.entity_type != "removal"
         or photo.entity_id != r.id

@@ -170,7 +170,7 @@ class RemovalDecision(BaseModel):
 class RemovalGateCheck(BaseModel):
     matches: bool
     notes: str | None = Field(default=None, max_length=2000)
-    gate_photo_id: uuid.UUID
+    gate_photo_id: uuid.UUID | None = None
     version: int
 
     @model_validator(mode="after")
