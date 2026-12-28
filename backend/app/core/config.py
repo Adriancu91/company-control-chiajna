@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 14
     mfa_token_minutes: int = 5
+    # the administrator's Claude app: signs in again after this many days without use
+    connector_days: int = 90
+    connector_token_minutes: int = 60
 
     cookie_secure: bool = True
     cookie_domain: str | None = None

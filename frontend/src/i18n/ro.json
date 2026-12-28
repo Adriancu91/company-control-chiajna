@@ -141,6 +141,7 @@
     "files": "Fișiere"
   },
   "audit": {
+    "viaClaude": "prin Claude",
     "title": "Jurnal de audit",
     "action": "Acțiune",
     "actor": "Utilizator",
@@ -172,7 +173,34 @@
     "installIos": "Pe iPhone: în Safari apasă Partajează → Adaugă pe ecranul principal. Notificările funcționează doar după instalare.",
     "installAndroid": "Pe Android: în Chrome apasă meniul ⋮ → Instalează aplicația."
   },
+  "claude": {
+    "title": "Claude, asistentul tău",
+    "intro": "Leagă aplicația de contul tău Claude. Apoi întrebi și ceri acțiuni din aplicația Claude, scris sau vocal.",
+    "address": "Adresa pentru conector",
+    "copy": "Copiază adresa",
+    "copied": "Copiat",
+    "step1": "Deschide pagina de conectori din Claude, pe calculator sau în browserul telefonului.",
+    "step1Link": "Deschide conectorii din Claude",
+    "step2": "Apasă Add, apoi Add custom connector, și lipește adresa de mai sus.",
+    "step3": "Apasă Connect. Te întorci aici și apeși „Permite”.",
+    "on": "Conectat",
+    "off": "Neconectat",
+    "since": "Conectat din {{date}}",
+    "disconnect": "Deconectează",
+    "consentTitle": "Claude cere acces",
+    "consentAs": "Te conectezi ca {{name}}.",
+    "can1": "Vede tot ce vezi tu ca administrator: stoc, recepții, transporturi, poartă, prețuri, audit.",
+    "can2": "Face acțiuni în numele tău, după ce le confirmi. Rămân în audit cu mențiunea „prin Claude”.",
+    "can3": "Nu are acces la parole, conturi, roluri și fotografii.",
+    "data": "Ce întrebi și răspunsurile ajung la Claude (Anthropic), în contul tău.",
+    "returns": "După aprobare te întorci la {{host}}.",
+    "allow": "Permite",
+    "deny": "Refuză",
+    "invalid": "Cererea nu este una validă de la Claude. Pornește din nou conectarea din Claude.",
+    "adminOnly": "Doar un administrator poate conecta Claude."
+  },
   "errors": {
+    "connector_request_invalid": "Cererea nu este una validă de la Claude. Pornește din nou conectarea din Claude.",
     "generic": "A apărut o eroare. Încearcă din nou.",
     "network": "Nu există conexiune la server.",
     "invalid_credentials": "Utilizator sau parolă greșită.",

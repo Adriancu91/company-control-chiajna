@@ -141,11 +141,19 @@ class UserPermissionOverride(Base):
 
 class AuthSession(Base):
     __tablename__ = "sessions"
-    __table_args__ = (UniqueConstraint("refresh_token_hash", name="uq_sessions_token"),)
+    __table_args__ = (
+        UniqueConstraint("refresh_token_hash", name="uq_sessions_token"),
+        CheckConstraint("kind in ('app','connector')", name="ck_sessions_kind"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # app: a browser or phone; connector: the administrator's own Claude app (app.assistant).
+    # The refresh token of one kind is never accepted for the other.
+    kind: Mapped[str] = mapped_column(
+        String(10), default="app", server_default="app", nullable=False
     )
     refresh_token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     previous_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -160,3 +168,21 @@ class AuthSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoke_reason: Mapped[str | None] = mapped_column(String(64))
+
+
+class ConnectorCode(Base):
+    """One-time authorization code handed to Claude after the administrator agrees."""
+
+    __tablename__ = "connector_codes"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    redirect_uri: Mapped[str] = mapped_column(String(255), nullable=False)
+    code_challenge: Mapped[str] = mapped_column(String(128), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # the connection opened with it: a code presented twice closes that connection
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("sessions.id", ondelete="SET NULL")
+    )

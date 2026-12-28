@@ -53,6 +53,7 @@ export default function AuditPage() {
             <div key={e.id} className="listitem audit-item" onClick={() => setOpen(open === e.id ? null : e.id)}>
               <div className="row">
                 <strong>{e.action}</strong>
+                {e.via === "claude" && <span className="badge">{t("audit.viaClaude")}</span>}
                 <span className="muted small">#{e.id}</span>
               </div>
               <div className="muted small">

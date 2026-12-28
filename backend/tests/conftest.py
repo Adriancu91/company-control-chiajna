@@ -71,6 +71,7 @@ TABLES = [
     "user_roles",
     "user_permission_overrides",
     "role_permissions",
+    "connector_codes",
     "sessions",
     "audit_events",
     "users",

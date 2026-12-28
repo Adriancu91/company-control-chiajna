@@ -141,6 +141,7 @@ function addAudit(
     actor_user_id: actor?.id ?? null,
     actor_name: actor?.full_name ?? null,
     actor_roles: actor?.role_codes ?? [],
+    via: null,
     action,
     entity_type,
     entity_id,

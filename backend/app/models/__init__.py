@@ -9,6 +9,7 @@ from app.models.commercial import (
 )
 from app.models.identity import (
     AuthSession,
+    ConnectorCode,
     Permission,
     Role,
     RolePermission,
@@ -110,6 +111,7 @@ __all__ = [
     "TreatmentSession",
     "AuditEvent",
     "AuthSession",
+    "ConnectorCode",
     "Permission",
     "Role",
     "RolePermission",

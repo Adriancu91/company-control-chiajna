@@ -15,6 +15,8 @@ from app.core.context import get_context
 from app.models import AuditEvent, User
 
 GENESIS_HASH = "0" * 64
+# User agent of everything done through the administrator's Claude app (app.assistant).
+CLAUDE_AGENT = "Claude (conector)"
 _AUDIT_LOCK_KEY = 7_340_001  # pg advisory lock id serialising the chain
 
 SENSITIVE_KEYS = {"password", "password_hash", "mfa_secret", "refresh_token", "token"}

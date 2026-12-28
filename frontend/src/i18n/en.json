@@ -141,6 +141,7 @@
     "files": "Files"
   },
   "audit": {
+    "viaClaude": "via Claude",
     "title": "Audit log",
     "action": "Action",
     "actor": "User",
@@ -172,7 +173,34 @@
     "installIos": "On iPhone: in Safari tap Share → Add to Home Screen. Notifications only work after installing.",
     "installAndroid": "On Android: in Chrome tap ⋮ → Install app."
   },
+  "claude": {
+    "title": "Claude, your assistant",
+    "intro": "Link the app to your Claude account. Then ask questions and request actions from the Claude app, by text or voice.",
+    "address": "Connector address",
+    "copy": "Copy address",
+    "copied": "Copied",
+    "step1": "Open the connectors page in Claude, on a computer or in the phone's browser.",
+    "step1Link": "Open Claude connectors",
+    "step2": "Press Add, then Add custom connector, and paste the address above.",
+    "step3": "Press Connect. You come back here and press “Allow”.",
+    "on": "Connected",
+    "off": "Not connected",
+    "since": "Connected since {{date}}",
+    "disconnect": "Disconnect",
+    "consentTitle": "Claude asks for access",
+    "consentAs": "You are connecting as {{name}}.",
+    "can1": "Sees everything you see as administrator: stock, receptions, transports, gate, prices, audit.",
+    "can2": "Acts in your name after you confirm. The audit marks it “via Claude”.",
+    "can3": "Has no access to passwords, accounts, roles or photos.",
+    "data": "Your questions and the answers go to Claude (Anthropic), in your account.",
+    "returns": "After you allow it you return to {{host}}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "invalid": "This is not a valid request from Claude. Start connecting again from Claude.",
+    "adminOnly": "Only an administrator can connect Claude."
+  },
   "errors": {
+    "connector_request_invalid": "This is not a valid request from Claude. Start connecting again from Claude.",
     "generic": "Something went wrong. Please try again.",
     "network": "No connection to the server.",
     "invalid_credentials": "Wrong username or password.",

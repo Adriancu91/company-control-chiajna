@@ -91,11 +91,13 @@ REFRESH_REUSE_GRACE_SECONDS = 30
 def rotate_refresh(db: Session, raw: str, response: Response) -> tuple[User, TokenOut] | None:
     h = sha256_hex(raw)
     sess = db.execute(
-        select(AuthSession).where(AuthSession.refresh_token_hash == h)
+        select(AuthSession).where(AuthSession.refresh_token_hash == h, AuthSession.kind == "app")
     ).scalar_one_or_none()
     if sess is None:
         old = db.execute(
-            select(AuthSession).where(AuthSession.previous_token_hash == h).with_for_update()
+            select(AuthSession)
+            .where(AuthSession.previous_token_hash == h, AuthSession.kind == "app")
+            .with_for_update()
         ).scalar_one_or_none()
         if old is None:
             return None
