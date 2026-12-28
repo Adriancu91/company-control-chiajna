@@ -136,6 +136,9 @@ def build(db: Session, month: str) -> bytes:
             select(ReceptionLine).where(ReceptionLine.reception_id.in_([r.id for r in recs]))
         ).scalars():
             lines[ln.reception_id].append(ln)
+    # load sheets (trucks loaded here) go with the deliveries, receptions stay receptions
+    loads = [r for r in recs if r.direction == "out"]
+    recs = [r for r in recs if r.direction == "in"]
     by_sup: dict[tuple[str, str], list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0)])
     # per category: received, into treatment, out of treatment, delivered
     flow: dict = defaultdict(lambda: [Decimal(0), Decimal(0), Decimal(0), Decimal(0)])
@@ -314,6 +317,23 @@ def build(db: Session, month: str) -> bytes:
                 TR_STATUS.get(t.status, t.status),
             ]
         )
+    for r in loads:
+        net = sum((ln.kg for ln in lines[r.id]), Decimal(0))
+        for ln in lines[r.id]:
+            flow[ln.category_id][3] += ln.kg
+        del_kg += net
+        ws.append(
+            [
+                r.code,
+                r.day,
+                partners[r.partner_id].name if r.partner_id in partners else None,
+                None,
+                None,
+                r.vehicle_plate,
+                _f(net),
+                "Încărcat (fișă de încărcare)",
+            ]
+        )
     for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
         row[0].number_format = "dd.mm.yyyy"
     _total(ws, "TOTAL", [7])
@@ -429,7 +449,10 @@ def build(db: Session, month: str) -> bytes:
         ("kg intrate la tratare", _f(tr_in)),
         ("kg fracții rezultate", _f(tr_out)),
         ("Randament tratare %", round(float(tr_out / tr_in * 100), 1) if tr_in else None),
-        ("Transporturi de livrare (fără anulate)", sum(1 for t in trs if t.status != "cancelled")),
+        (
+            "Livrări (transporturi fără anulate + TIR-uri încărcate)",
+            sum(1 for t in trs if t.status != "cancelled") + len(loads),
+        ),
         ("kg livrate", _f(del_kg)),
         ("kg pe amplasament acum", _f(stock_kg)),
     ]:

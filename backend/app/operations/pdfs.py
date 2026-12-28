@@ -34,6 +34,8 @@ router = APIRouter(tags=["documents"])
 KIND = {"dismantling": "Dezmembrare", "retreatment": "Retratare", "sorting": "Sortare"}
 DED = {
     "wood": "Lemn",
+    "pallets": "Paleți",
+    "packaging": "Ambalaje",
     "foil": "Folie",
     "cardboard": "Carton",
     "plastic": "Plastic ambalaj",
@@ -246,12 +248,13 @@ def reception_pdf(
     reception_id: uuid.UUID, p: Principal = Depends(receptions._reader), db: Session = USE_DB
 ) -> Response:
     r = receptions.get_reception(reception_id, p, db)
-    pdf = Doc("Fișă de recepție", r.code)
+    out = r.direction == "out"
+    pdf = Doc("Fișă de încărcare (livrare)" if out else "Fișă de recepție", r.code)
     pdf.title_block(day_text(r.day))
     _draft_mark(pdf, r.status, "finalized")
     pdf.kv(
         [
-            ("Furnizor", r.partner.name),
+            ("Client" if out else "Furnizor", r.partner.name),
             ("Transportator", r.carrier.name if r.carrier else None),
             ("Vehicul", r.vehicle_plate),
             ("Șofer", r.driver_name),
@@ -270,7 +273,7 @@ def reception_pdf(
     if r.check.diff_kg is not None:
         rows += [["Diferență (limită " + kg(r.check.limit_kg) + ")", kg(r.check.diff_kg)]]
     pdf.grid(["", "kg"], rows, [120, 60], right={1})
-    pdf.section("Linii recepționate")
+    pdf.section("Lista încărcată" if out else "Linii recepționate")
     pdf.grid(
         ["Nr.", "Categorie", "Recipient", "Zonă", "Lot", "Cantitate"],
         [
@@ -278,9 +281,11 @@ def reception_pdf(
                 ln.line_no,
                 cat_text(ln.category),
                 CT.get(ln.container_type or "", "vrac"),
-                ln.zone.name,
+                ln.zone.name if ln.zone else "—",
                 ln.lot.name if ln.lot else "—",
-                kg(ln.kg) + (f" / {ln.pieces} buc" if ln.pieces else ""),
+                kg(ln.kg)
+                + (f" / {ln.pieces} buc" if ln.pieces else "")
+                + (f" (din care {kg(ln.short_kg)} peste stoc)" if ln.short_kg else ""),
             ]
             for ln in r.lines
         ],
@@ -300,8 +305,11 @@ def reception_pdf(
     )
     pdf.signatures(
         [
-            ("Recepționer", r.finalized_by.name if r.finalized_by else r.created_by.name),
-            ("Șofer / predător", r.driver_name),
+            (
+                "Încărcat de" if out else "Recepționer",
+                r.finalized_by.name if r.finalized_by else r.created_by.name,
+            ),
+            ("Șofer / preluat" if out else "Șofer / predător", r.driver_name),
         ]
     )
     return pdf.output_response(f"{r.code}.pdf")

@@ -263,7 +263,8 @@ export interface StockGroup {
 export interface StockSummary { total_kg: string; lots: number; blocked_kg: string; blocked_lots: number; estimated_kg?: string; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
 export interface Deduction { kind: string; kg: string }
 export interface ReceptionLineOut {
-  id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref; container_type: string | null; lot: Ref | null;
+  id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref | null; container_type: string | null; lot: Ref | null;
+  short_kg?: string | null;
 }
 export interface WeighCheck {
   truck_net_kg: string | null; lines_kg: string; deductions_kg: string; diff_kg: string | null; limit_kg: string | null; ok: boolean;
@@ -275,9 +276,10 @@ export interface ReceptionOut {
   blocking: string[]; created_by: Ref; created_at: string; finalized_by: Ref | null; finalized_at: string | null;
   cancel_reason: string | null; attachments: AttachmentOut[]; incidents: IncidentRef[]; actions: string[]; version: number;
   siatd?: SiatdInfo | null;
+  direction?: "in" | "out"; docs_done_at?: string | null; docs_done_by?: Ref | null; photos_missing?: string[];
 }
 export interface RecentVehicle { plate: string; driver_name: string | null; carrier_id: string | null; partner_id: string }
-export interface ReceptionOptions { partners: Ref[]; carriers: Ref[]; recent_vehicles: RecentVehicle[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null }
+export interface ReceptionOptions { partners: Ref[]; carriers: Ref[]; recent_vehicles: RecentVehicle[]; transports: Ref[]; categories: CategoryRef[]; zones: Ref[]; default_zone_id: string | null; stock_kg?: Record<string, string> }
 export interface Balance { in_kg: string; out_kg: string; rest_kg: string; ok: boolean }
 export interface TreatmentInputOut { id: string; lot: Ref; source_lot: Ref; category: CategoryRef; kg: string; pieces: number | null }
 export interface TreatmentOutputOut {

@@ -8,7 +8,7 @@ import type {
   SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
-import { PhotoInput, openAttachment } from "../components/Photo";
+import { AuthImage, PhotoInput, openAttachment } from "../components/Photo";
 import { PdfButton, XLSX, downloadFile } from "../components/Pdf";
 import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 
@@ -24,7 +24,7 @@ const dayLabel = (d: string, lang: string) =>
 const num = (s: string) => s.replace(",", ".").trim();
 const lotClass = (s: string) => (s === "available" ? "ok" : s === "blocked" ? "bad" : s === "consumed" || s === "shipped" ? "" : "warn");
 const CONTAINERS = ["bigbag", "pallet", "skip", "box", "container", "ibc"];
-const DEDUCTIONS = ["wood", "foil", "cardboard", "plastic", "water", "other"];
+const DEDUCTIONS = ["pallets", "packaging", "wood", "foil", "cardboard", "plastic", "water", "other"];
 
 
 
@@ -259,21 +259,33 @@ const recClass = (s: string) => (s === "finalized" ? "ok" : s === "cancelled" ? 
 function ReceptionsList() {
   const { t, i18n } = useTranslation();
   const { can } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const dir = (params.get("dir") ?? "in") as "in" | "out" | "docs";
   const [scope, setScope] = useState<"recent" | "today" | "draft">("today");
-  const { data, error } = useLoad<ReceptionOut[]>(`/receptions?scope=${scope}`, [scope]);
+  const url = dir === "docs" ? "/receptions?scope=docs" : `/receptions?scope=${scope}&direction=${dir}`;
+  const { data, error } = useLoad<ReceptionOut[]>(url, [url]);
+  const office = can("documentation.approve") || can("reception.manage");
   return (
     <>
       <Back to="/amplasament" label={t("site.title")} />
-      <div className="row"><h1>{t("site.receptions")}</h1>{can("reception.manage") && <Link className="btn small" to="/receptii/nou">＋ {t("site.newReception")}</Link>}</div>
-      <p className="muted small">{t("site.receptionsHelp")}</p>
-      <div className="chips">{(["today", "draft", "recent"] as const).map((s) => (
+      <div className="row"><h1>{t(dir === "in" ? "site.receptions" : "load.title")}</h1>
+        {can("reception.manage") && dir !== "docs" && <Link className="btn small" to={dir === "out" ? "/receptii/nou?dir=out" : "/receptii/nou"}>＋ {t(dir === "out" ? "load.new" : "site.newReception")}</Link>}</div>
+      <div className="gate-big three dirtabs">
+        <button className={`bigbtn small ${dir === "in" ? "on" : ""}`} data-mod="reception" onClick={() => setParams({ dir: "in" }, { replace: true })}><span>⬇</span>{t("load.tabIn")}</button>
+        <button className={`bigbtn small ${dir === "out" ? "on" : ""}`} data-mod="transport" onClick={() => setParams({ dir: "out" }, { replace: true })}><span>⬆</span>{t("load.tabOut")}</button>
+        {office && <button className={`bigbtn small ${dir === "docs" ? "on" : ""}`} data-mod="price" onClick={() => setParams({ dir: "docs" }, { replace: true })}><span>📄</span>{t("load.tabDocs")}</button>}
+      </div>
+      <p className="muted small">{t(dir === "in" ? "site.receptionsHelp" : dir === "out" ? "load.help" : "load.docsHelp")}</p>
+      {dir !== "docs" && <div className="chips">{(["today", "draft", "recent"] as const).map((s) => (
         <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`site.rscope.${s}`)}</button>
-      ))}</div>
+      ))}</div>}
       <Alert kind="error">{error}</Alert>
       {!data ? <Loading /> : data.length === 0 ? <Empty icon="⚖" text={t("empty.receptions")} hint={can("reception.manage") ? t("empty.receptionsHint") : undefined} /> : (
         <div className="list" style={{ marginTop: ".6rem" }}>{data.map((r) => (
           <Link key={r.id} to={`/receptii/${r.id}`} className="listitem">
-            <div className="row"><strong>{r.code}</strong><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
+            <div className="row"><strong>{r.direction === "out" ? "⬆" : "⬇"} {r.code}</strong><span className="chips">
+              {r.direction === "out" && r.status === "finalized" && !r.docs_done_at && <span className="badge warn">{t("load.docsTodo")}</span>}
+              <span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></span></div>
             <div className="small">{r.partner.name} · {r.vehicle_plate ?? "—"} · {fmtKg(r.check.lines_kg, i18n.language)}</div>
             <div className="muted small">{formatDateTime(r.created_at, i18n.language)}{!r.check.ok && " · ⚠ " + t("site.diffOver")}</div>
           </Link>
@@ -289,20 +301,21 @@ interface RecForm {
   ticket_number: string; notes: string; deductions: { kind: string; kg: string }[]; lines: LineForm[];
 }
 
-function recBody(f: RecForm) {
+function recBody(f: RecForm, out = false) {
   const n = (s: string) => (s.trim() ? num(s) : null);
   return {
     partner_id: f.partner_id, carrier_id: f.carrier_id || null, transport_id: f.transport_id || null, vehicle_plate: f.vehicle_plate || null,
     driver_name: f.driver_name || null, gross_kg: n(f.gross_kg), tare_kg: n(f.tare_kg), ticket_number: f.ticket_number || null,
     notes: f.notes || null, deductions: f.deductions.filter((d) => Number(num(d.kg)) > 0).map((d) => ({ kind: d.kind, kg: num(d.kg) })),
     lines: f.lines.filter((l) => l.category_id && Number(num(l.kg)) > 0).map((l) => ({
-      category_id: l.category_id, kg: num(l.kg), pieces: l.pieces.trim() ? Number(l.pieces) : null, zone_id: l.zone_id,
-      container_type: l.container_type || null,
+      category_id: l.category_id, kg: num(l.kg), pieces: l.pieces.trim() ? Number(l.pieces) : null, zone_id: out ? null : l.zone_id,
+      container_type: out ? null : l.container_type || null,
     })),
   };
 }
 
-function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onSaved: (r: ReceptionOut) => void }) {
+function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: ReceptionOut | null; onSaved: (r: ReceptionOut) => void; direction?: "in" | "out" }) {
+  const out = (initial?.direction ?? direction) === "out";
   const { t, i18n } = useTranslation();
   const errText = useErrorText();
   const nav = useNavigate();
@@ -321,7 +334,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
       partner_id: initial.partner.id, carrier_id: initial.carrier?.id ?? "", transport_id: initial.transport?.id ?? "", vehicle_plate: initial.vehicle_plate ?? "",
       driver_name: initial.driver_name ?? "", gross_kg: initial.gross_kg ?? "", tare_kg: initial.tare_kg ?? "",
       ticket_number: initial.ticket_number ?? "", notes: initial.notes ?? "", deductions: initial.deductions,
-      lines: initial.lines.length ? initial.lines.map((l) => ({ category_id: l.category.id, kg: l.kg, pieces: l.pieces?.toString() ?? "", zone_id: l.zone.id, container_type: l.container_type ?? "" })) : [emptyLine()],
+      lines: initial.lines.length ? initial.lines.map((l) => ({ category_id: l.category.id, kg: l.kg, pieces: l.pieces?.toString() ?? "", zone_id: l.zone?.id ?? "", container_type: l.container_type ?? "" })) : [emptyLine()],
     } : { partner_id: "", carrier_id: "", transport_id: "", vehicle_plate: "", driver_name: "", gross_kg: "", tare_kg: "", ticket_number: "", notes: "", deductions: [], lines: [emptyLine()] });
   }, [opt, initial, f]);
   if (!opt || !f) return <Loading />;
@@ -333,7 +346,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    const bad = f!.lines.findIndex((l) => !l.category_id || !(Number(num(l.kg)) > 0) || !l.zone_id);
+    const bad = f!.lines.findIndex((l) => !l.category_id || !(Number(num(l.kg)) > 0) || (!out && !l.zone_id));
     if (bad >= 0) {
       const l = f!.lines[bad];
       setError(t(!l.category_id ? "site.category_missing" : !(Number(num(l.kg)) > 0) ? "site.kg_missing" : opt!.zones.length ? "site.zone_missing" : "site.no_zones", { n: bad + 1 }));
@@ -341,7 +354,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
     }
     setBusy(true); setError("");
     try {
-      const body = recBody(f!);
+      const body = { ...recBody(f!, out), direction: out ? "out" : "in" };
       const r = initial ? await put<ReceptionOut>(`/receptions/${initial.id}`, { ...body, version: initial.version })
         : await post<ReceptionOut>("/receptions", body);
       onSaved(r);
@@ -351,7 +364,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
   return (
     <form className="card" onSubmit={save}>
       {opt.zones.length === 0 && <Alert kind="info">{t("site.no_zones")}</Alert>}
-      <label htmlFor="fp">{t("site.partner")}</label>
+      <label htmlFor="fp">{t(out ? "load.client" : "site.partner")}</label>
       <select id="fp" value={f.partner_id} onChange={(e) => set({ partner_id: e.target.value })} required>
         <option value="">—</option>{[...opt.partners, ...extraPartners.supplier].map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
@@ -370,7 +383,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
           setExtraPartners({ ...extraPartners, carrier: [...extraPartners.carrier, p] }); set({ carrier_id: p.id }); setNewPartner(null);
         }} />
       ) : <button type="button" className="link small" onClick={() => setNewPartner("carrier")}>＋ {t("site.newCarrier")}</button>}
-      {opt.transports.length > 0 && <>
+      {!out && opt.transports.length > 0 && <>
         <label htmlFor="ft">{t("site.transport")}</label>
         <select id="ft" value={f.transport_id} onChange={(e) => set({ transport_id: e.target.value })}>
           <option value="">{t("site.noTransport")}</option>{opt.transports.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -403,8 +416,9 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
           <input aria-label="kg" inputMode="decimal" value={d.kg} onChange={(e) => set({ deductions: f.deductions.map((x, n) => (n === i ? { ...x, kg: e.target.value } : x)) })} />
         </div>
       ))}
-      <button type="button" className="btn small secondary" onClick={() => set({ deductions: [...f.deductions, { kind: "wood", kg: "" }] })}>＋ {t("site.addDeduction")}</button>
-      <h2>{t("site.lines")}</h2>
+      {out && <p className="muted small">{t("load.dedHelp")}</p>}
+      <button type="button" className="btn small secondary" onClick={() => set({ deductions: [...f.deductions, { kind: out ? "pallets" : "wood", kg: "" }] })}>＋ {t(out ? "load.addDed" : "site.addDeduction")}</button>
+      <h2>{t(out ? "load.lines" : "site.lines")}</h2>
       {f.lines.map((l, i) => (
         <div key={i} className="card removal-item">
           <label htmlFor={`lc${i}`}>{t("site.category")} {i + 1}</label>
@@ -421,7 +435,8 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
             <div><label htmlFor={`lk${i}`}>kg</label><input id={`lk${i}`} inputMode="decimal" value={l.kg} onChange={(e) => setLine(i, { kg: e.target.value })} /></div>
             <div><label htmlFor={`lp${i}`}>{t("site.pieces")}</label><input id={`lp${i}`} inputMode="numeric" value={l.pieces} onChange={(e) => setLine(i, { pieces: e.target.value.replace(/\D/g, "") })} /></div>
           </div>
-          <div className="grid2">
+          {out && l.category_id && <p className="muted small">{t("load.inStock", { kg: fmtKg(opt.stock_kg?.[l.category_id] ?? 0, i18n.language) })}</p>}
+          {!out && <div className="grid2">
             <div><label htmlFor={`lz${i}`}>{t("site.zone")}</label>
               <select id={`lz${i}`} value={l.zone_id} onChange={(e) => setLine(i, { zone_id: e.target.value })}>
                 {!l.zone_id && <option value="">{t("site.chooseZone")}</option>}
@@ -431,7 +446,7 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
               <select id={`lt${i}`} value={l.container_type} onChange={(e) => setLine(i, { container_type: e.target.value })}>
                 <option value="">{t("site.bulk")}</option>{CONTAINERS.map((c) => <option key={c} value={c}>{t(`site.ct.${c}`)}</option>)}
               </select></div>
-          </div>
+          </div>}
           {f.lines.length > 1 && <button type="button" className="btn small secondary" onClick={() => set({ lines: f.lines.filter((_, n) => n !== i) })}>{t("site.removeLine")}</button>}
         </div>
       ))}
@@ -452,12 +467,14 @@ function ReceptionForm({ initial, onSaved }: { initial: ReceptionOut | null; onS
 export function NewReceptionPage() {
   const { t } = useTranslation();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const out = params.get("dir") === "out";
   return (
     <DemoNotice>
-      <Back to="/receptii" label={t("site.receptions")} />
-      <h1>{t("site.newReception")}</h1>
-      <p className="muted small">{t("site.newReceptionHelp")}</p>
-      <ReceptionForm initial={null} onSaved={(r) => nav(`/receptii/${r.id}`, { replace: true })} />
+      <Back to={out ? "/receptii?dir=out" : "/receptii"} label={t(out ? "load.title" : "site.receptions")} />
+      <h1 data-mod={out ? "transport" : "reception"}>{t(out ? "load.new" : "site.newReception")}</h1>
+      <p className="muted small">{t(out ? "load.newHelp" : "site.newReceptionHelp")}</p>
+      <ReceptionForm initial={null} direction={out ? "out" : "in"} onSaved={(r) => nav(`/receptii/${r.id}`, { replace: true })} />
     </DemoNotice>
   );
 }
@@ -483,7 +500,6 @@ function ReceptionDetail() {
   const [editing, setEditing] = useState(false);
   const [explanation, setExplanation] = useState("");
   const [reason, setReason] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   if (!r) return <><Alert kind="error">{error}</Alert><Loading /></>;
   const act = async (fn: () => Promise<ReceptionOut>) => {
@@ -494,13 +510,13 @@ function ReceptionDetail() {
   const c = r.check;
   return (
     <>
-      <Back to="/receptii" label={t("site.receptions")} />
-      <div className="row"><h1>{r.code}</h1><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
+      <Back to={r.direction === "out" ? "/receptii?dir=out" : "/receptii"} label={t(r.direction === "out" ? "load.title" : "site.receptions")} />
+      <div className="row" data-mod={r.direction === "out" ? "transport" : "reception"}><h1>{r.direction === "out" ? "⬆" : "⬇"} {r.code}</h1><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
       <div className="card printable">
         <div className="print-only"><h2>{t("site.receptionSheet")} {r.code}</h2></div>
         <dl className="kv">
           <dt>{t("site.dayLbl")}</dt><dd>{r.day}</dd>
-          <dt>{t("site.partner")}</dt><dd>{r.partner.name}</dd>
+          <dt>{t(r.direction === "out" ? "load.client" : "site.partner")}</dt><dd>{r.partner.name}</dd>
           {r.carrier && <><dt>{t("site.carrier")}</dt><dd>{r.carrier.name}</dd></>}
           {r.transport && <><dt>{t("site.transport")}</dt><dd><Link to={`/transporturi/${r.transport.id}`}>{r.transport.name}</Link></dd></>}
           <dt>{t("site.plate")}</dt><dd>{r.vehicle_plate ?? "—"}</dd>
@@ -515,7 +531,7 @@ function ReceptionDetail() {
           <tbody>
             {r.lines.map((l) => (
               <tr key={l.id}><td>{l.line_no}</td><td><CatName c={l.category} />{l.pieces ? ` · ${l.pieces} buc` : ""}{l.container_type ? ` · ${t(`site.ct.${l.container_type}`)}` : ""}</td>
-                <td>{fmtKg(l.kg, i18n.language)}</td><td>{l.zone.name}</td><td>{l.lot ? <Link to={`/stoc/${l.lot.id}`}>{l.lot.name}</Link> : "—"}</td></tr>
+                <td>{fmtKg(l.kg, i18n.language)}{l.short_kg && <div className="small warn-text">⚠ {t("load.short", { kg: fmtKg(l.short_kg, i18n.language) })}</div>}</td><td>{l.zone?.name ?? "—"}</td><td>{l.lot ? <Link to={`/stoc/${l.lot.id}`}>{l.lot.name}</Link> : "—"}</td></tr>
             ))}
             {r.deductions.map((d, i) => <tr key={`d${i}`} className="muted"><td /><td>{t("site.deduction")}: {t(`site.ded.${d.kind}`)}</td><td>{fmtKg(d.kg, i18n.language)}</td><td /><td /></tr>)}
           </tbody>
@@ -528,8 +544,10 @@ function ReceptionDetail() {
           {r.finalized_by && <> · {t("site.finalizedBy", { name: r.finalized_by.name, at: formatDateTime(r.finalized_at, i18n.language) })}</>}</p>
         <div className="print-only sign"><span>{t("site.signReceiver")}</span><span>{t("site.signDriver")}</span></div>
       </div>
+      {r.direction === "out" && r.status === "finalized" && <DocsCard r={r} onDone={setData} />}
+      {r.status !== "cancelled" && <PhotoSlots r={r} onUploaded={reload} />}
       {r.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`} className="listitem row"><span>⚠ {i.code}</span><span className="badge bad">{t(`inc.cat.${i.category}`, { defaultValue: i.category })}</span></Link>)}
-      {r.attachments.length > 0 && <div className="list">{r.attachments.map((a) => (
+      {r.attachments.some((a) => !SLOT_PURPOSES.has(a.purpose)) && <div className="list">{r.attachments.filter((a) => !SLOT_PURPOSES.has(a.purpose)).map((a) => (
         <button key={a.id} className="listitem file" onClick={() => openAttachment(a.id)}>📎 {a.original_filename ?? a.purpose}</button>
       ))}</div>}
       {r.cancel_reason && <Alert kind="info">{t("site.cancelled")}: {r.cancel_reason}</Alert>}
@@ -541,9 +559,6 @@ function ReceptionDetail() {
             <label htmlFor="fx">{t("site.explainDiff")}</label>
             <textarea id="fx" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
           </>}
-          <h2>{t("site.ticketPhoto")}</h2>
-          <PhotoInput value={photo} onChange={setPhoto} label={t("site.takeTicket")} accept="image/*,application/pdf" />
-          {photo && <button className="btn small secondary" disabled={busy} onClick={() => { setBusy(true); uploadFor("reception", r.id, "reception_ticket", photo).then(() => { setPhoto(null); reload(); }).catch((e) => setError(errText(e))).finally(() => setBusy(false)); }}>{t("site.upload")}</button>}
           <div className="actions">
             <button className="btn" disabled={busy || r.blocking.some((b) => b !== "diff_explanation_missing") || (!c.ok && explanation.trim().length < 5)}
               onClick={() => act(() => post(`/receptions/${r.id}/finalize`, { version: r.version, diff_explanation: explanation || null }))}>{t("site.finalize")}</button>
@@ -557,6 +572,81 @@ function ReceptionDetail() {
       {r.siatd && <SiatdCard r={r} onDone={reload} />}
       {r.status === "finalized" && <PdfButton path={`/receptions/${r.id}/pdf`} filename={`${r.code}.pdf`} label={t("site.pdf")} />}
     </>
+  );
+}
+
+const SLOTS = {
+  out: [
+    { purpose: "load_tare", icon: "⚖", many: false },
+    { purpose: "load_gross", icon: "⚖", many: false },
+    { purpose: "plate_photo", icon: "🚛", many: false },
+    { purpose: "driver_docs", icon: "🪪", many: true },
+    { purpose: "reception_photo", icon: "📦", many: true },
+  ],
+  in: [
+    { purpose: "plate_photo", icon: "🚛", many: false },
+    { purpose: "seal_photo", icon: "🔒", many: true },
+    { purpose: "reception_photo", icon: "📦", many: true },
+    { purpose: "reception_ticket", icon: "🧾", many: false },
+  ],
+} as const;
+const SLOT_PURPOSES = new Set<string>([...SLOTS.out, ...SLOTS.in].map((x) => x.purpose));
+
+/** One button per photo the person at the scale takes; what is missing shows in amber. */
+function PhotoSlots({ r, onUploaded }: { r: ReceptionOut; onUploaded: () => void }) {
+  const { t } = useTranslation();
+  const { can } = useAuth();
+  const errText = useErrorText();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const slots = SLOTS[r.direction === "out" ? "out" : "in"];
+  const canUpload = can("attachment.upload");
+  const pick = (purpose: string) => {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "image/*"; input.setAttribute("capture", "environment");
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setBusy(purpose); setError("");
+      uploadFor("reception", r.id, purpose, file).then(onUploaded).catch((e) => setError(errText(e))).finally(() => setBusy(""));
+    };
+    input.click();
+  };
+  return (
+    <div className="card photoslots">
+      <h2 style={{ marginTop: 0 }}>📸 {t("load.photos")}</h2>
+      <Alert kind="error">{error}</Alert>
+      <div className="list">{slots.map((sl) => {
+        const have = r.attachments.filter((a) => a.purpose === sl.purpose);
+        return (
+          <div key={sl.purpose} className={`listitem slot ${have.length ? "done" : "todo"}`}>
+            <div className="row-between">
+              <span><span aria-hidden>{sl.icon}</span> <strong>{t(`load.p.${sl.purpose}`)}</strong> {have.length ? <span className="badge ok">✓ {have.length}</span> : <span className="badge warn">{t("load.missing")}</span>}</span>
+              {canUpload && (sl.many || have.length === 0) && <button type="button" className="btn small" disabled={!!busy} onClick={() => pick(sl.purpose)}>{busy === sl.purpose ? "…" : have.length ? "＋ 📷" : `📷 ${t("load.take")}`}</button>}
+            </div>
+            {have.length > 0 && <div className="thumbs">{have.map((a) => a.mime_type.startsWith("image/") ? <AuthImage key={a.id} id={a.id} alt={t(`load.p.${sl.purpose}`)} /> : <button key={a.id} className="linkish small" onClick={() => openAttachment(a.id)}>📄</button>)}</div>}
+          </div>
+        );
+      })}</div>
+    </div>
+  );
+}
+
+/** For the office: everything needed for the transport documents, and a button once they are made. */
+function DocsCard({ r, onDone }: { r: ReceptionOut; onDone: (x: ReceptionOut) => void }) {
+  const { t, i18n } = useTranslation();
+  const errText = useErrorText();
+  const [error, setError] = useState("");
+  const missing = (r.photos_missing ?? []).filter((x) => x === "driver_docs" || x === "plate_photo");
+  if (r.docs_done_at) return <div className="alert success">✓ {t("load.docsDone", { name: r.docs_done_by?.name ?? "", at: formatDateTime(r.docs_done_at, i18n.language) })}</div>;
+  return (
+    <div className="card docs-todo">
+      <h2 style={{ marginTop: 0 }}>📄 {t("load.docsTitle")}</h2>
+      <p className="small">{t("load.docsText")}</p>
+      {missing.length > 0 && <div className="alert info">{t("load.collectAtOffice", { list: missing.map((m) => t(`load.p.${m}`)).join(", ") })}</div>}
+      <Alert kind="error">{error}</Alert>
+      {r.actions.includes("docs_done") && <button className="btn block" onClick={() => post<ReceptionOut>(`/receptions/${r.id}/docs-done`).then(onDone).catch((e) => setError(errText(e)))}>✓ {t("load.markDone")}</button>}
+    </div>
   );
 }
 

@@ -78,7 +78,8 @@
       "stock": "Stoc",
       "transport": "Transport nou",
       "problem": "Raportează o problemă",
-      "search": "Caută"
+      "search": "Caută",
+      "load": "Încărcare TIR"
     }
   },
   "users": {
@@ -196,7 +197,7 @@
     "session_revoked": "Sesiunea a expirat. Autentifică-te din nou.",
     "invalid_transition": "Operațiunea nu mai este posibilă în starea actuală. Reîncarcă pagina.",
     "invalid_status": "Operațiunea nu mai este posibilă în starea actuală. Reîncarcă pagina.",
-    "transport_incomplete": "Completează toate datele transportului înainte de atribuire.",
+    "transport_incomplete": "Completează datele transportului înainte de atribuire.",
     "documents_missing": "Atașează cel puțin un document.",
     "self_approval": "Nu poți aproba sau verifica o operațiune creată, trimisă sau de care răspunzi tu.",
     "seal_self_verification": "Cine a montat sigiliul nu îl poate verifica.",
@@ -256,7 +257,8 @@
     "gross_lt_tare": "Brutul trebuie să fie cel puțin cât tara.",
     "transport_has_reception": "Transportul are deja o fișă de recepție.",
     "zone_not_empty": "Mută întâi loturile din zonă.",
-    "validation_fields": "Verifică: {{fields}}."
+    "validation_fields": "Verifică: {{fields}}.",
+    "missingList": "Lipsește: {{list}}."
   },
   "demo": {
     "banner": "DEMO – date fictive, salvate doar pe acest telefon.",
@@ -895,7 +897,9 @@
       "cardboard": "Carton",
       "plastic": "Plastic ambalaj",
       "water": "Apă / umiditate",
-      "other": "Altele"
+      "other": "Altele",
+      "pallets": "Paleți",
+      "packaging": "Ambalaje"
     },
     "lines": "Ce s-a recepționat",
     "category": "Categorie",
@@ -1192,7 +1196,12 @@
     "notes": "Observații",
     "reason": "Motiv",
     "lot_id": "Lot",
-    "diff_explanation": "Explicația diferenței"
+    "diff_explanation": "Explicația diferenței",
+    "destination_location_id": "Punct de livrare",
+    "truck_vehicle_id": "Camion",
+    "driver_user_id": "Șofer",
+    "responsible_user_id": "Responsabil",
+    "delivery_rep_user_id": "Reprezentant livrare"
   },
   "g2": {
     "visitorIn": "Vizitator – intrare",
@@ -1488,5 +1497,40 @@
       "s2": "Clopoțelul 🔔 de sus: îți spune imediat ce s-a întâmplat, chiar și când nu ești acolo.",
       "s3": "„Atenționări” și raportul lunar Excel: ce trebuie rezolvat și cifrele lunii."
     }
+  },
+  "load": {
+    "title": "Încărcări TIR (livrări)",
+    "new": "Încărcare TIR nouă",
+    "newHelp": "Completează pe rând: clientul, numărul camionului, tara și brutul de la cântarul mare, apoi lista pe categorii. Pozele le faci după ce salvezi.",
+    "help": "Fiecare TIR încărcat aici. La finalizare marfa iese din stoc, iar biroul primește datele pentru documente.",
+    "docsHelp": "TIR-uri încărcate pentru care biroul nu a făcut încă documentele de transport.",
+    "tabIn": "Intrări",
+    "tabOut": "Ieșiri (TIR)",
+    "tabDocs": "Documente de făcut",
+    "docsTodo": "documente de făcut",
+    "client": "Client",
+    "dedHelp": "Diferența dintre cântarul mare și lista pe categorii se justifică aici: paleți, ambalaje.",
+    "addDed": "Adaugă paleți / ambalaje",
+    "lines": "Lista încărcată (pe categorii)",
+    "inStock": "În stoc în aplicație: {{kg}}",
+    "short": "{{kg}} nu erau în stocul din aplicație",
+    "photos": "Poze",
+    "missing": "lipsește",
+    "take": "Fă poza",
+    "p": {
+      "load_tare": "Tara (afișajul cântarului)",
+      "load_gross": "Brutul (afișajul cântarului)",
+      "plate_photo": "Numărul camionului",
+      "driver_docs": "Actele șoferului",
+      "reception_photo": "Marfa",
+      "seal_photo": "Sigiliul",
+      "reception_ticket": "Bonul de cântar"
+    },
+    "docsTitle": "Documente de transport (birou)",
+    "docsText": "Toate datele încărcării sunt mai sus: client, camion, cântăriri, lista pe categorii și pozele. Fă documentele, apoi apasă butonul.",
+    "collectAtOffice": "Lipsesc din aplicație: {{list}}. Se iau de la șofer, la biroul de recepție.",
+    "markDone": "Am făcut documentele",
+    "docsDone": "Documente făcute de {{name}}, {{at}}.",
+    "home": "TIR-uri pentru documente: {{n}}"
   }
 }

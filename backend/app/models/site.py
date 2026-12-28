@@ -41,7 +41,7 @@ LOT_STATUSES = ("available", "reserved", "blocked", "in_treatment", "consumed", 
 # What is still physically on the site.
 LOT_ON_SITE = ("available", "reserved", "blocked", "in_treatment")
 LOT_SOURCES = ("reception", "treatment", "opening", "split")
-DEDUCTION_KINDS = ("wood", "foil", "cardboard", "plastic", "water", "other")
+DEDUCTION_KINDS = ("wood", "pallets", "packaging", "foil", "cardboard", "plastic", "water", "other")
 RECEPTION_STATUSES = ("draft", "finalized", "cancelled")
 TREATMENT_KINDS = ("dismantling", "retreatment", "sorting")
 TREATMENT_OP_STATUSES = ("open", "closed", "cancelled")
@@ -178,11 +178,18 @@ class Reception(Base):
             "gross_kg IS NULL OR tare_kg IS NULL OR gross_kg >= tare_kg",
             name="ck_reception_gross_ge_tare",
         ),
+        CheckConstraint("direction in ('in','out')", name="ck_reception_direction"),
         Index("ix_receptions_day", "day"),
+        Index("ix_receptions_direction_status", "direction", "status"),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUIDPK, primary_key=True, default=uuid.uuid4)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     day: Mapped[date] = mapped_column(Date, nullable=False)
+    # in = goods unloaded here (reception); out = a truck loaded here (delivery load sheet)
+    direction: Mapped[str] = mapped_column(String(3), default="in", server_default="in")
+    # out: the office made the transport documents from this sheet
+    docs_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    docs_done_by: Mapped[uuid.UUID | None] = _fk_user()
     partner_id: Mapped[uuid.UUID] = _fk("partners", False)
     # the transport firm that brought the goods (remembered for next time)
     carrier_id: Mapped[uuid.UUID | None] = _fk("partners")
@@ -229,9 +236,11 @@ class ReceptionLine(Base):
     category_id: Mapped[uuid.UUID] = _fk("cargo_categories", False)
     kg: Mapped[Decimal] = mapped_column(KG, nullable=False)
     pieces: Mapped[int | None] = mapped_column(Integer)
-    zone_id: Mapped[uuid.UUID] = _fk("site_zones", False)
+    zone_id: Mapped[uuid.UUID | None] = _fk("site_zones")  # out: taken from wherever it is
     container_type: Mapped[str | None] = mapped_column(String(10))
     lot_id: Mapped[uuid.UUID | None] = _fk("stock_lots")
+    # out: kg that were not in the app's stock when loaded (stock not counted in yet)
+    short_kg: Mapped[Decimal | None] = mapped_column(KG)
     category: Mapped[CargoCategory] = relationship(lazy="joined")
 
 

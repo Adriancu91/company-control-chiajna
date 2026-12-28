@@ -57,6 +57,7 @@ from app.operations.stock import (
     local_today,
     new_container,
     new_lot,
+    take_fifo,
     user_ref,
     zone_ref,
 )
@@ -65,10 +66,21 @@ from app.rbac.deps import Principal, get_active_principal, require
 
 router = APIRouter(tags=["receptions"])
 ZERO = Decimal("0.00")
+# Photos the person at the scale is asked for. Missing ones never block finalizing: the office
+# can still collect the driver's papers in person.
+PHOTOS = {
+    "out": ("load_tare", "load_gross", "plate_photo", "driver_docs"),
+    "in": ("plate_photo", "seal_photo", "reception_photo"),
+}
 
 
 def _reader(p: Principal = Depends(get_active_principal)) -> Principal:
-    if not (p.has("reception.manage") or p.has("stock.read") or p.has("site.read")):
+    if not (
+        p.has("reception.manage")
+        or p.has("stock.read")
+        or p.has("site.read")
+        or p.has("documentation.approve")
+    ):
         raise forbidden("missing_permission", "Missing permission: reception.manage")
     return p
 
@@ -125,6 +137,13 @@ def blocking(r: Reception, lines: list[ReceptionLine], check: WeighCheck) -> lis
 def _actions(p: Principal, r: Reception) -> list[str]:
     if r.status == "draft" and p.has("reception.manage"):
         return ["edit", "finalize", "cancel"]
+    if (
+        r.direction == "out"
+        and r.status == "finalized"
+        and r.docs_done_at is None
+        and (p.has("documentation.approve") or p.has("reception.manage"))
+    ):
+        return ["docs_done"]
     return []
 
 
@@ -133,11 +152,13 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
     check = weigh_check(r, lines)
     partner = db.get(Partner, r.partner_id)
     tr = db.get(Transport, r.transport_id) if r.transport_id else None
-    atts = db.execute(
+    atts_q = db.execute(
         select(Attachment)
         .where(Attachment.entity_type == "reception", Attachment.entity_id == r.id)
         .order_by(Attachment.uploaded_at)
     ).scalars()
+    atts = list(atts_q)
+    have = {a.purpose for a in atts}
     return ReceptionOut(
         id=r.id,
         code=r.code,
@@ -159,9 +180,10 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
                 category=cat_ref(ln.category),
                 kg=ln.kg,
                 pieces=ln.pieces,
-                zone=zone_ref(db, ln.zone_id),  # type: ignore[arg-type]
+                zone=zone_ref(db, ln.zone_id),
                 container_type=ln.container_type,
                 lot=_lot_ref(db, ln.lot_id),
+                short_kg=ln.short_kg,
             )
             for ln in lines
         ],
@@ -177,7 +199,11 @@ def reception_out(db: Session, r: Reception, p: Principal) -> ReceptionOut:
         attachments=[attachment_out(db, a) for a in atts],
         incidents=_incident_refs(db, "reception", r.id),
         actions=_actions(p, r),
-        siatd=siatd_info(db, r, local_today()),
+        siatd=siatd_info(db, r, local_today()) if r.direction == "in" else None,
+        direction=r.direction,
+        docs_done_at=r.docs_done_at,
+        docs_done_by=user_ref(db, r.docs_done_by),
+        photos_missing=[x for x in PHOTOS[r.direction] if x not in have],
         version=r.version,
     )
 
@@ -214,7 +240,7 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
             raise AppError(
                 422, "invalid_partner", "Unknown or inactive carrier", field="carrier_id"
             )
-    if body.transport_id:
+    if body.transport_id and r.direction == "in":
         tr = db.get(Transport, body.transport_id)
         if tr is None or tr.direction != "incoming" or tr.status == "cancelled":
             raise AppError(422, "invalid_transport", "Only an incoming, active transport")
@@ -231,7 +257,7 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
         raise AppError(422, "gross_lt_tare", "Gross must be at least the tare")
     r.partner_id = body.partner_id
     r.carrier_id = body.carrier_id
-    r.transport_id = body.transport_id
+    r.transport_id = body.transport_id if r.direction == "in" else None
     r.vehicle_plate = normalize_registration(body.vehicle_plate) if body.vehicle_plate else None
     r.driver_name = (body.driver_name or "").strip() or None
     r.gross_kg, r.tare_kg = body.gross_kg, body.tare_kg
@@ -243,7 +269,10 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
     db.flush()
     for i, ln in enumerate(body.lines, start=1):
         get_category(db, ln.category_id, kinds=("equipment", "component", "fraction", "other"))
-        get_zone(db, ln.zone_id)
+        if r.direction == "in":
+            if ln.zone_id is None:
+                raise AppError(422, "zone_required", "Choose the zone", line=i)
+            get_zone(db, ln.zone_id)
         db.add(
             ReceptionLine(
                 reception_id=r.id,
@@ -251,8 +280,8 @@ def _apply(db: Session, r: Reception, body: ReceptionIn) -> None:
                 category_id=ln.category_id,
                 kg=ln.kg,
                 pieces=ln.pieces,
-                zone_id=ln.zone_id,
-                container_type=ln.container_type,
+                zone_id=ln.zone_id if r.direction == "in" else None,
+                container_type=ln.container_type if r.direction == "in" else None,
             )
         )
     db.flush()
@@ -326,17 +355,35 @@ def reception_options(p: Principal = Depends(require("reception.manage")), db: S
         ],
         zones=[Ref(id=z.id, name=z.name) for z in zones],
         default_zone_id=default,
+        stock_kg={
+            str(cid): kg
+            for cid, kg in db.execute(
+                select(StockLot.category_id, func.sum(StockLot.kg))
+                .where(StockLot.status == "available")
+                .group_by(StockLot.category_id)
+            ).all()
+        },
     )
 
 
 @router.get("/receptions", response_model=list[ReceptionOut])
 def list_receptions(
-    scope: str = Query(default="recent", pattern="^(recent|today|draft)$"),
+    scope: str = Query(default="recent", pattern="^(recent|today|draft|docs)$"),
+    direction: str | None = Query(default=None, pattern="^(in|out)$"),
     p: Principal = Depends(_reader),
     db: Session = USE_DB,
 ):
     stmt = select(Reception).order_by(Reception.created_at.desc())
-    if scope == "today":
+    if direction:
+        stmt = stmt.where(Reception.direction == direction)
+    if scope == "docs":
+        # loaded trucks whose transport documents the office has not made yet
+        stmt = stmt.where(
+            Reception.direction == "out",
+            Reception.status == "finalized",
+            Reception.docs_done_at.is_(None),
+        )
+    elif scope == "today":
         stmt = stmt.where(Reception.day == local_today())
     elif scope == "draft":
         stmt = stmt.where(Reception.status == "draft")
@@ -359,8 +406,9 @@ def create_reception(
         today = local_today()
         ensure_day_open(db, today)
         r = Reception(
-            code=next_code(db, "FR"),
+            code=next_code(db, "FR" if body.direction == "in" else "FL"),
             day=today,
+            direction=body.direction,
             partner_id=body.partner_id,
             created_by=p.user.id,
             deductions=[],
@@ -413,7 +461,10 @@ def finalize_reception(
     blocks = blocking(r, lines, check)
     if blocks:
         raise AppError(409, "reception_incomplete", "The sheet is not complete", blocking=blocks)
-    for ln in lines:
+    if r.direction == "out":
+        _ship_lines(db, p, r, lines)
+    for ln in lines if r.direction == "in" else []:
+        assert ln.zone_id is not None  # checked when the sheet was saved
         cont_id = None
         if ln.container_type:
             # One new container per line: each line is one container on the site.
@@ -435,7 +486,7 @@ def finalize_reception(
     r.finalized_by = p.user.id
     r.finalized_at = datetime.now(UTC)
     r.version += 1
-    if not check.ok:
+    if not check.ok and r.direction == "in":
         create_source_incident(
             db,
             category="weight_discrepancy",
@@ -458,6 +509,71 @@ def finalize_reception(
         lines_kg=str(check.lines_kg),
         diff_kg=str(check.diff_kg) if check.diff_kg is not None else None,
     )
+    return reception_out(db, r, p)
+
+
+def _ship_lines(db: Session, p: Principal, r: Reception, lines: list[ReceptionLine]) -> None:
+    """The truck leaves with these goods: they leave the stock, oldest lots first.
+
+    Stock that is not in the app yet (existing stock not counted in) never blocks a truck:
+    the missing kg are shipped from an estimated lot made on the spot and shown on the sheet.
+    """
+    for ln in lines:
+        takes, missing = take_fifo(
+            db,
+            p.user,
+            ln.category_id,
+            ln.kg,
+            to_status="shipped",
+            zone_id=None,
+            ref=r.code,
+            action="shipped",
+        )
+        first = takes[0][0] if takes else None
+        if missing > 0:
+            zone = (
+                db.execute(
+                    select(SiteZone)
+                    .where(SiteZone.active.is_(True))
+                    .order_by(SiteZone.kind != "warehouse", SiteZone.sort)
+                )
+                .scalars()
+                .first()
+            )
+            if zone is None:
+                raise AppError(409, "no_zones", "Define the site zones first")
+            extra = new_lot(
+                db,
+                p.user,
+                category_id=ln.category_id,
+                kg=missing,
+                pieces=None,
+                zone_id=zone.id,
+                source="opening",
+                status="shipped",
+                ref=r.code,
+            )
+            extra.estimated = True
+            extra.status_note = "Ieșire peste stocul din aplicație"
+            ln.short_kg = missing
+            first = first or extra
+        if first is not None:
+            ln.lot_id = first.id
+            ln.zone_id = first.zone_id
+
+
+@router.post("/receptions/{reception_id}/docs-done", response_model=ReceptionOut)
+def docs_done(reception_id: uuid.UUID, p: Principal = Depends(_reader), db: Session = USE_DB):
+    if not (p.has("documentation.approve") or p.has("reception.manage")):
+        raise forbidden("missing_permission", "Missing permission: documentation.approve")
+    r = _get(db, reception_id, lock=True)
+    if r.direction != "out" or r.status != "finalized":
+        raise AppError(409, "invalid_status", "Only a finalized load sheet")
+    if r.docs_done_at is None:
+        r.docs_done_at = datetime.now(UTC)
+        r.docs_done_by = p.user.id
+        r.version += 1
+        _audit(db, p, r, "docs_done")
     return reception_out(db, r, p)
 
 

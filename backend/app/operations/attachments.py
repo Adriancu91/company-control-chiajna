@@ -34,6 +34,12 @@ PURPOSES = {
     "reception_ticket",
     "reception_photo",
     "treatment_photo",
+    # load sheets and receptions: weighbridge displays, plate, driver's papers, seal
+    "load_tare",
+    "load_gross",
+    "plate_photo",
+    "driver_docs",
+    "seal_photo",
     # gate (Phase 5B): ID card (visitors only), plate and cargo space at entry and exit
     "visit_id_card",
     "visit_plate_in",

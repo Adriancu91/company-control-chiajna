@@ -14,7 +14,9 @@ ZoneKind = Literal[
 ]
 ContainerType = Literal["bigbag", "pallet", "skip", "box", "container", "ibc"]
 LotStatus = Literal["available", "reserved", "blocked", "in_treatment", "consumed", "shipped"]
-DeductionKind = Literal["wood", "foil", "cardboard", "plastic", "water", "other"]
+DeductionKind = Literal[
+    "wood", "pallets", "packaging", "foil", "cardboard", "plastic", "water", "other"
+]
 TreatmentKind = Literal["dismantling", "retreatment", "sorting"]
 
 
@@ -159,11 +161,12 @@ class ReceptionLineIn(BaseModel):
     category_id: uuid.UUID
     kg: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     pieces: int | None = Field(default=None, ge=0)
-    zone_id: uuid.UUID
+    zone_id: uuid.UUID | None = None  # required when goods come in; out takes the oldest lots
     container_type: ContainerType | None = None
 
 
 class ReceptionIn(BaseModel):
+    direction: Literal["in", "out"] = "in"
     partner_id: uuid.UUID
     carrier_id: uuid.UUID | None = None
     transport_id: uuid.UUID | None = None
@@ -197,9 +200,10 @@ class ReceptionLineOut(BaseModel):
     category: CategoryRef
     kg: Decimal
     pieces: int | None
-    zone: Ref
+    zone: Ref | None
     container_type: str | None
     lot: Ref | None
+    short_kg: Decimal | None = None
 
 
 class WeighCheck(BaseModel):
@@ -239,6 +243,10 @@ class ReceptionOut(BaseModel):
     incidents: list[Any]
     actions: list[str]
     siatd: Any = None
+    direction: str = "in"
+    docs_done_at: datetime | None = None
+    docs_done_by: Ref | None = None
+    photos_missing: list[str] = Field(default_factory=list)
     version: int
 
 
@@ -259,6 +267,7 @@ class ReceptionOptions(BaseModel):
     categories: list[CategoryRef]
     zones: list[Ref]
     default_zone_id: uuid.UUID | None
+    stock_kg: dict[str, Decimal] = Field(default_factory=dict)  # usable kg per category id
 
 
 # ---------------------------------------------------------------- treatment

@@ -8,7 +8,7 @@ import { Loading } from "../components/ui";
 import { Guide, useGuide } from "../components/Guide";
 import { TransportCard } from "./TransportsPage";
 import { PendingVisits } from "./GatePage";
-import type { RemovalOut, ShiftOut, SiatdPending } from "../api/types";
+import type { ReceptionOut, RemovalOut, ShiftOut, SiatdPending } from "../api/types";
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
@@ -66,6 +66,7 @@ export default function HomePage() {
       )}
       {can("visitor.authorize") && <PendingVisits />}
       {can("reception.manage") && <SiatdDue />}
+      {(can("documentation.approve") || can("reception.manage")) && <DocsTodo />}
       {pricesPending.some((s) => s.actions.includes("decide")) && (
         <Link className="listitem row" to="/preturi" style={{ marginTop: ".8rem" }}>
           <span>🏷 {t("home.pricesPending", { n: pricesPending.filter((s) => s.actions.includes("decide")).length })}</span><span className="badge warn">⏳</span>
@@ -101,6 +102,7 @@ function QuickActions() {
   const items = [
     { to: "/poarta", icon: "🚧", label: t("home.qa.gate"), mod: "gate", show: can("visitor.register") },
     { to: "/receptii/nou", icon: "⚖", label: t("home.qa.reception"), mod: "reception", show: can("reception.manage") },
+    { to: "/receptii/nou?dir=out", icon: "🚛", label: t("home.qa.load"), mod: "transport", show: can("reception.manage") },
     { to: "/tratare", icon: "🔧", label: t("home.qa.treatment"), mod: "treatment", show: can("treatment.operate") },
     { to: "/stoc", icon: "📦", label: t("home.qa.stock"), mod: "stock", show: can("stock.read") || can("stock.manage") },
     { to: "/transporturi/nou", icon: "🚚", label: t("home.qa.transport"), mod: "transport", show: can("transport.create") },
@@ -135,6 +137,22 @@ function SiatdDue() {
     <Link className={`listitem row ${urgent ? "urgent" : ""}`} to={`/receptii/${items[0].reception_id}#siatd`} style={{ marginTop: ".8rem" }}>
       <span>🧾 {t("siatd.home", { n: items.length })}<div className="muted small">{t("siatd.next", { code: items[0].reception_code, due: items[0].due.split("-").reverse().join(".") })}</div></span>
       <span className={`badge ${urgent ? "bad" : "warn"}`}>{urgent ? t("siatd.urgent", { n: urgent }) : "⏳"}</span>
+    </Link>
+  );
+}
+
+/** Loaded trucks waiting for the office to make the transport documents. */
+function DocsTodo() {
+  const { t } = useTranslation();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (import.meta.env.VITE_DEMO === "1") return;
+    get<ReceptionOut[]>("/receptions?scope=docs").then((x) => setN(x.length)).catch(() => undefined);
+  }, []);
+  if (!n) return null;
+  return (
+    <Link className="listitem row" to="/receptii?dir=docs" style={{ marginTop: ".8rem" }}>
+      <span>📄 {t("load.home", { n })}</span><span className="badge warn">⏳</span>
     </Link>
   );
 }

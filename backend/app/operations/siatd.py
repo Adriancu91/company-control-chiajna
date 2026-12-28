@@ -83,7 +83,7 @@ def reception_flow(db: Session, r: Reception) -> str | None:
 
 
 def siatd_info(db: Session, r: Reception, today: date) -> SiatdInfo | None:
-    if r.status != "finalized":
+    if r.status != "finalized" or r.direction != "in":
         return None
     flow = reception_flow(db, r)
     if flow is None:
@@ -106,6 +106,7 @@ def pending(db: Session, today: date) -> list[SiatdPending]:
     for r in db.execute(
         select(Reception).where(
             Reception.status == "finalized",
+            Reception.direction == "in",
             Reception.siatd_confirmed_at.is_(None),
             Reception.day >= since,
         )

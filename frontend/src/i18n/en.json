@@ -78,7 +78,8 @@
       "stock": "Stock",
       "transport": "New transport",
       "problem": "Report a problem",
-      "search": "Search"
+      "search": "Search",
+      "load": "Load a truck"
     }
   },
   "users": {
@@ -196,7 +197,7 @@
     "session_revoked": "Session expired. Sign in again.",
     "invalid_transition": "Not possible in the current state. Reload the page.",
     "invalid_status": "Not possible in the current state. Reload the page.",
-    "transport_incomplete": "Fill in all transport data before assigning.",
+    "transport_incomplete": "Fill in the transport details before assigning.",
     "documents_missing": "Attach at least one document.",
     "self_approval": "You cannot approve or verify an operation you created, submitted or are responsible for.",
     "seal_self_verification": "The person who installed the seal cannot verify it.",
@@ -256,7 +257,8 @@
     "gross_lt_tare": "Gross must be at least the tare.",
     "transport_has_reception": "The transport already has a reception sheet.",
     "zone_not_empty": "Move the lots out of the zone first.",
-    "validation_fields": "Check: {{fields}}."
+    "validation_fields": "Check: {{fields}}.",
+    "missingList": "Missing: {{list}}."
   },
   "demo": {
     "banner": "DEMO – fictional data, stored only on this device.",
@@ -895,7 +897,9 @@
       "cardboard": "Cardboard",
       "plastic": "Plastic packaging",
       "water": "Water / moisture",
-      "other": "Other"
+      "other": "Other",
+      "pallets": "Pallets",
+      "packaging": "Packaging"
     },
     "lines": "What was received",
     "category": "Category",
@@ -1192,7 +1196,12 @@
     "notes": "Notes",
     "reason": "Reason",
     "lot_id": "Lot",
-    "diff_explanation": "Difference explanation"
+    "diff_explanation": "Difference explanation",
+    "destination_location_id": "Delivery point",
+    "truck_vehicle_id": "Truck",
+    "driver_user_id": "Driver",
+    "responsible_user_id": "Responsible person",
+    "delivery_rep_user_id": "Delivery representative"
   },
   "g2": {
     "visitorIn": "Visitor – entry",
@@ -1488,5 +1497,40 @@
       "s2": "The 🔔 bell at the top: tells you at once what happened, even when you are away.",
       "s3": "“Alerts” and the monthly Excel report: what needs solving and the month's figures."
     }
+  },
+  "load": {
+    "title": "Truck loads (deliveries)",
+    "new": "New truck load",
+    "newHelp": "Fill in step by step: the client, the truck plate, tare and gross from the weighbridge, then the list by category. Take the photos after saving.",
+    "help": "Every truck loaded here. On finalizing, the goods leave the stock and the office gets the data for the documents.",
+    "docsHelp": "Loaded trucks whose transport documents the office has not made yet.",
+    "tabIn": "Incoming",
+    "tabOut": "Outgoing (trucks)",
+    "tabDocs": "Documents to make",
+    "docsTodo": "documents to make",
+    "client": "Client",
+    "dedHelp": "The difference between the weighbridge and the list by category is justified here: pallets, packaging.",
+    "addDed": "Add pallets / packaging",
+    "lines": "Loaded list (by category)",
+    "inStock": "In stock in the app: {{kg}}",
+    "short": "{{kg}} were not in the app's stock",
+    "photos": "Photos",
+    "missing": "missing",
+    "take": "Take photo",
+    "p": {
+      "load_tare": "Tare (scale display)",
+      "load_gross": "Gross (scale display)",
+      "plate_photo": "Truck plate",
+      "driver_docs": "Driver's papers",
+      "reception_photo": "The goods",
+      "seal_photo": "The seal",
+      "reception_ticket": "Weighbridge ticket"
+    },
+    "docsTitle": "Transport documents (office)",
+    "docsText": "All the load data is above: client, truck, weighings, list by category and photos. Make the documents, then tap the button.",
+    "collectAtOffice": "Missing in the app: {{list}}. Get them from the driver at the reception office.",
+    "markDone": "I made the documents",
+    "docsDone": "Documents made by {{name}}, {{at}}.",
+    "home": "Trucks waiting for documents: {{n}}"
   }
 }

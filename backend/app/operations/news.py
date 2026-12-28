@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Incident, Partner, Reception, Transport, User, Vehicle, Visit, Visitor
 from app.operations.notifications import notify
+from app.rbac.service import users_with_permission
 
 TRANSPORT_NEWS = {
     "in_transit": "a plecat",
@@ -93,9 +94,17 @@ def news(
                 )
                 if x
             )
-            notify(
-                db, "reception", f"⚖ Recepție {r.code} finalizată", body, f"/receptii/{r.id}", actor
+            title = (
+                f"⚖ Recepție {r.code} finalizată"
+                if r.direction == "in"
+                else f"🚛 TIR încărcat {r.code}: documente de făcut"
             )
+            extra = (
+                tuple(users_with_permission(db, "documentation.approve"))
+                if r.direction == "out"
+                else ()
+            )
+            notify(db, "reception", title, body, f"/receptii/{r.id}", actor, extra_users=extra)
     elif action == "transport.status_changed" and eid:
         what = TRANSPORT_NEWS.get(str(after.get("status")))
         t = db.get(Transport, eid) if what else None

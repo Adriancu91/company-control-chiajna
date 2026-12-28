@@ -58,3 +58,34 @@ test("existing stock: an estimate, then a count corrects it and stays in the his
   await expect(rc.getByText(/Numărătoare salvată/)).toBeVisible();
   await expect(rc.locator("#stoc-existent .listitem", { hasText: zone }).first()).toContainText("-200");
 });
+
+test("truck load: the loader finalizes, stock goes out, the office makes the documents", async ({ browser }, info) => {
+  const rc = await as(browser, info, "demo.receptie");
+  await rc.goto("/receptii/nou?dir=out");
+  await expect(rc.getByRole("heading", { name: "Încărcare TIR nouă" })).toBeVisible();
+  await rc.locator("#fp").selectOption({ index: 1 });
+  await rc.locator("#fv").fill(info.project.name.includes("iphone") ? "B10LIV" : "B11LIV");
+  await rc.locator("#fd").fill("Șofer Client");
+  await rc.locator("#fg").fill("15000");
+  await rc.locator("#fta").fill("14000");
+  await rc.getByRole("button", { name: "Adaugă paleți / ambalaje" }).click();
+  await rc.getByLabel("kg", { exact: true }).first().fill("100");
+  const cat = await rc.locator("#lc0 option", { hasText: "Fier vechi" }).getAttribute("value");
+  await rc.locator("#lc0").selectOption(cat!);
+  await expect(rc.getByText(/În stoc în aplicație/)).toBeVisible();
+  await rc.locator("#lk0").fill("900");
+  await rc.getByRole("button", { name: "Salvează" }).click();
+  await expect(rc.getByRole("heading", { name: /FL-/ })).toBeVisible();
+  // the photo steps show what is still missing
+  await expect(rc.locator(".slot.todo")).toHaveCount(5);
+  await rc.getByRole("button", { name: "Finalizează fișa" }).click();
+  await expect(rc.locator(".badge", { hasText: "Finalizată" })).toBeVisible();
+  await expect(rc.getByText("Documente de transport (birou)")).toBeVisible();
+  await expect(rc.getByText(/Se iau de la șofer/)).toBeVisible();
+
+  const of = await as(browser, info, "demo.aprobator");
+  await of.goto("/receptii?dir=docs");
+  await of.locator(".listitem", { hasText: info.project.name.includes("iphone") ? "B10LIV" : "B11LIV" }).click();
+  await of.getByRole("button", { name: "Am făcut documentele" }).click();
+  await expect(of.getByText(/Documente făcute de/)).toBeVisible();
+});

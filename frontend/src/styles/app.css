@@ -432,3 +432,7 @@ input.switch:checked::after { left: 1.5rem; }
 .guide-steps li { display: flex; gap: .7rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--mod); border-radius: 12px; padding: .6rem .7rem; font-size: 1.02rem; }
 .guide-ic { font-size: 1.7rem; width: 2.6rem; height: 2.6rem; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--mod) 15%, transparent); }
 .guide-again { display: block; margin: 1.5rem auto .5rem; }
+.dirtabs .bigbtn.on { border-color: var(--mod); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mod) 30%, transparent); background: color-mix(in srgb, var(--mod) 8%, var(--card)); }
+.slot.todo { border-left: 5px solid #f59e0b; }
+.slot.done { border-left: 5px solid var(--ok); }
+.docs-todo { border: 2px solid #f59e0b; }

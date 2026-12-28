@@ -23,7 +23,13 @@ export function useErrorText() {
         if (where.length) return t("errors.validation_fields", { fields: where.join("; ") });
       }
       const key = e.code === "network" ? "errors.network" : `errors.${e.code}`;
-      return i18n.exists(key) ? t(key) : t("errors.generic");
+      const base = i18n.exists(key) ? t(key) : t("errors.generic");
+      // name exactly what is missing, never a vague "fill in everything"
+      if (Array.isArray(e.extra.missing) && e.extra.missing.length) {
+        const names = (e.extra.missing as string[]).map((f) => (i18n.exists(`fields.${f}`) ? t(`fields.${f}`) : f));
+        return `${base} ${t("errors.missingList", { list: names.join(", ") })}`;
+      }
+      return base;
     }
     return t("errors.generic");
   };

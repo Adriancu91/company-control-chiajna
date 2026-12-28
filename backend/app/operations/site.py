@@ -505,13 +505,30 @@ def day_summary(db: Session, day: date) -> dict[str, Any]:
     start, end = day_bounds(day)
     recs = list(
         db.execute(
-            select(Reception).where(Reception.day == day, Reception.status == "finalized")
+            select(Reception).where(
+                Reception.day == day,
+                Reception.status == "finalized",
+                Reception.direction == "in",
+            )
         ).scalars()
     )
-    rec_kg = db.execute(
-        select(func.coalesce(func.sum(ReceptionLine.kg), 0))
-        .join(Reception, Reception.id == ReceptionLine.reception_id)
-        .where(Reception.day == day, Reception.status == "finalized")
+
+    def lines_kg(direction: str) -> Any:
+        return db.execute(
+            select(func.coalesce(func.sum(ReceptionLine.kg), 0))
+            .join(Reception, Reception.id == ReceptionLine.reception_id)
+            .where(
+                Reception.day == day,
+                Reception.status == "finalized",
+                Reception.direction == direction,
+            )
+        ).scalar_one()
+
+    rec_kg = lines_kg("in")
+    loads = db.execute(
+        select(func.count(Reception.id)).where(
+            Reception.day == day, Reception.status == "finalized", Reception.direction == "out"
+        )
     ).scalar_one()
     ops = list(
         db.execute(
@@ -544,6 +561,8 @@ def day_summary(db: Session, day: date) -> dict[str, Any]:
     return {
         "receptions": len(recs),
         "received_kg": str(Decimal(rec_kg)),
+        "loads": loads,
+        "loaded_kg": str(Decimal(lines_kg("out"))),
         "treatment_ops": len(ops),
         "treated_kg": str(in_total),
         "fractions": {k: str(v) for k, v in sorted(fractions.items())},
@@ -676,8 +695,8 @@ def site_live(p: Principal = Depends(require("site.read")), db: Session = USE_DB
             received_kg=Decimal(s["received_kg"]),
             treatment_ops=s["treatment_ops"],
             treated_kg=Decimal(s["treated_kg"]),
-            trucks_out=len(set(left_today)),
-            shipped_kg=Decimal(shipped),
+            trucks_out=len(set(left_today)) + s["loads"],
+            shipped_kg=Decimal(shipped) + Decimal(s["loaded_kg"]),
             visits=s["visits"],
             incidents=s["incidents"],
         ),
