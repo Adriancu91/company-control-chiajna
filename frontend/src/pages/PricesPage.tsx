@@ -4,6 +4,7 @@ import { get, post } from "../api/client";
 import type { CategoryOut, PartnerOut, PriceSheetOut, PriceVersionOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText, useOnline } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -51,7 +52,7 @@ export default function PricesPage() {
       <p className="muted small">{t("price.help")}</p>
       <Alert kind="success">{notice}</Alert>
       <Alert kind="error">{error}</Alert>
-      {expiring.length > 0 && <div className="alert info">⏰ {t("price.expiringBanner", { n: expiring.length })}</div>}
+      {expiring.length > 0 && <div className="alert info"><Icon n="clock" /> {t("price.expiringBanner", { n: expiring.length })}</div>}
       {proposing && (
         <ProposeForm initial={proposing} onCancel={() => setProposing(null)}
           onDone={() => { setProposing(null); setNotice(t("price.proposedMsg")); load(); }} />
@@ -116,7 +117,7 @@ function PendingVersion({ v, canDecide, online, onDecide }: {
   return (
     <div className="pending-version">
       <div className="small">
-        ⏳ <strong>v{v.version_no}: {Number(v.price)} {v.currency}/{v.unit}</strong> · {v.valid_from} → {v.valid_to ?? "…"} · {t("price.negotiatedBy", { name: v.negotiator.name, date: v.negotiated_at })}
+        <Icon n="wait" /> <strong>v{v.version_no}: {Number(v.price)} {v.currency}/{v.unit}</strong> · {v.valid_from} → {v.valid_to ?? "…"} · {t("price.negotiatedBy", { name: v.negotiator.name, date: v.negotiated_at })}
       </div>
       {v.notes && <div className="muted small">„{v.notes}”</div>}
       {!canDecide && <div className="muted small">{t("price.waitingApproval")}</div>}
@@ -130,7 +131,7 @@ function PendingVersion({ v, canDecide, online, onDecide }: {
             </>
           )}
           <div className="actions">
-            {!rejecting && <button className="btn small" disabled={!online} onClick={() => onDecide("approved", null)}>✔ {t("tr.a.approve")}</button>}
+            {!rejecting && <button className="btn small" disabled={!online} onClick={() => onDecide("approved", null)}><Icon n="check" /> {t("tr.a.approve")}</button>}
             {rejecting
               ? <button className="btn small danger" disabled={!online || comment.trim().length < 3} onClick={() => onDecide("rejected", comment)}>{t("tr.a.confirmReject")}</button>
               : <button className="btn small secondary" disabled={!online} onClick={() => setRejecting(true)}>{t("tr.a.reject")}</button>}

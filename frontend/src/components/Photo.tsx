@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getBlob } from "../api/client";
+import { Icon } from "./Icon";
 
 /** Shows an attachment; the request carries the in-memory token, so no public URL exists. */
 export function AuthImage({ id, alt, className }: { id: string; alt: string; className?: string }) {
@@ -18,7 +19,7 @@ export function AuthImage({ id, alt, className }: { id: string; alt: string; cla
       if (u) URL.revokeObjectURL(u);
     };
   }, [id]);
-  if (failed) return <span className="muted small">🖼 ✕</span>;
+  if (failed) return <span className="muted small"><Icon n="image" /> <Icon n="close" /></span>;
   if (!url) return <span className="thumb placeholder" />;
   return (
     <a href={url} target="_blank" rel="noreferrer">
@@ -56,9 +57,9 @@ export function PhotoInput({ value, onChange, label, accept = "image/*" }: {
       <input ref={ref} type="file" accept={accept} capture={accept === "image/*" ? "environment" : undefined}
         hidden onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
       {preview && <img src={preview} alt="" className="preview" />}
-      {value && !preview && <div className="muted small">📄 {value.name}</div>}
+      {value && !preview && <div className="muted small"><Icon n="file" /> {value.name}</div>}
       <button type="button" className="btn secondary block" onClick={() => ref.current?.click()}>
-        {value ? `↻ ${t("tr.retake")}` : `📷 ${label}`}
+        <Icon n="camera" /> {value ? t("tr.retake") : label}
       </button>
     </div>
   );

@@ -6,9 +6,12 @@ import type { TransportSummary } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
 import { statusClass } from "./transportUtil";
+import { Icon } from "../components/Icon";
 
+export const ACTIVE_STATUSES =
+  "draft,pending_documentation,pending_price_approval,pending_seal_verification,pending_departure_approval,approved_for_departure,in_transit,arrived,reception_verification,incident_reported";
 const FILTERS: Record<string, string> = {
-  active: "draft,pending_documentation,pending_price_approval,pending_seal_verification,pending_departure_approval,approved_for_departure,in_transit,arrived,reception_verification,incident_reported",
+  active: ACTIVE_STATUSES,
   done: "completed",
   cancelled: "cancelled",
   all: "",
@@ -27,7 +30,7 @@ export function TransportCard({ t: x }: { t: TransportSummary }) {
         {formatDateTime(x.scheduled_at, i18n.language)} · {x.truck ?? "—"}{x.trailer ? ` / ${x.trailer}` : ""}
         {x.driver ? ` · ${x.driver.name}` : ""}
       </div>
-      {x.open_incidents > 0 && <div className="badge bad" style={{ marginTop: ".3rem" }}>⚠ {t("tr.openIncidents", { n: x.open_incidents })}</div>}
+      {x.open_incidents > 0 && <div className="badge bad" style={{ marginTop: ".3rem" }}><Icon n="alert" /> {t("tr.openIncidents", { n: x.open_incidents })}</div>}
     </Link>
   );
 }
@@ -64,7 +67,7 @@ export default function TransportsPage() {
       </div>
       <input style={{ marginTop: ".6rem" }} placeholder={t("tr.search")} value={q} onChange={(e) => setQ(e.target.value)} />
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon="🚚" text={t("tr.empty")} hint={can("transport.create") ? t("empty.transportsHint") : undefined} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="truck" text={t("tr.empty")} hint={can("transport.create") ? t("empty.transportsHint") : undefined} /> : (
         <div className="list" style={{ marginTop: ".8rem" }}>
           {items.map((x) => <TransportCard key={x.id} t={x} />)}
         </div>

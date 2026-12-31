@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import QRCode from "qrcode";
 import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -5,19 +6,22 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { DEMO, api, get, post, put } from "../api/client";
 import type {
   AttachmentOut, CategoryOrigin, CategoryOut, CategoryRef, CountPreview, StockCountOut, DayStatus, JournalEntry, LotDetail, LotOut, ReceptionOptions, ReceptionOut, Ref,
-  SiteAlert, SiteLive, SiteNow, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
+  SiteAlert, SiteLive, SiteNow, StockMoveLine, StockSummary, TreatmentOpOut, TreatmentOptions, ZoneOut,
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthImage, PhotoInput, openAttachment } from "../components/Photo";
 import { PdfButton, XLSX, downloadFile } from "../components/Pdf";
 import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
+import { Donut, sliceColor } from "../components/Charts";
+import { useHead } from "../components/Head";
+import { Icon, type IconName } from "../components/Icon";
 
 // ---------------------------------------------------------------- helpers
 
 export const fmtKg = (v: string | number | null | undefined, lang = "ro") =>
   v === null || v === undefined || v === "" ? "—"
     : `${Number(v).toLocaleString(lang === "en" ? "en-GB" : "ro-RO", { maximumFractionDigits: 2 })} kg`;
-const timeOf = (iso: string, lang: string) =>
+export const timeOf = (iso: string, lang: string) =>
   new Date(iso).toLocaleTimeString(lang === "en" ? "en-GB" : "ro-RO", { timeZone: "Europe/Bucharest", hour: "2-digit", minute: "2-digit" });
 const dayLabel = (d: string, lang: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "ro-RO", { weekday: "long", day: "numeric", month: "long" });
@@ -151,14 +155,14 @@ function MonthlyReport() {
   const [error, setError] = useState("");
   return (
     <div className="card noprint">
-      <h2>📊 {t("site.report.title")}</h2>
+      <h2><Icon n="chart" /> {t("site.report.title")}</h2>
       <p className="muted small">{t("site.report.help")}</p>
       <div className="row">
         <input type="month" aria-label={t("site.report.month")} value={month} onChange={(e) => setMonth(e.target.value)} />
         <button type="button" className="btn" disabled={busy || !/^\d{4}-\d{2}$/.test(month)} onClick={async () => {
           setBusy(true); setError("");
           try { await downloadFile(`/reports/monthly.xlsx?month=${month}`, `raport-${month}.xlsx`, XLSX); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
-        }}>⬇ {t("site.report.download")}</button>
+        }}><Icon n="in" /> {t("site.report.download")}</button>
       </div>
       <Alert kind="error">{error}</Alert>
     </div>
@@ -179,22 +183,22 @@ function SiteNowView() {
     const id = window.setInterval(reload, 30000);
     return () => window.clearInterval(id);
   }, [reload]);
-  const links = [
-    { to: "/panou", label: t("live.short"), icon: "📡", show: can("site.read") },
-    { to: "/receptii", label: t("site.receptions"), icon: "⚖", show: can("reception.manage") || can("stock.read") },
-    { to: "/stoc", label: t("site.stock"), icon: "📦", show: can("stock.read") || can("stock.manage") },
-    { to: "/tratare", label: t("site.treatment"), icon: "🔧", show: can("treatment.operate") || can("stock.read") },
-    { to: "/jurnal", label: t("site.journal"), icon: "🕘", show: true },
-    { to: "/atentionari", label: t("site.alerts"), icon: "🔔", show: true },
-    { to: "/ziua", label: t("site.day"), icon: "✅", show: true },
-  ].filter((x) => x.show);
+  const links = ([
+    { to: "/panou", label: t("live.short"), icon: "live", show: can("site.read") },
+    { to: "/receptii", label: t("site.receptions"), icon: "scale", show: can("reception.manage") || can("stock.read") },
+    { to: "/stoc", label: t("site.stock"), icon: "stock", show: can("stock.read") || can("stock.manage") },
+    { to: "/tratare", label: t("site.treatment"), icon: "wrench", show: can("treatment.operate") || can("stock.read") },
+    { to: "/jurnal", label: t("site.journal"), icon: "clock", show: true },
+    { to: "/atentionari", label: t("site.alerts"), icon: "bell", show: true },
+    { to: "/ziua", label: t("site.day"), icon: "done", show: true },
+  ] satisfies { to: string; label: string; icon: IconName; show: boolean }[]).filter((x) => x.show);
   return (
     <>
       <div className="row"><h1>{t("site.now")}</h1>{now && <span className="muted small">{timeOf(now.at, i18n.language)}</span>}</div>
       <div className="hub">
         {links.map((l) => (
           <Link key={l.to} to={l.to} className="hubitem">
-            <span className="ic" aria-hidden>{l.icon}</span>{l.label}
+            <span className="ic" aria-hidden><Icon n={l.icon} /></span>{l.label}
             {l.to === "/atentionari" && now && now.alerts > 0 && <span className="badge bad">{now.alerts}</span>}
           </Link>
         ))}
@@ -232,16 +236,16 @@ function SiteNowView() {
           {(now.open_ops.length > 0 || now.draft_receptions.length > 0) && <h2>{t("site.inProgress")}</h2>}
           <div className="list">
             {now.open_ops.map((o) => (
-              <Link key={o.id} to={`/tratare/${o.id}`} className="listitem row"><span>🔧 <strong>{o.code}</strong> {t(`site.kind.${o.kind}`)}</span>
+              <Link key={o.id} to={`/tratare/${o.id}`} className="listitem row"><span><Icon n="wrench" /> <strong>{o.code}</strong> {t(`site.kind.${o.kind}`)}</span>
                 <span className="small">{fmtKg(o.in_kg, i18n.language)} → {fmtKg(o.out_kg, i18n.language)}</span></Link>
             ))}
             {now.draft_receptions.map((r) => (
-              <Link key={r.id} to={`/receptii/${r.id}`} className="listitem row"><span>⚖ <strong>{r.name}</strong></span><span className="badge warn">{t("site.rstatus.draft")}</span></Link>
+              <Link key={r.id} to={`/receptii/${r.id}`} className="listitem row"><span><Icon n="scale" /> <strong>{r.name}</strong></span><span className="badge warn">{t("site.rstatus.draft")}</span></Link>
             ))}
           </div>
           <h2>{t("site.zones")}</h2>
           <div className="list">{now.zones.filter((z) => Number(z.kg) > 0 || z.capacity_kg).map((z) => <ZoneBar key={z.id} z={z} />)}</div>
-          {now.blocked_lots > 0 && <Link to="/stoc?status=blocked" className="listitem row" style={{ marginTop: ".5rem" }}><span>⛔ {t("site.blockedLots", { n: now.blocked_lots })}</span></Link>}
+          {now.blocked_lots > 0 && <Link to="/stoc?status=blocked" className="listitem row" style={{ marginTop: ".5rem" }}><span><Icon n="stop" /> {t("site.blockedLots", { n: now.blocked_lots })}</span></Link>}
         </>
       )}
     </>
@@ -271,23 +275,23 @@ function ReceptionsList() {
       <div className="row"><h1>{t(dir === "in" ? "site.receptions" : "load.title")}</h1>
         {can("reception.manage") && dir !== "docs" && <Link className="btn small" to={dir === "out" ? "/receptii/nou?dir=out" : "/receptii/nou"}>＋ {t(dir === "out" ? "load.new" : "site.newReception")}</Link>}</div>
       <div className="gate-big three dirtabs">
-        <button className={`bigbtn small ${dir === "in" ? "on" : ""}`} data-mod="reception" onClick={() => setParams({ dir: "in" }, { replace: true })}><span>⬇</span>{t("load.tabIn")}</button>
-        <button className={`bigbtn small ${dir === "out" ? "on" : ""}`} data-mod="transport" onClick={() => setParams({ dir: "out" }, { replace: true })}><span>⬆</span>{t("load.tabOut")}</button>
-        {office && <button className={`bigbtn small ${dir === "docs" ? "on" : ""}`} data-mod="price" onClick={() => setParams({ dir: "docs" }, { replace: true })}><span>📄</span>{t("load.tabDocs")}</button>}
+        <button className={`bigbtn small ${dir === "in" ? "on" : ""}`} data-mod="reception" onClick={() => setParams({ dir: "in" }, { replace: true })}><span><Icon n="in" /></span>{t("load.tabIn")}</button>
+        <button className={`bigbtn small ${dir === "out" ? "on" : ""}`} data-mod="transport" onClick={() => setParams({ dir: "out" }, { replace: true })}><span><Icon n="out" /></span>{t("load.tabOut")}</button>
+        {office && <button className={`bigbtn small ${dir === "docs" ? "on" : ""}`} data-mod="price" onClick={() => setParams({ dir: "docs" }, { replace: true })}><span><Icon n="file" /></span>{t("load.tabDocs")}</button>}
       </div>
       <p className="muted small">{t(dir === "in" ? "site.receptionsHelp" : dir === "out" ? "load.help" : "load.docsHelp")}</p>
       {dir !== "docs" && <div className="chips">{(["today", "draft", "recent"] as const).map((s) => (
         <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`site.rscope.${s}`)}</button>
       ))}</div>}
       <Alert kind="error">{error}</Alert>
-      {!data ? <Loading /> : data.length === 0 ? <Empty icon="⚖" text={t("empty.receptions")} hint={can("reception.manage") ? t("empty.receptionsHint") : undefined} /> : (
+      {!data ? <Loading /> : data.length === 0 ? <Empty icon="scale" text={t("empty.receptions")} hint={can("reception.manage") ? t("empty.receptionsHint") : undefined} /> : (
         <div className="list" style={{ marginTop: ".6rem" }}>{data.map((r) => (
           <Link key={r.id} to={`/receptii/${r.id}`} className="listitem">
-            <div className="row"><strong>{r.direction === "out" ? "⬆" : "⬇"} {r.code}</strong><span className="chips">
+            <div className="row"><strong><Icon n={r.direction === "out" ? "out" : "in"} /> {r.code}</strong><span className="chips">
               {r.direction === "out" && r.status === "finalized" && !r.docs_done_at && <span className="badge warn">{t("load.docsTodo")}</span>}
               <span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></span></div>
             <div className="small">{r.partner.name} · {r.vehicle_plate ?? "—"} · {fmtKg(r.check.lines_kg, i18n.language)}</div>
-            <div className="muted small">{formatDateTime(r.created_at, i18n.language)}{!r.check.ok && " · ⚠ " + t("site.diffOver")}</div>
+            <div className="muted small">{formatDateTime(r.created_at, i18n.language)}{!r.check.ok && <> · <Icon n="alert" /> {t("site.diffOver")}</>}</div>
           </Link>
         ))}</div>
       )}
@@ -480,7 +484,7 @@ function ReceptionForm({ initial, onSaved, direction = "in" }: { initial: Recept
       </details>
       <Alert kind="error">{error}</Alert>
       <div className="actions">
-        <button type="button" className="btn" disabled={busy} onClick={(e) => { const form = e.currentTarget.form; if (form && !form.reportValidity()) return; void save(e, true); }}>✓ {t(out ? "load.doneOut" : "site.doneIn")}</button>
+        <button type="button" className="btn" disabled={busy} onClick={(e) => { const form = e.currentTarget.form; if (form && !form.reportValidity()) return; void save(e, true); }}><Icon n="check" /> {t(out ? "load.doneOut" : "site.doneIn")}</button>
         <button className="btn secondary" disabled={busy}>{t("site.saveDraft")}</button>
         <button type="button" className="btn secondary" onClick={() => nav(-1)}>{t("common.cancel")}</button>
       </div>
@@ -535,7 +539,7 @@ function ReceptionDetail() {
   return (
     <>
       <Back to={r.direction === "out" ? "/receptii?dir=out" : "/receptii"} label={t(r.direction === "out" ? "load.title" : "site.receptions")} />
-      <div className="row" data-mod={r.direction === "out" ? "transport" : "reception"}><h1>{r.direction === "out" ? "⬆" : "⬇"} {r.code}</h1><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
+      <div className="row" data-mod={r.direction === "out" ? "transport" : "reception"}><h1><Icon n={r.direction === "out" ? "out" : "in"} /> {r.code}</h1><span className={`badge ${recClass(r.status)}`}>{t(`site.rstatus.${r.status}`)}</span></div>
       <div className="card printable">
         <div className="print-only"><h2>{t("site.receptionSheet")} {r.code}</h2></div>
         <dl className="kv">
@@ -555,7 +559,7 @@ function ReceptionDetail() {
           <tbody>
             {r.lines.map((l) => (
               <tr key={l.id}><td>{l.line_no}</td><td><CatName c={l.category} />{l.pieces ? ` · ${l.pieces} buc` : ""}{l.container_type ? ` · ${t(`site.ct.${l.container_type}`)}` : ""}</td>
-                <td>{fmtKg(l.kg, i18n.language)}{l.short_kg && <div className="small warn-text">⚠ {t("load.short", { kg: fmtKg(l.short_kg, i18n.language) })}</div>}</td><td>{l.zone?.name ?? "—"}</td><td>{l.lot ? <Link to={`/stoc/${l.lot.id}`}>{l.lot.name}</Link> : "—"}</td></tr>
+                <td>{fmtKg(l.kg, i18n.language)}{l.short_kg && <div className="small warn-text"><Icon n="alert" /> {t("load.short", { kg: fmtKg(l.short_kg, i18n.language) })}</div>}</td><td>{l.zone?.name ?? "—"}</td><td>{l.lot ? <Link to={`/stoc/${l.lot.id}`}>{l.lot.name}</Link> : "—"}</td></tr>
             ))}
             {r.deductions.map((d, i) => <tr key={`d${i}`} className="muted"><td /><td>{t("site.deduction")}: {t(`site.ded.${d.kind}`)}</td><td>{fmtKg(d.kg, i18n.language)}</td><td /><td /></tr>)}
           </tbody>
@@ -570,9 +574,9 @@ function ReceptionDetail() {
       </div>
       {r.direction === "out" && r.status === "finalized" && <DocsCard r={r} onDone={setData} />}
       {r.status !== "cancelled" && <PhotoSlots r={r} onUploaded={reload} />}
-      {r.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`} className="listitem row"><span>⚠ {i.code}</span><span className="badge bad">{t(`inc.cat.${i.category}`, { defaultValue: i.category })}</span></Link>)}
+      {r.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`} className="listitem row"><span><Icon n="alert" /> {i.code}</span><span className="badge bad">{t(`inc.cat.${i.category}`, { defaultValue: i.category })}</span></Link>)}
       {r.attachments.some((a) => !SLOT_PURPOSES.has(a.purpose)) && <div className="list">{r.attachments.filter((a) => !SLOT_PURPOSES.has(a.purpose)).map((a) => (
-        <button key={a.id} className="listitem file" onClick={() => openAttachment(a.id)}>📎 {a.original_filename ?? a.purpose}</button>
+        <button key={a.id} className="listitem file" onClick={() => openAttachment(a.id)}><Icon n="clip" /> {a.original_filename ?? a.purpose}</button>
       ))}</div>}
       {r.cancel_reason && <Alert kind="info">{t("site.cancelled")}: {r.cancel_reason}</Alert>}
       <Alert kind="error">{error}</Alert>
@@ -602,17 +606,17 @@ function ReceptionDetail() {
 
 const SLOTS = {
   out: [
-    { purpose: "load_tare", icon: "⚖", many: false },
-    { purpose: "load_gross", icon: "⚖", many: false },
-    { purpose: "plate_photo", icon: "🚛", many: false },
-    { purpose: "driver_docs", icon: "🪪", many: true },
-    { purpose: "reception_photo", icon: "📦", many: true },
+    { purpose: "load_tare", icon: "scale", many: false },
+    { purpose: "load_gross", icon: "scale", many: false },
+    { purpose: "plate_photo", icon: "truck", many: false },
+    { purpose: "driver_docs", icon: "id", many: true },
+    { purpose: "reception_photo", icon: "stock", many: true },
   ],
   in: [
-    { purpose: "plate_photo", icon: "🚛", many: false },
-    { purpose: "seal_photo", icon: "🔒", many: true },
-    { purpose: "reception_photo", icon: "📦", many: true },
-    { purpose: "reception_ticket", icon: "🧾", many: false },
+    { purpose: "plate_photo", icon: "truck", many: false },
+    { purpose: "seal_photo", icon: "lock", many: true },
+    { purpose: "reception_photo", icon: "stock", many: true },
+    { purpose: "reception_ticket", icon: "file", many: false },
   ],
 } as const;
 const SLOT_PURPOSES = new Set<string>([...SLOTS.out, ...SLOTS.in].map((x) => x.purpose));
@@ -639,17 +643,17 @@ function PhotoSlots({ r, onUploaded }: { r: ReceptionOut; onUploaded: () => void
   };
   return (
     <div className="card photoslots">
-      <h2 style={{ marginTop: 0 }}>📸 {t("load.photos")}</h2>
+      <h2 style={{ marginTop: 0 }}><Icon n="camera" /> {t("load.photos")}</h2>
       <Alert kind="error">{error}</Alert>
       <div className="list">{slots.map((sl) => {
         const have = r.attachments.filter((a) => a.purpose === sl.purpose);
         return (
           <div key={sl.purpose} className={`listitem slot ${have.length ? "done" : "todo"}`}>
             <div className="row-between">
-              <span><span aria-hidden>{sl.icon}</span> <strong>{t(`load.p.${sl.purpose}`)}</strong> {have.length ? <span className="badge ok">✓ {have.length}</span> : <span className="badge warn">{t("load.missing")}</span>}</span>
-              {canUpload && (sl.many || have.length === 0) && <button type="button" className="btn small" disabled={!!busy} onClick={() => pick(sl.purpose)}>{busy === sl.purpose ? "…" : have.length ? "＋ 📷" : `📷 ${t("load.take")}`}</button>}
+              <span><span aria-hidden><Icon n={sl.icon} /></span> <strong>{t(`load.p.${sl.purpose}`)}</strong> {have.length ? <span className="badge ok"><Icon n="check" /> {have.length}</span> : <span className="badge warn">{t("load.missing")}</span>}</span>
+              {canUpload && (sl.many || have.length === 0) && <button type="button" className="btn small" disabled={!!busy} onClick={() => pick(sl.purpose)}>{busy === sl.purpose ? "…" : <><Icon n="camera" /> {have.length ? "＋" : t("load.take")}</>}</button>}
             </div>
-            {have.length > 0 && <div className="thumbs">{have.map((a) => a.mime_type.startsWith("image/") ? <AuthImage key={a.id} id={a.id} alt={t(`load.p.${sl.purpose}`)} /> : <button key={a.id} className="linkish small" onClick={() => openAttachment(a.id)}>📄</button>)}</div>}
+            {have.length > 0 && <div className="thumbs">{have.map((a) => a.mime_type.startsWith("image/") ? <AuthImage key={a.id} id={a.id} alt={t(`load.p.${sl.purpose}`)} /> : <button key={a.id} className="linkish small" onClick={() => openAttachment(a.id)}><Icon n="file" /></button>)}</div>}
           </div>
         );
       })}</div>
@@ -663,14 +667,14 @@ function DocsCard({ r, onDone }: { r: ReceptionOut; onDone: (x: ReceptionOut) =>
   const errText = useErrorText();
   const [error, setError] = useState("");
   const missing = (r.photos_missing ?? []).filter((x) => x === "driver_docs" || x === "plate_photo");
-  if (r.docs_done_at) return <div className="alert success">✓ {t("load.docsDone", { name: r.docs_done_by?.name ?? "", at: formatDateTime(r.docs_done_at, i18n.language) })}</div>;
+  if (r.docs_done_at) return <div className="alert success"><Icon n="check" /> {t("load.docsDone", { name: r.docs_done_by?.name ?? "", at: formatDateTime(r.docs_done_at, i18n.language) })}</div>;
   return (
     <div className="card docs-todo">
-      <h2 style={{ marginTop: 0 }}>📄 {t("load.docsTitle")}</h2>
+      <h2 style={{ marginTop: 0 }}><Icon n="file" /> {t("load.docsTitle")}</h2>
       <p className="small">{t("load.docsText")}</p>
       {missing.length > 0 && <div className="alert info">{t("load.collectAtOffice", { list: missing.map((m) => t(`load.p.${m}`)).join(", ") })}</div>}
       <Alert kind="error">{error}</Alert>
-      {r.actions.includes("docs_done") && <button className="btn block" onClick={() => post<ReceptionOut>(`/receptions/${r.id}/docs-done`).then(onDone).catch((e) => setError(errText(e)))}>✓ {t("load.markDone")}</button>}
+      {r.actions.includes("docs_done") && <button className="btn block" onClick={() => post<ReceptionOut>(`/receptions/${r.id}/docs-done`).then(onDone).catch((e) => setError(errText(e)))}><Icon n="check" /> {t("load.markDone")}</button>}
     </div>
   );
 }
@@ -690,7 +694,7 @@ function SiatdCard({ r, onDone }: { r: ReceptionOut; onDone: () => void }) {
   return (
     <div className={`card siatd ${done ? "done" : cls}`} id="siatd">
       <div className="row-between">
-        <h2 style={{ margin: 0 }}>🧾 SIATD · {t(`siatd.flow.${s.flow}`)}</h2>
+        <h2 style={{ margin: 0 }}><Icon n="file" /> SIATD · {t(`siatd.flow.${s.flow}`)}</h2>
         <span className={`badge ${cls}`}>{done ? t("siatd.confirmed") : s.days_left < 0 ? t("siatd.late", { n: -s.days_left }) : t("siatd.left", { count: s.days_left })}</span>
       </div>
       {done ? (
@@ -704,7 +708,7 @@ function SiatdCard({ r, onDone }: { r: ReceptionOut; onDone: () => void }) {
             <Alert kind="error">{error}</Alert>
             <button className="btn block" style={{ marginTop: ".6rem" }} disabled={busy || code.trim().length < 3}
               onClick={() => { setBusy(true); setError(""); post(`/receptions/${r.id}/siatd`, { code: code.trim() }).then(onDone).catch((e) => setError(errText(e))).finally(() => setBusy(false)); }}>
-              ✓ {t("siatd.confirm")}
+              <Icon n="check" /> {t("siatd.confirm")}
             </button>
           </>}
         </>
@@ -719,61 +723,108 @@ export function StockPage() {
   return <DemoNotice><StockView /></DemoNotice>;
 }
 
+type StockTab = "cats" | "lots" | "moves";
+
 function StockView() {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const zone = params.get("zone") ?? "";
   const status = params.get("status") ?? "on_site";
+  // links that ask for certain lots (blocked, one status) open straight on the lots
+  const tab = (params.get("tab") ?? (params.get("status") ? "lots" : "cats")) as StockTab;
   const { data: sum } = useLoad<StockSummary>(`/stock/summary${zone ? `?zone_id=${zone}` : ""}`, [zone]);
-  const { data: lots, error } = useLoad<LotOut[]>(`/stock/lots?status=${status}${zone ? `&zone_id=${zone}` : ""}`, [zone, status]);
+  const { data: lots, error } = useLoad<LotOut[]>(tab === "lots" ? `/stock/lots?status=${status}${zone ? `&zone_id=${zone}` : ""}` : null, [zone, status, tab]);
   const [code, setCode] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const setP = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
+  const setP = (patch: Record<string, string>) => {
+    const p = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) if (v) p.set(k, v); else p.delete(k);
+    setParams(p, { replace: true });
+  };
+  useHead(t("site.stock"), t("site.placeName"));
+  const groups = [...(sum?.groups ?? [])].sort((a, b) => Number(b.kg) - Number(a.kg));
+  const inStock = groups.filter((g) => Number(g.kg) > 0);
+  const slices = inStock.length <= 6 ? inStock.map((g) => ({ name: g.category.name, value: Number(g.kg) }))
+    : [...inStock.slice(0, 5).map((g) => ({ name: g.category.name, value: Number(g.kg) })), { name: t("site.otherCats"), value: inStock.slice(5).reduce((s, g) => s + Number(g.kg), 0) }];
+  const max = Math.max(1, ...groups.map((g) => Number(g.kg)));
   return (
     <>
-      <Back to="/amplasament" label={t("site.title")} />
-      <h1>{t("site.stock")}</h1>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) nav(`/stoc/cod/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
-        <input aria-label={t("site.scan")} placeholder={t("site.scanPh")} value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn small">{t("site.find")}</button>
-      </form>
-      {sum && (
-        <>
-          <div className="tiles">
-            <button className="tile" onClick={() => setP("status", "in_stock")}><b>{fmtKg(sum.total_kg, i18n.language)}</b><span>{t("site.total")}</span></button>
-            <button className="tile held" onClick={() => setP("status", "held")}><b>{fmtKg(sum.blocked_kg, i18n.language)}</b><span>{t("site.held", { n: sum.blocked_lots })}</span></button>
-            {Number(sum.estimated_kg ?? 0) > 0 && <a className="tile estimated" href="#stoc-existent"><b>{fmtKg(sum.estimated_kg!, i18n.language)}</b><span>{t("cnt.estimatedTile")}</span></a>}
-            {["equipment", "component", "fraction"].map((k) => <div key={k} className="tile"><b>{fmtKg(sum.by_kind[k] ?? 0, i18n.language)}</b><span>{t(`site.ckind.${k}`)}</span></div>)}
-          </div>
-          <div className="chips">
-            <button className={`chip ${!zone ? "on" : ""}`} onClick={() => setP("zone", "")}>{t("site.allZones")}</button>
-            {sum.zones.filter((z) => z.lots > 0 || z.id === zone).map((z) => <button key={z.id} className={`chip ${zone === z.id ? "on" : ""}`} onClick={() => setP("zone", z.id)}>{z.name}</button>)}
-          </div>
-          <table className="tbl">
-            <thead><tr><th>{t("site.category")}</th><th>kg</th><th>{t("site.free")}</th></tr></thead>
-            <tbody>{sum.groups.map((g) => (
-              <Fragment key={g.category.id}>
-                <tr><td><CatName c={g.category} /> <span className="muted small">({g.lots})</span></td>
-                  <td><button className="link kgbtn" aria-expanded={open === g.category.id} onClick={() => setOpen(open === g.category.id ? null : g.category.id)}>{fmtKg(g.kg, i18n.language)} {open === g.category.id ? "▴" : "▾"}</button></td>
-                  <td className="nowrap">{fmtKg(g.available_kg, i18n.language)}</td></tr>
-                {open === g.category.id && <tr className="origin-row"><td colSpan={3}><Origin categoryId={g.category.id} zone={zone} /></td></tr>}
-              </Fragment>
-            ))}</tbody>
-          </table>
-        </>
-      )}
-      <h2>{t("site.lots")}</h2>
-      <div className="chips">{["on_site", "in_stock", "held", "available", "reserved", "consumed", "shipped"].map((s) => (
-        <button key={s} className={`chip ${status === s ? "on" : ""}`} onClick={() => setP("status", s === "on_site" ? "" : s)}>{t(`site.lstatus.${s}`)}</button>
+      <h1 className="sr-only">{t("site.stock")}</h1>
+      {sum && <div className="stock-top">
+        <b>{fmtKg(sum.total_kg, lang)}</b>
+        <span className="muted">{t("site.availableIn", { n: sum.lots })}</span>
+      </div>}
+      <div className="seg" role="tablist">{(["cats", "lots", "moves"] as const).map((k) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setP({ tab: k, ...(k === "lots" ? {} : { status: "" }) })}>{t(`site.tab.${k}`)}</button>
       ))}</div>
-      <Alert kind="error">{error}</Alert>
-      {!lots ? <Loading /> : lots.length === 0 ? <Empty icon="📦" text={t("empty.lots")} hint={t("empty.lotsHint")} /> : (
-        <div className="list" style={{ marginTop: ".5rem" }}>{lots.map((l) => <LotItem key={l.id} l={l} />)}</div>
-      )}
+      {sum && tab !== "moves" && <div className="chips zones">
+        <button className={`chip ${!zone ? "on" : ""}`} onClick={() => setP({ zone: "" })}>{t("site.allZones")}</button>
+        {sum.zones.filter((z) => z.lots > 0 || z.id === zone).map((z) => <button key={z.id} className={`chip ${zone === z.id ? "on" : ""}`} onClick={() => setP({ zone: z.id })}>{z.name}</button>)}
+      </div>}
+
+      {tab === "cats" && (!sum ? <Loading /> : <>
+        {inStock.length === 0 ? <Empty icon="stock" text={t("site.noStock")} hint={t("empty.lotsHint")} />
+          : <div className="card"><Donut items={slices} center={String(inStock.length)} sub={t("site.categoriesN")} /></div>}
+        {(Number(sum.blocked_kg) > 0 || Number(sum.estimated_kg ?? 0) > 0) && <div className="tiles">
+          {Number(sum.blocked_kg) > 0 && <button className="tile held" onClick={() => setP({ tab: "lots", status: "held" })}><b>{fmtKg(sum.blocked_kg, lang)}</b><span>{t("site.held", { n: sum.blocked_lots })}</span></button>}
+          {Number(sum.estimated_kg ?? 0) > 0 && <a className="tile estimated" href="#stoc-existent"><b>{fmtKg(sum.estimated_kg!, lang)}</b><span>{t("cnt.estimatedTile")}</span></a>}
+        </div>}
+        <div className="cats">{groups.map((g) => {
+          const i = inStock.indexOf(g), blocked = Number(g.blocked_kg) + Number(g.in_treatment_kg), isOpen = open === g.category.id;
+          return (
+            <div key={g.category.id} className="cat">
+              <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.category.id)}>
+                <span className="row"><strong>{g.category.name}</strong><b>{fmtKg(g.kg, lang)}</b></span>
+                <span className="bar"><i style={{ width: `${(Number(g.kg) / max) * 100}%`, background: sliceColor(i < 0 ? 5 : inStock.length > 6 && i > 4 ? 5 : i) }} /></span>
+                {(g.category.waste_code || blocked > 0) && <span className="muted small">{[g.category.waste_code, blocked > 0 && t("site.notFree", { kg: fmtKg(blocked, lang) })].filter(Boolean).join(" · ")}</span>}
+              </button>
+              {isOpen && <Origin categoryId={g.category.id} zone={zone} />}
+            </div>
+          );
+        })}</div>
+      </>)}
+
+      {tab === "lots" && <>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) nav(`/stoc/cod/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
+          <input aria-label={t("site.scan")} placeholder={t("site.scanPh")} value={code} onChange={(e) => setCode(e.target.value)} />
+          <button className="btn small">{t("site.find")}</button>
+        </form>
+        <div className="chips lot-filter">{["on_site", "in_stock", "held", "available", "reserved", "consumed", "shipped"].map((s) => (
+          <button key={s} className={`chip ${status === s ? "on" : ""}`} onClick={() => setP({ tab: "lots", status: s === "on_site" ? "" : s })}>{t(`site.lstatus.${s}`)}</button>
+        ))}</div>
+        <Alert kind="error">{error}</Alert>
+        {!lots ? <Loading /> : lots.length === 0 ? <Empty icon="stock" text={t("empty.lots")} hint={t("empty.lotsHint")} /> : (
+          <div className="list">{lots.map((l) => <LotItem key={l.id} l={l} />)}</div>
+        )}
+      </>}
+
+      {tab === "moves" && <StockMoves />}
       {sum && <ExistingStock zones={sum.zones} />}
     </>
   );
+}
+
+/** The latest movements of all lots, newest first, under the day they happened. */
+function StockMoves() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const { data, error } = useLoad<StockMoveLine[]>("/stock/moves");
+  if (!data) return error ? <Alert kind="error">{error}</Alert> : <Loading />;
+  if (data.length === 0) return <Empty icon="stock" text={t("site.noMoves")} />;
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Bucharest" });
+  const days = [...new Set(data.map((m) => dayOf(m.at)))];
+  return <>{days.map((d) => (
+    <Fragment key={d}>
+      <h2 className="audit-day">{dayLabel(d, lang)}</h2>
+      <ol className="timeline">{data.filter((m) => dayOf(m.at) === d).map((m) => (
+        <li key={m.id}><span className="t">{timeOf(m.at, lang)}</span>
+          <span>{t(`site.move.${m.action}`, { defaultValue: m.action })} · <strong>{fmtKg(m.kg, lang)}</strong> {m.category}
+            <div className="muted small"><Link to={`/stoc/${m.lot_id}`}>{m.lot_code}</Link>{m.ref ? ` · ${m.ref}` : ""} · {m.who}</div></span></li>
+      ))}</ol>
+    </Fragment>
+  ))}</>;
 }
 
 /** Stock that was already on site: typed in as an estimate, then corrected by counting one pile at a time. */
@@ -817,11 +868,11 @@ function ExistingStock({ zones }: { zones: ZoneOut[] }) {
   if (!manage && hist.length === 0) return null;
   return (
     <div className="card" id="stoc-existent" style={{ marginTop: "1.2rem" }}>
-      <h2 style={{ marginTop: 0 }}>🧮 {t("cnt.title")}</h2>
+      <h2 style={{ marginTop: 0 }}><Icon n="calc" /> {t("cnt.title")}</h2>
       <p className="muted small">{t("cnt.help")}</p>
       {manage && <div className="gate-big two">
-        <button type="button" className={`bigbtn small ${mode === "opening" ? "on" : ""}`} onClick={() => setMode(mode === "opening" ? "" : "opening")}><span>📥</span>{t("cnt.opening")}</button>
-        <button type="button" className={`bigbtn small ${mode === "count" ? "on" : ""}`} onClick={() => setMode(mode === "count" ? "" : "count")}><span>⚖</span>{t("cnt.count")}</button>
+        <button type="button" className={`bigbtn small ${mode === "opening" ? "on" : ""}`} onClick={() => setMode(mode === "opening" ? "" : "opening")}><span><Icon n="inbox" /></span>{t("cnt.opening")}</button>
+        <button type="button" className={`bigbtn small ${mode === "count" ? "on" : ""}`} onClick={() => setMode(mode === "count" ? "" : "count")}><span><Icon n="scale" /></span>{t("cnt.count")}</button>
       </div>}
       {mode && (
         <form onSubmit={submit}>
@@ -983,7 +1034,7 @@ function LotDetailView() {
           {lot.status_note && <><dt>{t("site.note")}</dt><dd>{lot.status_note}</dd></>}
         </dl>
       </div>
-      <button className="btn secondary small noprint" onClick={() => setLabel(!label)}>🏷 {t("site.label")}</button>
+      <button className="btn secondary small noprint" onClick={() => setLabel(!label)}><Icon n="tag" /> {t("site.label")}</button>
       {label && <><QrLabel code={lot.container?.name ?? lot.code} title={lot.category.name} sub={`${fmtKg(lot.kg, i18n.language)} · ${lot.zone.name}`} />
         <PdfButton className="btn small" path={`/stock/lots/${lot.id}/label.pdf`} filename={`eticheta-${lot.container?.name ?? lot.code}.pdf`} label={t("site.labelPdf")} /></>}
       <Alert kind="error">{error}</Alert>
@@ -1056,7 +1107,7 @@ function TreatmentList() {
         <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`site.tscope.${s}`)}</button>
       ))}</div>
       <Alert kind="error">{error}</Alert>
-      {!data ? <Loading /> : data.length === 0 ? <Empty icon="🔧" text={t("empty.treatment")} hint={t("empty.treatmentHint")} /> : (
+      {!data ? <Loading /> : data.length === 0 ? <Empty icon="wrench" text={t("empty.treatment")} hint={t("empty.treatmentHint")} /> : (
         <div className="list" style={{ marginTop: ".5rem" }}>{data.map((op) => (
           <Link key={op.id} to={`/tratare/${op.id}`} className="listitem">
             <div className="row"><strong>{op.code}</strong><span className={`badge ${opClass(op.status)}`}>{t(`site.ostatus.${op.status}`)}</span></div>
@@ -1110,7 +1161,7 @@ function TreatmentOpView() {
         <div className="row"><span>{t("site.out")}</span><strong>{fmtKg(b.out_kg, i18n.language)}</strong></div>
         <div className={`fill ${b.ok ? "" : Number(b.rest_kg) < 0 ? "bad" : "warn"}`}><span style={{ width: `${pct}%` }} /></div>
         <div className="row"><span>{t("site.rest")}</span><strong className={b.ok ? "" : "bad"}>{fmtKg(b.rest_kg, i18n.language)}</strong></div>
-        {b.ok ? <div className="small">✅ {t("site.balanceOk")}</div> : op.status === "open" && <div className="small">{t("site.balanceHelp")}</div>}
+        {b.ok ? <div className="small"><Icon n="done" /> {t("site.balanceOk")}</div> : op.status === "open" && <div className="small">{t("site.balanceHelp")}</div>}
       </div>
       <Alert kind="error">{error}</Alert>
 
@@ -1118,7 +1169,7 @@ function TreatmentOpView() {
       <div className="list">{op.inputs.map((i) => (
         <div key={i.id} className="listitem row">
           <span><Link to={`/stoc/${i.lot.id}`}>{i.lot.name}</Link> · <CatName c={i.category} />{i.source_lot.id !== i.lot.id ? <span className="muted small"> ({t("site.fromLot")} {i.source_lot.name})</span> : null}</span>
-          <span>{fmtKg(i.kg, i18n.language)}{op.status === "open" && <button className="link" disabled={busy} aria-label={t("site.remove")} onClick={() => act(() => post(`/treatment-ops/${op.id}/inputs/${i.id}/remove`, { version: op.version }))}> ✕</button>}</span>
+          <span>{fmtKg(i.kg, i18n.language)}{op.status === "open" && <button className="link" disabled={busy} aria-label={t("site.remove")} onClick={() => act(() => post(`/treatment-ops/${op.id}/inputs/${i.id}/remove`, { version: op.version }))}> <Icon n="close" /></button>}</span>
         </div>
       ))}</div>
       {op.actions.includes("add_input") && opt && (
@@ -1162,7 +1213,7 @@ function TreatmentOpView() {
         <div key={o.id} className="listitem row">
           <span><CatName c={o.category} /> <span className="muted small">· {o.zone.name}{o.container_type ? ` · ${t(`site.ct.${o.container_type}`)}` : ""}{o.lot ? ` · ${o.lot.name}` : ""}</span></span>
           <span>{fmtKg(o.kg, i18n.language)} <span className="muted small">{o.pct}%</span>
-            {op.status === "open" && <button className="link" disabled={busy} aria-label={t("site.remove")} onClick={() => act(() => post(`/treatment-ops/${op.id}/outputs/${o.id}/remove`, { version: op.version }))}> ✕</button>}</span>
+            {op.status === "open" && <button className="link" disabled={busy} aria-label={t("site.remove")} onClick={() => act(() => post(`/treatment-ops/${op.id}/outputs/${o.id}/remove`, { version: op.version }))}> <Icon n="close" /></button>}</span>
         </div>
       ))}</div>
       {op.actions.includes("add_output") && opt && (
@@ -1216,14 +1267,20 @@ function TreatmentOpView() {
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Bucharest" });
 const shift = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const KINDS = ["gate", "security", "transport", "reception", "stock", "treatment", "incident", "day"];
-const KIND_ICON: Record<string, string> = { gate: "🚪", security: "🛡", transport: "🚚", reception: "⚖", stock: "📦", treatment: "🔧", incident: "⚠", day: "✅" };
+const KIND_ICON: Record<string, IconName> = { gate: "door", security: "gate", transport: "truck", reception: "scale", stock: "stock", treatment: "wrench", incident: "alert", day: "done" };
 
-function entityLink(e: { entity_type: string | null; entity_id: string | null }): string | null {
+export function entityLink(e: { entity_type: string | null; entity_id: string | null }): string | null {
   if (!e.entity_id) return null;
   const map: Record<string, string> = { transport: "/transporturi/", reception: "/receptii/", lot: "/stoc/", treatment: "/tratare/", incident: "/incidente/", removal: "/iesiri/" };
   const base = e.entity_type ? map[e.entity_type] : undefined;
   return base ? base + e.entity_id : null;
 }
+
+/** What happened, in words; a transport names the stage it reached. */
+export const eventText = (t: TFunction, e: JournalEntry): string =>
+  e.action === "transport.status_changed" && typeof e.details?.status === "string"
+    ? t(`tr.status.${e.details.status}`, { defaultValue: t("site.ev.transport_status_changed") })
+    : t(`site.ev.${e.action.replaceAll(".", "_")}`, { defaultValue: e.action });
 
 export function JournalPage() {
   return <DemoNotice><JournalView /></DemoNotice>;
@@ -1245,16 +1302,16 @@ function JournalView() {
       </div>
       <div className="chips">
         <button className={`chip ${!kind ? "on" : ""}`} onClick={() => setKind("")}>{t("site.all")}</button>
-        {KINDS.map((k) => <button key={k} className={`chip ${kind === k ? "on" : ""}`} onClick={() => setKind(k)}>{KIND_ICON[k]} {t(`site.jkind.${k}`)}</button>)}
+        {KINDS.map((k) => <button key={k} className={`chip ${kind === k ? "on" : ""}`} onClick={() => setKind(k)}><Icon n={KIND_ICON[k]} /> {t(`site.jkind.${k}`)}</button>)}
       </div>
       <Alert kind="error">{error}</Alert>
       {!data ? <Loading /> : data.length === 0 ? <p className="muted">{t("site.journalEmpty")}</p> : (
         <ol className="timeline">{data.map((e, i) => {
           const link = entityLink(e);
-          const text = <>{t(`site.ev.${e.action.replace(".", "_")}`, { defaultValue: e.action })}{e.code ? <> · <strong>{e.code}</strong></> : null}</>;
+          const text = <>{eventText(t, e)}{e.code ? <> · <strong>{e.code}</strong></> : null}</>;
           return (
             <li key={i}><span className="t">{timeOf(e.at, i18n.language)}</span>
-              <span>{KIND_ICON[e.kind]} {link ? <Link to={link}>{text}</Link> : text}<div className="muted small">{e.who ?? t("site.system")}</div></span></li>
+              <span><Icon n={KIND_ICON[e.kind]} /> {link ? <Link to={link}>{text}</Link> : text}<div className="muted small">{e.who ?? t("site.system")}</div></span></li>
           );
         })}</ol>
       )}
@@ -1280,7 +1337,7 @@ export function LivePage() {
 }
 
 const LIVE_EVERY_MS = 10000;
-const ENTRY_ICON: Record<string, string> = { visitor: "🧑", employee: "👷", truck: "🚛" };
+const ENTRY_ICON: Record<string, IconName> = { visitor: "user", employee: "worker", truck: "truck" };
 
 function LiveView() {
   const { t, i18n } = useTranslation();
@@ -1315,33 +1372,33 @@ function LiveView() {
         <Link to="/stoc?status=in_stock" className="tile"><b>{fmtKg(now.stock_kg, lang)}</b><span>{t("site.total")}</span></Link>
         <Link to="/stoc?status=held" className={`tile ${Number(data.held_kg) > 0 ? "held" : ""}`}><b>{fmtKg(data.held_kg, lang)}</b><span>{t("site.lstatus.held")}</span></Link>
         <Link to="/incidente" className={`tile ${now.incidents.length ? "bad" : ""}`}><b>{now.incidents.length}</b><span>{t("site.tIncidents")}</span></Link>
-        <div className={`tile ${now.shift ? "" : "bad"}`}><b>{now.shift ? "🛡" : "!"}</b><span>{now.shift ? now.shift.guard : t("site.noGuard")}</span></div>
+        <div className={`tile ${now.shift ? "" : "bad"}`}><b>{now.shift ? "gate" : "!"}</b><span>{now.shift ? now.shift.guard : t("site.noGuard")}</span></div>
       </div>
       <h2>{t("live.todayNumbers")}</h2>
       <div className="list">
-        <Link to="/receptii" className="listitem"><div className="row"><span>⚖ {t("live.received", { n: d.receptions })}</span><strong>{fmtKg(d.received_kg, lang)}</strong></div></Link>
-        <Link to="/tratare" className="listitem"><div className="row"><span>🔧 {t("live.treated", { n: d.treatment_ops })}</span><strong>{fmtKg(d.treated_kg, lang)}</strong></div></Link>
-        <Link to="/transporturi" className="listitem"><div className="row"><span>🚚 {t("live.shipped", { n: d.trucks_out })}</span><strong>{fmtKg(d.shipped_kg, lang)}</strong></div></Link>
-        <div className="listitem"><div className="row"><span>🚪 {t("live.visits")}</span><strong>{d.visits}</strong></div></div>
+        <Link to="/receptii" className="listitem"><div className="row"><span><Icon n="scale" /> {t("live.received", { n: d.receptions })}</span><strong>{fmtKg(d.received_kg, lang)}</strong></div></Link>
+        <Link to="/tratare" className="listitem"><div className="row"><span><Icon n="wrench" /> {t("live.treated", { n: d.treatment_ops })}</span><strong>{fmtKg(d.treated_kg, lang)}</strong></div></Link>
+        <Link to="/transporturi" className="listitem"><div className="row"><span><Icon n="truck" /> {t("live.shipped", { n: d.trucks_out })}</span><strong>{fmtKg(d.shipped_kg, lang)}</strong></div></Link>
+        <div className="listitem"><div className="row"><span><Icon n="door" /> {t("live.visits")}</span><strong>{d.visits}</strong></div></div>
       </div>
       <h2>{t("live.entries", { n: data.entries.length })}</h2>
       {data.entries.length === 0 ? <p className="muted">{t("live.noEntries")}</p> : (
         <div className="list entries">{data.entries.map((e) => (
           <div key={e.id} className={`listitem ${e.exit_at ? "left" : ""}`}>
             <div className="row">
-              <span>{ENTRY_ICON[e.kind] ?? "🧑"} <strong>{e.name}</strong>{e.company ? <span className="muted small"> · {e.company}</span> : null}</span>
+              <span><Icon n={ENTRY_ICON[e.kind] ?? "user"} /> <strong>{e.name}</strong>{e.company ? <span className="muted small"> · {e.company}</span> : null}</span>
               <span className="small nowrap">{timeOf(e.entry_at, lang)} → {e.exit_at ? timeOf(e.exit_at, lang) : <span className="badge ok">{t("live.inside")}</span>}</span>
             </div>
             <div className="muted small">
-              {e.plate ? `🚗 ${e.plate} · ` : ""}{e.kind === "visitor" ? t(`gate.purpose.${e.purpose}`) : t(`live.kind.${e.kind}`)}
-              {e.host ? ` · ${t("gate.visits", { name: e.host })}` : ""}{e.guard ? ` · 🛡 ${e.guard}` : ""}
+              {e.plate && <><Icon n="car" /> {e.plate} · </>}{e.kind === "visitor" ? t(`gate.purpose.${e.purpose}`) : t(`live.kind.${e.kind}`)}
+              {e.host ? ` · ${t("gate.visits", { name: e.host })}` : ""}{e.guard && <> · <Icon n="gate" /> {e.guard}</>}
             </div>
           </div>
         ))}</div>
       )}
       <h2>{t("live.todo")}</h2>
       {data.alerts.length === 0 && now.open_ops.length === 0 && now.draft_receptions.length === 0
-        ? <div className="alert success">✅ {t("site.nothingToDo")}</div>
+        ? <div className="alert success"><Icon n="done" /> {t("site.nothingToDo")}</div>
         : (
           <div className="list">
             {data.alerts.map((a, i) => (
@@ -1350,11 +1407,11 @@ function LiveView() {
               </Link>
             ))}
             {now.open_ops.map((o) => (
-              <Link key={o.id} to={`/tratare/${o.id}`} className="listitem row"><span>🔧 <strong>{o.code}</strong> {t(`site.kind.${o.kind}`)} · {t("live.running")}</span>
+              <Link key={o.id} to={`/tratare/${o.id}`} className="listitem row"><span><Icon n="wrench" /> <strong>{o.code}</strong> {t(`site.kind.${o.kind}`)} · {t("live.running")}</span>
                 <span className="small">{fmtKg(o.in_kg, lang)}</span></Link>
             ))}
             {now.draft_receptions.map((r) => (
-              <Link key={r.id} to={`/receptii/${r.id}`} className="listitem row"><span>⚖ <strong>{r.name}</strong></span><span className="badge warn">{t("site.rstatus.draft")}</span></Link>
+              <Link key={r.id} to={`/receptii/${r.id}`} className="listitem row"><span><Icon n="scale" /> <strong>{r.name}</strong></span><span className="badge warn">{t("site.rstatus.draft")}</span></Link>
             ))}
           </div>
         )}
@@ -1363,10 +1420,10 @@ function LiveView() {
         <ol className="timeline">{feed.map((e, i) => {
           const link = entityLink(e);
           const isNew = fresh !== null && e.at > fresh;
-          const text = <>{t(`site.ev.${e.action.replace(".", "_")}`, { defaultValue: e.action })}{e.code ? <> · <strong>{e.code}</strong></> : null}</>;
+          const text = <>{eventText(t, e)}{e.code ? <> · <strong>{e.code}</strong></> : null}</>;
           return (
             <li key={`${e.at}-${i}`} className={isNew ? "new" : ""}><span className="t">{timeOf(e.at, lang)}</span>
-              <span>{KIND_ICON[e.kind]} {link ? <Link to={link}>{text}</Link> : text}<div className="muted small">{e.who ?? t("site.system")}</div></span></li>
+              <span><Icon n={KIND_ICON[e.kind]} /> {link ? <Link to={link}>{text}</Link> : text}<div className="muted small">{e.who ?? t("site.system")}</div></span></li>
           );
         })}</ol>
       )}
@@ -1389,7 +1446,7 @@ function AlertsView() {
       <h1>{t("site.alerts")}</h1>
       <p className="muted small">{t("site.alertsHelp")}</p>
       <Alert kind="error">{error}</Alert>
-      {!data ? <Loading /> : data.length === 0 ? <div className="alert success">✅ {t("site.nothingToDo")}</div> : (
+      {!data ? <Loading /> : data.length === 0 ? <div className="alert success"><Icon n="done" /> {t("site.nothingToDo")}</div> : (
         <div className="list">{data.map((a, i) => (
           <Link key={i} to={link(a)} className={`listitem alertitem ${a.severity}`}>
             <div className="row"><strong>{t(`site.al.${a.kind}`, { title: a.title })}</strong>

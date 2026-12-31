@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Company Control",
-    "site": "Chiajna"
+    "site": "Chiajna",
+    "tagline": "Chiajna · operations centre"
   },
   "common": {
     "save": "Save",
@@ -22,7 +23,8 @@
     "online": "online",
     "offline": "offline",
     "retry": "Retry",
-    "auto": "automatic"
+    "auto": "automatic",
+    "live": "Live"
   },
   "net": {
     "offline": "No connection. You can read what is already loaded; changes and approvals need internet."
@@ -38,7 +40,8 @@
     "admin": "Admin",
     "prices": "Prices",
     "security": "Security",
-    "site": "Site"
+    "site": "Site",
+    "menu": "Menu"
   },
   "login": {
     "title": "Sign in",
@@ -82,6 +85,26 @@
       "problem": "Report a problem",
       "search": "Search",
       "load": "Load a truck"
+    },
+    "shiftHours": "shift {{hours}}",
+    "guardUntil": "guard until {{time}}",
+    "stockOnSite": "Stock on site",
+    "last7": "Stock over the last 7 days",
+    "lotsAndCats": "in {{lots}} lots · {{cats}} categories",
+    "quick": "Quick actions",
+    "feed": "Happening now",
+    "stat": {
+      "transports": "active transports",
+      "transports_one": "active transport",
+      "todo": "to do",
+      "incidents": "open incidents",
+      "incidents_one": "open incident"
+    },
+    "pill": {
+      "urgent": "Urgent",
+      "wait": "Waiting",
+      "soon": "Soon",
+      "open": "Open"
     }
   },
   "users": {
@@ -600,7 +623,13 @@
         "expired": "Price expired",
         "unapproved": "Not approved"
       }
-    }
+    },
+    "stepsTitle": "Steps",
+    "stepsOf": "{{n}} of {{of}} steps",
+    "driverIs": "Driver: {{name}}",
+    "linesN": "{{count}} cargo lines",
+    "netOf": "{{kg}} net",
+    "linesN_one": "{{count}} cargo line"
   },
   "inc": {
     "title": "Incidents",
@@ -656,9 +685,9 @@
     "approveClose": "Approve and close",
     "sendBack": "Send back to investigation",
     "source": {
-      "visit": "🚧 About a gate visit",
-      "removal": "📦 About a property removal",
-      "shift": "🕒 About a guard shift"
+      "visit": "About a gate visit",
+      "removal": "About a property removal",
+      "shift": "About a guard shift"
     }
   },
   "nom": {
@@ -1116,7 +1145,8 @@
       "treatment_in": "Into treatment",
       "treatment_out": "Back to stock",
       "consumed": "Consumed in treatment",
-      "count_minus": "Corrected by a count"
+      "count_minus": "Corrected by a count",
+      "shipped": "Shipped"
     },
     "treatmentHelp": "Lots go into treatment, fractions are weighed. The operation closes only when in = out (rest 0 kg).",
     "newOp": "New operation",
@@ -1209,7 +1239,36 @@
       "incident_closed": "Incident closed",
       "removal_submitted": "Goods removal request submitted",
       "removal_gate_checked": "Goods removal checked at the gate",
-      "attachment_uploaded": "Photo attached"
+      "attachment_uploaded": "Photo attached",
+      "stock_opening_added": "Existing stock added",
+      "stock_counted": "Stock counted",
+      "transport_created": "New transport",
+      "transport_updated": "Transport edited",
+      "transport_status_changed": "Transport updated",
+      "transport_documentation_approved": "Documents accepted",
+      "transport_prices_applied": "Prices applied",
+      "cargo_line_added": "Cargo added",
+      "cargo_line_updated": "Cargo edited",
+      "cargo_line_deleted": "Cargo removed",
+      "delivery_announced": "Delivery announced",
+      "document_issued": "Document issued",
+      "incident_in_review": "Incident under review",
+      "reception_siatd_confirmed": "Confirmed in SIATD",
+      "reception_docs_done": "Documents done",
+      "removal_edited": "Goods exit edited",
+      "removal_cancelled": "Goods exit cancelled",
+      "removal_rejected": "Goods exit rejected",
+      "removal_gate_mismatch": "Goods do not match at the gate",
+      "seal_installed": "Seal installed and photographed",
+      "seal_verified_origin": "Seal checked",
+      "seal_verified_destination": "Seal checked at destination",
+      "shift_planned": "Shift planned",
+      "shift_cancelled": "Shift cancelled",
+      "shift_handed_over": "Shift handed over",
+      "vehicle_exception_requested": "Vehicle access requested",
+      "vehicle_exception_approved": "Vehicle access approved",
+      "vehicle_exception_rejected": "Vehicle access rejected",
+      "vehicle_exception_revoked": "Vehicle access withdrawn"
     },
     "alertsHelp": "Everything to follow up, most urgent first. A tap opens it.",
     "nothingToDo": "Nothing to do.",
@@ -1289,7 +1348,19 @@
       "balance_rest": "{{kg}} not weighed: recorded as losses.",
       "balance_excess": "{{kg}} more came out than went in: management sees it."
     },
-    "doneIn": "Done (goes into stock)"
+    "doneIn": "Done (goes into stock)",
+    "tab": {
+      "cats": "Categories",
+      "lots": "Lots",
+      "moves": "Movements"
+    },
+    "availableIn": "available in {{n}} lots",
+    "categoriesN": "categories",
+    "otherCats": "Others",
+    "notFree": "{{kg}} blocked",
+    "noStock": "Nothing in stock.",
+    "noMoves": "No movements yet.",
+    "placeName": "Chiajna site"
   },
   "fields": {
     "line": "line {{n}}",
@@ -1319,11 +1390,11 @@
     "delivery_rep_user_id": "Delivery representative"
   },
   "g2": {
-    "visitorIn": "Visitor – entry",
+    "visitorIn": "Visitor entry",
     "employeeIn": "Employee by car",
-    "truckIn": "Goods truck – entry",
+    "truckIn": "Goods truck entry",
     "trucksLeaving": "Trucks leaving",
-    "exit": "EXIT",
+    "exit": "Exit",
     "next": "Next",
     "back": "Back",
     "stepId": "2. Take a photo of the ID card (new visitors only).",
@@ -1347,7 +1418,28 @@
     "exitFootHelp": "The person leaves on foot. Confirm the exit.",
     "confirmExit": "Confirm exit",
     "hostOptional": "Who they visit (if known)",
-    "knownNoId": "Came before: no ID card photo needed."
+    "knownNoId": "Came before: no ID card photo needed.",
+    "visitorInSub": "Name, company, who they visit",
+    "employeeInSub": "Only when coming by car",
+    "truckInSub": "Only the plate and the seal",
+    "truckOut": "Truck exit",
+    "truckOutSub": "Check the seal and the documents",
+    "truckOutNone": "No truck ready to leave",
+    "goodsOut": "Goods exit",
+    "goodsOutSub": "Check the goods and take a photo",
+    "incident": "Report incident",
+    "incidentSub": "The manager sees it at once",
+    "now": "What are you doing now?",
+    "photosN": "{{n}} photos",
+    "scan": "Scan at entry",
+    "scanSub": "QR code, plate number or name",
+    "scanHelp": "Hold the QR code in front of the camera or type below.",
+    "scanNoCam": "The camera is not available. Type below.",
+    "scanInput": "Plate number, name or code",
+    "scanInside": "Is inside",
+    "scanKnown": "Was here before",
+    "scanNew": "Coming in now?",
+    "shiftOf": "Shift {{hours}} · {{name}}"
   },
   "live": {
     "title": "Live central board",
@@ -1612,7 +1704,7 @@
     "manager": {
       "title": "To know everything that happens",
       "s1": "“Live central board”: who is on site now, what came in and went out today.",
-      "s2": "The 🔔 bell at the top: tells you at once what happened, even when you are away.",
+      "s2": "The bell at the top: tells you at once what happened, even when you are away.",
       "s3": "“Alerts” and the monthly Excel report: what needs solving and the month's figures."
     }
   },

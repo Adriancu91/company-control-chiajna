@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
+import { Icon, type IconName } from "./Icon";
 
 export function useErrorText() {
   const { t, i18n } = useTranslation();
@@ -74,10 +75,10 @@ export function Loading() {
 }
 
 /** A friendly empty list: a big icon, what it means, and what to do next. */
-export function Empty({ icon, text, hint, action }: { icon: string; text: string; hint?: string; action?: ReactNode }) {
+export function Empty({ icon, text, hint, action }: { icon: IconName; text: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-ic" aria-hidden>{icon}</span>
+      <span className="empty-ic" aria-hidden><Icon n={icon} /></span>
       <strong>{text}</strong>
       {hint && <span className="muted">{hint}</span>}
       {action}

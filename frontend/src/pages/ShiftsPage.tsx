@@ -6,6 +6,7 @@ import type { CoverageOut, ShiftOptions, ShiftOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
 import { submit as queueSubmit } from "../offline/queue";
+import { Icon } from "../components/Icon";
 
 export const shiftClass = (s: string) =>
   s === "active" || s === "completed" ? "ok" : s === "missed" ? "bad" : s === "cancelled" ? "" : "warn";
@@ -50,7 +51,7 @@ function MyShift() {
   };
   return (
     <div className="card my-shift">
-      <h2>🕒 {t("sec.myShift")}</h2>
+      <h2><Icon n="clock" /> {t("sec.myShift")}</h2>
       <Alert kind="success">{notice}</Alert>
       <Alert kind="error">{error}</Alert>
       {!x ? <p className="muted">{t("shift.noneSoon")}</p> : (
@@ -58,7 +59,7 @@ function MyShift() {
           <div className="row"><strong>{x.post.name}</strong><span className={`badge ${shiftClass(x.status)}`}>{t(`shift.status.${x.status}`)}</span></div>
           <div className="small">{t("shift.planned")}: {fmt(x.planned_start)} → {hhmm(x.planned_end, i18n.language)}</div>
           {x.actual_start && <div className="small">{t("shift.startedAt", { time: fmt(x.actual_start) })}</div>}
-          {x.incidents.length > 0 && <div className="small">⚠ {x.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`}>{i.code} </Link>)}</div>}
+          {x.incidents.length > 0 && <div className="small"><Icon n="alert" /> {x.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`}>{i.code} </Link>)}</div>}
 
           {x.can_start && (
             <>
@@ -134,7 +135,7 @@ function Planning() {
   const futureGaps = (cov?.gaps ?? []).filter((g) => new Date(g.end).getTime() > now);
   return (
     <>
-      <h2>📅 {t("shift.planning")}</h2>
+      <h2><Icon n="calendar" /> {t("shift.planning")}</h2>
       {cov && (
         <div className="card coverage">
           <strong>{t("shift.coverage")}</strong>
@@ -153,7 +154,7 @@ function Planning() {
       )}
       {futureGaps.length > 0 && (
         <div className="card alarm gaps">
-          <strong>⚠ {t("shift.gaps", { n: futureGaps.length })}</strong>
+          <strong><Icon n="alert" /> {t("shift.gaps", { n: futureGaps.length })}</strong>
           {futureGaps.map((g, i) => <div key={i} className="small">{g.post.name}: {formatDateTime(g.start, i18n.language)} → {formatDateTime(g.end, i18n.language)} ({g.hours} h)</div>)}
         </div>
       )}
@@ -170,7 +171,7 @@ function Planning() {
                 <span className={`badge ${shiftClass(s.status)}`}>{t(`shift.status.${s.status}`)}</span>
                 {s.can_cancel && <button className="btn small secondary" onClick={async () => {
                   try { await post(`/shifts/${s.id}/cancel`); load(); } catch (e) { setError(errText(e)); }
-                }}>✕</button>}
+                }}><Icon n="close" /></button>}
               </span>
             </div>
           ))}
