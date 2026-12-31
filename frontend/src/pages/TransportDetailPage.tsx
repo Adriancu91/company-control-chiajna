@@ -8,9 +8,11 @@ import { PdfButton } from "../components/Pdf";
 import { AuthImage, PhotoInput, openAttachment } from "../components/Photo";
 import { Alert, Loading, formatDateTime, useErrorText, useOnline } from "../components/ui";
 import { submit as queueSubmit } from "../offline/queue";
-import { statusClass, steps } from "./transportUtil";
+import { statusClass, steps, type StepState } from "./transportUtil";
+import { useHead } from "../components/Head";
+import { Icon, type IconName } from "../components/Icon";
 
-const ICON: Record<string, string> = { done: "✔", current: "⏳", todo: "○", bad: "⚠", off: "–" };
+const STEP_ICON: Partial<Record<StepState, IconName>> = { done: "check", bad: "alert", off: "close" };
 
 async function uploadNow(transportId: string, purpose: string, file: File): Promise<AttachmentOut> {
   const form = new FormData();
@@ -62,22 +64,29 @@ export default function TransportDetailPage() {
     }
   }
 
+  useHead(x?.code, x ? [x.partner, x.destination].filter(Boolean).join(" · ") || undefined : undefined);
   if (!x) return error ? <Alert kind="error">{error}</Alert> : <Loading />;
   const can = (a: string) => x.actions.includes(a as never);
   const docs = x.attachments.filter((a) => a.purpose === "document");
+  const all = steps(x);
+  const doneN = all.filter((s) => s.state === "done").length;
+  const pct = Math.round((doneN / all.length) * 100);
   const fmt = (iso: string | null) => formatDateTime(iso, i18n.language);
 
   return (
     <>
       <Link to="/transporturi" className="muted small">← {t("tr.title")}</Link>
-      <div className="row" style={{ marginTop: ".3rem" }}>
-        <h1 style={{ margin: 0 }}>{x.code}</h1>
+      <h1 className="sr-only">{x.code}</h1>
+      <div className="card trip">
+        <div className="trip-top">
+          <span className="trip-ic"><Icon n="truck" /></span>
+          <div><strong>{x.truck ?? "—"}{x.trailer ? ` / ${x.trailer}` : ""}</strong>
+            <div className="muted small">{[t("tr.driverIs", { name: x.driver?.name ?? "—" }), x.cargo.length > 0 && t("tr.linesN", { count: x.cargo.length })].filter(Boolean).join(" · ")}</div></div>
+        </div>
         <span className={`badge ${statusClass(x.status)}`}>{t(`tr.status.${x.status}`)}</span>
-      </div>
-      <div className="card">
-        <div><strong>{x.partner ?? "—"}</strong>{x.destination ? ` · ${x.destination}` : ""}</div>
+        <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
+        <div className="row small"><span className="muted">{t("tr.stepsOf", { n: doneN, of: all.length })}</span><b className="pct">{pct}%</b></div>
         <div className="muted small">{fmt(x.scheduled_at)}</div>
-        <div className="small">🚚 {x.truck ?? "—"}{x.trailer ? ` / ${x.trailer}` : ""} · 👤 {x.driver?.name ?? "—"}</div>
         <div className="muted small">
           {t("tr.f.responsible")}: {x.responsible?.name ?? "—"} · {t("tr.f.delivery_rep")}: {x.delivery_rep?.name ?? "—"}
         </div>
@@ -89,20 +98,22 @@ export default function TransportDetailPage() {
       <Alert kind="error">{error}</Alert>
       {x.incidents.some((i) => i.status !== "closed") && (
         <div className="alert error">
-          ⚠ {t("tr.incidentBanner")}{" "}
+          <Icon n="alert" /> {t("tr.incidentBanner")}{" "}
           {x.incidents.filter((i) => i.status !== "closed").map((i) => (
             <Link key={i.id} to={`/incidente/${i.id}`}><strong>{i.code}</strong> ({t(`inc.cat.${i.category}`)}) </Link>
           ))}
         </div>
       )}
 
+      <h2>{t("tr.stepsTitle")}</h2>
       <ol className="steps">
-        {steps(x).map((s) => (
+        {all.map((s) => (
           <li key={s.key} className={s.state}>
-            <span className="ic">{ICON[s.state]}</span>
-            {t(`tr.step.${s.key}`)}
+            <span className="ic">{STEP_ICON[s.state] && <Icon n={STEP_ICON[s.state]!} />}</span>
+            <span>{t(`tr.step.${s.key}`)}
+            {s.key === "documents" && x.cargo.length > 0 && <span className="muted small"> · {t("tr.netOf", { kg: kg(x.net_weight_total, i18n.language) })}</span>}
             {s.key === "prices" && x.price_status === "blocked" && <span className="small bad-text"> · {t("tr.price.blockedShort")}</span>}
-            {s.extra && <span className="muted small"> · {s.extra}</span>}
+            {s.extra && <span className="muted small"> · {s.extra}</span>}</span>
           </li>
         ))}
       </ol>
@@ -164,7 +175,7 @@ export default function TransportDetailPage() {
               </div>
               {s.verifications.map((v) => (
                 <div key={v.verified_at} className="small">
-                  {v.number_matches && v.integrity === "intact" ? "✔" : "⚠"} {t(`tr.seal.stage.${v.stage}`)}: {v.verified_by.name} · {fmt(v.verified_at)}
+                  <Icon n={v.number_matches && v.integrity === "intact" ? "check" : "alert"} /> {t(`tr.seal.stage.${v.stage}`)}: {v.verified_by.name} · {fmt(v.verified_at)}
                   {!v.number_matches && ` · ${t("tr.seal.numberDiffers")}`}{v.integrity === "damaged" && ` · ${t("tr.seal.damaged")}`}
                 </div>
               ))}
@@ -179,7 +190,7 @@ export default function TransportDetailPage() {
           <div className="list">
             {x.attachments.map((a) => (
               <button key={a.id} className="listitem file" onClick={() => void openAttachment(a.id).catch((e) => setError(errText(e)))}>
-                <span>{a.mime_type.startsWith("image/") ? "🖼" : "📄"} {t(`tr.purpose.${a.purpose}`)}</span>
+                <span><Icon n={a.mime_type.startsWith("image/") ? "image" : "file"} /> {t(`tr.purpose.${a.purpose}`)}</span>
                 <span className="muted small">{a.uploaded_by_name} · {fmt(a.uploaded_at)}</span>
               </button>
             ))}
@@ -212,7 +223,7 @@ export default function TransportDetailPage() {
       </details>
 
       <div className="actions">
-        {can("report_incident") && <Link className="btn secondary small" to={`/incidente/nou?transport=${x.id}`}>⚠ {t("inc.report")}</Link>}
+        {can("report_incident") && <Link className="btn secondary small" to={`/incidente/nou?transport=${x.id}`}><Icon n="alert" /> {t("inc.report")}</Link>}
         {can("cancel") && <CancelButton x={x} busy={busy} run={run} />}
       </div>
     </>
@@ -245,7 +256,7 @@ function DeliveryDocsCard({ x }: { x: TransportDetail }) {
   };
   return (
     <div className="card" id="documente-livrare">
-      <h2>🧾 {t("docs.title")}</h2>
+      <h2><Icon n="file" /> {t("docs.title")}</h2>
       <p className="muted small">{docs.abroad ? t("docs.abroad", { country: docs.destination_country }) : t("docs.domestic")}</p>
       {docs.missing_company.length > 0 && (
         <Alert kind="info">
@@ -262,7 +273,7 @@ function DeliveryDocsCard({ x }: { x: TransportDetail }) {
                 {d.number ? <>Nr. {d.number}{d.version && d.version > 1 ? ` · v${d.version}` : ""} · {formatDateTime(d.issued_at, i18n.language)}{d.issued_by ? ` · ${d.issued_by}` : ""}</> : t("docs.notIssued")}
               </div>
               {d.missing.filter((m) => !m.startsWith("company.")).length > 0 && (
-                <div className="small warn-text">⚠ {d.missing.filter((m) => !m.startsWith("company.")).map((m) => t(missKey(m))).join(" · ")}</div>
+                <div className="small warn-text"><Icon n="alert" /> {d.missing.filter((m) => !m.startsWith("company.")).map((m) => t(missKey(m))).join(" · ")}</div>
               )}
             </div>
             <div className="acts">
@@ -296,7 +307,7 @@ function DocumentsPanel({ x, busy, run }: { x: TransportDetail; busy: boolean; r
   return (
     <Panel title={t("tr.a.documents")}>
       <p className="muted small">{t("tr.a.documentsHelp")}</p>
-      {docs.length > 0 && <div className="small">📄 {t("tr.a.docsAttached", { n: docs.length })}</div>}
+      {docs.length > 0 && <div className="small"><Icon n="file" /> {t("tr.a.docsAttached", { n: docs.length })}</div>}
       {can("upload_document") && (
         <>
           <PhotoInput value={file} onChange={setFile} label={t("tr.a.addDocument")} accept="image/*,application/pdf" />
@@ -305,7 +316,7 @@ function DocumentsPanel({ x, busy, run }: { x: TransportDetail; busy: boolean; r
               const r = await queueSubmit({ kind: "upload", label: `${x.code} · ${t("tr.purpose.document")}`, transportId: x.id, purpose: "document", file, filename: file.name, capturedAt: new Date().toISOString() });
               setFile(null);
               return r;
-            }, t("tr.a.docUploaded"))}>⬆ {t("tr.a.upload")}</button>
+            }, t("tr.a.docUploaded"))}><Icon n="out" /> {t("tr.a.upload")}</button>
           )}
         </>
       )}
@@ -338,7 +349,7 @@ function DecisionPanel({ title, help, online, busy, onDecide }: {
         </>
       )}
       <div className="actions">
-        {!rejecting && <button className="btn" disabled={busy || !online} onClick={() => onDecide("approved", comment || null)}>✔ {t("tr.a.approve")}</button>}
+        {!rejecting && <button className="btn" disabled={busy || !online} onClick={() => onDecide("approved", comment || null)}><Icon n="check" /> {t("tr.a.approve")}</button>}
         {rejecting
           ? <button className="btn danger" disabled={busy || !online || comment.trim().length < 3} onClick={() => onDecide("rejected", comment)}>{t("tr.a.confirmReject")}</button>
           : <button className="btn secondary" disabled={busy || !online} onClick={() => setRejecting(true)}>{t("tr.a.reject")}</button>}
@@ -443,7 +454,7 @@ function GateExit({ x, busy, online, run }: { x: TransportDetail; busy: boolean;
   const { t } = useTranslation();
   const [reg, setReg] = useState("");
   return (
-    <Panel title={`🚚 ${t("tr.gate.title")}`} tone="warn">
+    <Panel title={t("tr.gate.title")} tone="warn">
       <p className="muted small">{t("tr.gate.help", { driver: x.driver?.name ?? "—" })}</p>
       {!online && <div className="alert error">{t("tr.onlineOnly")}</div>}
       <label htmlFor="rg">{t("tr.gate.registration")}</label>
@@ -469,7 +480,7 @@ function VerifyDestination({ x, online, onResult }: { x: TransportDetail; online
   if (result && result.status === "incident_reported") {
     return (
       <div className="card alarm">
-        <h2>⚠ {t("tr.dest.incidentTitle")}</h2>
+        <h2><Icon n="alert" /> {t("tr.dest.incidentTitle")}</h2>
         {result.incidents.map((i) => <div key={i.id}><Link to={`/incidente/${i.id}`}><strong>{i.code}</strong></Link> · {t(`inc.cat.${i.category}`)}</div>)}
         {result.delivery?.verification && !result.delivery.verification.quantities_ok && <WeightLine x={result} />}
         <p>{t("tr.dest.managementNotified")}</p>
@@ -582,8 +593,8 @@ function CargoLines({ x, onEdit, onError }: { x: TransportDetail; onEdit?: (c: C
             </div>
             <div className="muted small">
               {c.ticket_attachment_id
-                ? <button className="linkish" onClick={() => void openAttachment(c.ticket_attachment_id as string).catch(onError)}>🧾 {t("tr.cargo.ticket")} {c.ticket_number ?? ""}</button>
-                : <span className="bad-text">⚠ {t("tr.cargo.noTicket")}</span>}
+                ? <button className="linkish" onClick={() => void openAttachment(c.ticket_attachment_id as string).catch(onError)}><Icon n="file" /> {t("tr.cargo.ticket")} {c.ticket_number ?? ""}</button>
+                : <span className="bad-text"><Icon n="alert" /> {t("tr.cargo.noTicket")}</span>}
               {" · "}{c.responsible.name}
             </div>
           </div>
@@ -643,7 +654,7 @@ function CargoForm({ x, line, busy, onSave, onCancel }: {
       </div>
       <label htmlFor="tno">{t("tr.cargo.ticketNumber")}</label>
       <input id="tno" value={ticketNo} onChange={(e) => setTicketNo(e.target.value)} />
-      {line?.ticket_attachment_id && !ticket && <div className="small">🧾 {t("tr.cargo.ticketAttached")}</div>}
+      {line?.ticket_attachment_id && !ticket && <div className="small"><Icon n="file" /> {t("tr.cargo.ticketAttached")}</div>}
       <PhotoInput value={ticket} onChange={setTicket} label={t("tr.cargo.addTicket")} accept="image/*,application/pdf,.xlsx" />
       <div className="muted small">{t("tr.cargo.scaleNote")}</div>
       <div className="actions">
@@ -674,7 +685,7 @@ function PricesCard({ x, busy, run }: { x: TransportDetail; busy: boolean; run: 
   return (
     <div className={`card ${blocked ? "action-panel bad" : ""}`}>
       <h2>{t("tr.price.title")}</h2>
-      {blocked && <div className="alert error">⚠ {t("tr.price.blocked")}</div>}
+      {blocked && <div className="alert error"><Icon n="alert" /> {t("tr.price.blocked")}</div>}
       <table className="tbl">
         <thead>
           <tr><th>{t("tr.cargo.category")}</th><th>{t("tr.cargo.net")}</th>{showPrice && <th>{t("tr.price.price")}</th>}{showValue && <th>{t("tr.price.value")}</th>}<th></th></tr>
@@ -721,8 +732,8 @@ function DestinationCard({ x }: { x: TransportDetail }) {
   return (
     <div className={`card ${v.quantities_ok ? "" : "action-panel bad"}`}>
       <h2>{t("tr.dest.resultTitle")}</h2>
-      <div className="small">{v.seal_ok ? "✔" : "⚠"} {t(v.seal_ok ? "tr.dest.sealOk" : "tr.dest.sealBad")}</div>
-      <div className="small">{v.quantities_ok ? "✔" : "⚠"} {t(v.quantities_ok ? "tr.dest.weightOk" : "tr.dest.weightBad")}</div>
+      <div className="small"><Icon n={v.seal_ok ? "check" : "alert"} /> {t(v.seal_ok ? "tr.dest.sealOk" : "tr.dest.sealBad")}</div>
+      <div className="small"><Icon n={v.quantities_ok ? "check" : "alert"} /> {t(v.quantities_ok ? "tr.dest.weightOk" : "tr.dest.weightBad")}</div>
       <WeightLine x={x} />
       <div className="muted small">{v.verified_by.name}</div>
       {v.notes && <div className="muted small">„{v.notes}”</div>}

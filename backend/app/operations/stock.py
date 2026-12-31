@@ -10,11 +10,12 @@ in a container. Rules (also in docs/architecture/08-faza5.md):
 
 import uuid
 from collections.abc import Iterable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -47,7 +48,9 @@ from app.operations.site_schemas import (
     LotOut,
     MoveOut,
     OriginLine,
+    StockDay,
     StockGroup,
+    StockMoveLine,
     StockSummary,
     ZoneIn,
     ZoneOut,
@@ -761,6 +764,76 @@ def stock_summary(
         ),
         zones=zones_out(db),
     )
+
+
+def _stock_at(db: Session, at: datetime) -> Decimal:
+    """Usable stock at a past moment, rebuilt from the append-only movements of every lot."""
+    status = (
+        select(StockMove.lot_id, StockMove.to_status)
+        .ext(distinct_on(StockMove.lot_id))
+        .where(StockMove.at < at, StockMove.to_status.is_not(None))
+        .order_by(StockMove.lot_id, StockMove.id.desc())
+        .subquery()
+    )
+    kg = (
+        select(StockMove.lot_id, StockMove.kg_after)
+        .ext(distinct_on(StockMove.lot_id))
+        .where(StockMove.at < at, StockMove.kg_after.is_not(None))
+        .order_by(StockMove.lot_id, StockMove.id.desc())
+        .subquery()
+    )
+    return Decimal(
+        db.execute(
+            select(func.coalesce(func.sum(kg.c.kg_after), 0))
+            .join(status, status.c.lot_id == kg.c.lot_id)
+            .where(status.c.to_status.in_(("available", "reserved")))
+        ).scalar_one()
+    )
+
+
+@router.get("/stock/history", response_model=list[StockDay])
+def stock_history(
+    days: int = Query(7, ge=2, le=31), p: Principal = Depends(_reader), db: Session = USE_DB
+):
+    """Usable stock at the end of each of the last days; today's value is the stock now."""
+    today = local_today()
+    out = []
+    for back in range(days - 1, -1, -1):
+        day = today - timedelta(days=back)
+        end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=local_tz())
+        out.append(StockDay(day=day, kg=_stock_at(db, end)))
+    return out
+
+
+@router.get("/stock/moves", response_model=list[StockMoveLine])
+def stock_moves(
+    limit: int = Query(50, ge=1, le=200), p: Principal = Depends(_reader), db: Session = USE_DB
+):
+    """The latest movements of all lots, newest first."""
+    rows = db.execute(
+        select(StockMove, StockLot, CargoCategory.name_ro, User.full_name)
+        .join(StockLot, StockLot.id == StockMove.lot_id)
+        .join(CargoCategory, CargoCategory.id == StockLot.category_id)
+        .join(User, User.id == StockMove.user_id)
+        .order_by(StockMove.id.desc())
+        .limit(limit)
+    ).all()
+    return [
+        StockMoveLine(
+            id=m.id,
+            at=m.at,
+            who=who,
+            action=m.action,
+            to_status=m.to_status,
+            lot_id=lot.id,
+            lot_code=lot.code,
+            category=category,
+            kg_before=m.kg_before,
+            kg=m.kg_after if m.kg_after is not None else lot.kg,
+            ref=m.ref,
+        )
+        for m, lot, category, who in rows
+    ]
 
 
 TREATMENT_KIND = {"dismantling": "Dezmembrare", "retreatment": "Retratare", "sorting": "Sortare"}

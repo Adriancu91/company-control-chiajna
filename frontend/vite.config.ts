@@ -22,8 +22,8 @@ export default defineConfig({
         scope: root,
         display: "standalone",
         orientation: "portrait",
-        background_color: "#0B1F3A",
-        theme_color: "#0B1F3A",
+        background_color: "#050b16",
+        theme_color: "#050b16",
         icons: [
           { src: root + "icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: root + "icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -31,6 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // the fonts too: the app must look the same without a connection
+        globPatterns: ["**/*.{js,css,html,woff2}"],
+        globIgnores: ["**/*vietnamese*", "**/*cyrillic*", "**/*greek*", "**/*extra-w*"],
         navigateFallback: demo ? undefined : "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/healthz/],
         // API responses are never cached by the service worker (authenticated, per-user data).

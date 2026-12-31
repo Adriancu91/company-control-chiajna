@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Company Control",
-    "site": "Chiajna"
+    "site": "Chiajna",
+    "tagline": "Chiajna · centru operațional"
   },
   "common": {
     "save": "Salvează",
@@ -22,7 +23,8 @@
     "online": "online",
     "offline": "offline",
     "retry": "Încearcă din nou",
-    "auto": "automat"
+    "auto": "automat",
+    "live": "Live"
   },
   "net": {
     "offline": "Fără conexiune. Poți citi ce e deja încărcat; modificările și aprobările cer internet."
@@ -38,7 +40,8 @@
     "admin": "Admin",
     "prices": "Prețuri",
     "security": "Pază",
-    "site": "Amplasament"
+    "site": "Amplasament",
+    "menu": "Meniu"
   },
   "login": {
     "title": "Autentificare",
@@ -82,6 +85,26 @@
       "problem": "Raportează o problemă",
       "search": "Caută",
       "load": "Încărcare TIR"
+    },
+    "shiftHours": "tura {{hours}}",
+    "guardUntil": "pază până la {{time}}",
+    "stockOnSite": "Stoc pe amplasament",
+    "last7": "Stocul în ultimele 7 zile",
+    "lotsAndCats": "în {{lots}} loturi · {{cats}} categorii",
+    "quick": "Acțiuni rapide",
+    "feed": "Ce se întâmplă acum",
+    "stat": {
+      "transports": "transporturi active",
+      "transports_one": "transport activ",
+      "todo": "de făcut",
+      "incidents": "incidente deschise",
+      "incidents_one": "incident deschis"
+    },
+    "pill": {
+      "urgent": "Urgent",
+      "wait": "Așteaptă",
+      "soon": "În curând",
+      "open": "Deschis"
     }
   },
   "users": {
@@ -600,7 +623,13 @@
         "expired": "Preț expirat",
         "unapproved": "Neaprobat"
       }
-    }
+    },
+    "stepsTitle": "Pași",
+    "stepsOf": "{{n}} din {{of}} pași",
+    "driverIs": "Șofer: {{name}}",
+    "linesN": "{{count}} linii de marfă",
+    "netOf": "{{kg}} net",
+    "linesN_one": "{{count}} linie de marfă"
   },
   "inc": {
     "title": "Incidente",
@@ -656,9 +685,9 @@
     "approveClose": "Aprobă și închide",
     "sendBack": "Trimite înapoi la investigare",
     "source": {
-      "visit": "🚧 Despre o vizită la poartă",
-      "removal": "📦 Despre o ieșire de bunuri",
-      "shift": "🕒 Despre o tură de pază"
+      "visit": "Despre o vizită la poartă",
+      "removal": "Despre o ieșire de bunuri",
+      "shift": "Despre o tură de pază"
     }
   },
   "nom": {
@@ -1116,7 +1145,8 @@
       "treatment_in": "Intrat în tratare",
       "treatment_out": "Întors în stoc",
       "consumed": "Consumat în tratare",
-      "count_minus": "Corectat la numărătoare"
+      "count_minus": "Corectat la numărătoare",
+      "shipped": "Plecat"
     },
     "treatmentHelp": "Loturile intră în tratare, fracțiile se cântăresc. Operațiunea se închide doar când intrat = ieșit (rest 0 kg).",
     "newOp": "Operațiune nouă",
@@ -1209,7 +1239,36 @@
       "incident_closed": "Incident închis",
       "removal_submitted": "Cerere de ieșire bunuri trimisă",
       "removal_gate_checked": "Ieșire de bunuri verificată la poartă",
-      "attachment_uploaded": "Fotografie atașată"
+      "attachment_uploaded": "Fotografie atașată",
+      "stock_opening_added": "Stoc existent adăugat",
+      "stock_counted": "Numărătoare de stoc",
+      "transport_created": "Transport nou",
+      "transport_updated": "Transport modificat",
+      "transport_status_changed": "Transport actualizat",
+      "transport_documentation_approved": "Documentație acceptată",
+      "transport_prices_applied": "Prețuri aplicate",
+      "cargo_line_added": "Marfă adăugată",
+      "cargo_line_updated": "Marfă modificată",
+      "cargo_line_deleted": "Marfă ștearsă",
+      "delivery_announced": "Livrare anunțată",
+      "document_issued": "Document emis",
+      "incident_in_review": "Incident în verificare",
+      "reception_siatd_confirmed": "Confirmat în SIATD",
+      "reception_docs_done": "Documente făcute",
+      "removal_edited": "Ieșire de bunuri modificată",
+      "removal_cancelled": "Ieșire de bunuri anulată",
+      "removal_rejected": "Ieșire de bunuri respinsă",
+      "removal_gate_mismatch": "Bunuri nepotrivite la poartă",
+      "seal_installed": "Sigiliu montat și fotografiat",
+      "seal_verified_origin": "Sigiliu verificat",
+      "seal_verified_destination": "Sigiliu verificat la destinație",
+      "shift_planned": "Tură planificată",
+      "shift_cancelled": "Tură anulată",
+      "shift_handed_over": "Tură predată",
+      "vehicle_exception_requested": "Acces auto cerut",
+      "vehicle_exception_approved": "Acces auto aprobat",
+      "vehicle_exception_rejected": "Acces auto respins",
+      "vehicle_exception_revoked": "Acces auto retras"
     },
     "alertsHelp": "Tot ce trebuie urmărit, cel mai urgent primul. Un clic deschide fișa.",
     "nothingToDo": "Nimic de făcut.",
@@ -1289,7 +1348,19 @@
       "balance_rest": "Mai sunt {{kg}} necântărite: se trec la pierderi.",
       "balance_excess": "Au ieșit cu {{kg}} mai mult decât au intrat: se vede la șefi."
     },
-    "doneIn": "Gata (intră în stoc)"
+    "doneIn": "Gata (intră în stoc)",
+    "tab": {
+      "cats": "Categorii",
+      "lots": "Loturi",
+      "moves": "Mișcări"
+    },
+    "availableIn": "disponibil în {{n}} loturi",
+    "categoriesN": "categorii",
+    "otherCats": "Altele",
+    "notFree": "{{kg}} blocat",
+    "noStock": "Nu e nimic în stoc.",
+    "noMoves": "Nicio mișcare încă.",
+    "placeName": "Amplasament Chiajna"
   },
   "fields": {
     "line": "linia {{n}}",
@@ -1319,11 +1390,11 @@
     "delivery_rep_user_id": "Reprezentant livrare"
   },
   "g2": {
-    "visitorIn": "Vizitator – intrare",
+    "visitorIn": "Intrare vizitator",
     "employeeIn": "Angajat cu mașina",
-    "truckIn": "Camion marfă – intrare",
+    "truckIn": "Intrare camion marfă",
     "trucksLeaving": "Camioane de plecare",
-    "exit": "IEȘIRE",
+    "exit": "Ieșire",
     "next": "Mai departe",
     "back": "Înapoi",
     "stepId": "2. Fă poză la buletin (doar pentru vizitator nou).",
@@ -1347,7 +1418,28 @@
     "exitFootHelp": "Persoana pleacă pe jos. Confirmă ieșirea.",
     "confirmExit": "Confirmă ieșirea",
     "hostOptional": "Pe cine vizitează (dacă știi)",
-    "knownNoId": "A mai fost aici: nu mai trebuie poză la buletin."
+    "knownNoId": "A mai fost aici: nu mai trebuie poză la buletin.",
+    "visitorInSub": "Nume, firmă, cine îl primește",
+    "employeeInSub": "Doar dacă vine cu mașina",
+    "truckInSub": "Doar numărul și sigiliul",
+    "truckOut": "Ieșire transport",
+    "truckOutSub": "Verifică sigiliul și documentele",
+    "truckOutNone": "Niciun camion gata de plecare",
+    "goodsOut": "Ieșire bunuri",
+    "goodsOutSub": "Verifică bunurile și fă poză",
+    "incident": "Raportează incident",
+    "incidentSub": "Ajunge imediat la manager",
+    "now": "Ce faci acum?",
+    "photosN": "{{n}} poze",
+    "scan": "Scanează la intrare",
+    "scanSub": "Cod QR, număr auto sau nume",
+    "scanHelp": "Ține codul QR în fața camerei sau scrie mai jos.",
+    "scanNoCam": "Camera nu este disponibilă. Scrie mai jos.",
+    "scanInput": "Număr auto, nume sau cod",
+    "scanInside": "Este înăuntru",
+    "scanKnown": "A mai fost aici",
+    "scanNew": "Intră acum?",
+    "shiftOf": "Tura {{hours}} · {{name}}"
   },
   "live": {
     "title": "Panou central live",
@@ -1612,7 +1704,7 @@
     "manager": {
       "title": "Ca să știi tot ce se întâmplă",
       "s1": "„Panou central live”: cine e acum pe amplasament, ce a intrat și ce a ieșit azi.",
-      "s2": "Clopoțelul 🔔 de sus: îți spune imediat ce s-a întâmplat, chiar și când nu ești acolo.",
+      "s2": "Clopoțelul de sus: îți spune imediat ce s-a întâmplat, chiar și când nu ești acolo.",
       "s3": "„Atenționări” și raportul lunar Excel: ce trebuie rezolvat și cifrele lunii."
     }
   },

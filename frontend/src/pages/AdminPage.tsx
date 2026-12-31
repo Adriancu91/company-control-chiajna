@@ -5,6 +5,7 @@ import { DEMO, get, post, put } from "../api/client";
 import type { CategoryOut, CompanySettings, LocationOut, PartnerOut, VehicleOut, ZoneOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, useErrorText } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 export default function AdminPage() {
   const { t } = useTranslation();
@@ -13,13 +14,13 @@ export default function AdminPage() {
     <>
       <h1>{t("nav.admin")}</h1>
       <div className="list">
-        {can("user.read") && <Link className="listitem" to="/admin/utilizatori">👥 {t("nav.users")}</Link>}
-        {can("role.manage") && <Link className="listitem" to="/admin/roluri">🔑 {t("nav.roles")}</Link>}
-        {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/etape">🚦 {t("feat.title")}</Link>}
-        {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/firma">🏢 {t("co.title")}</Link>}
-        {can("nomenclature.manage") && <Link className="listitem" to="/admin/nomenclatoare">🏭 {t("nom.title")}</Link>}
-        {can("audit.read") && <Link className="listitem" to="/audit">📜 {t("nav.audit")}</Link>}
-        <Link className="listitem" to="/sincronizare">◐ {t("sync.title")}</Link>
+        {can("user.read") && <Link className="listitem" to="/admin/utilizatori"><Icon n="users" /> {t("nav.users")}</Link>}
+        {can("role.manage") && <Link className="listitem" to="/admin/roluri"><Icon n="key" /> {t("nav.roles")}</Link>}
+        {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/etape"><Icon n="cone" /> {t("feat.title")}</Link>}
+        {!DEMO && can("settings.manage") && <Link className="listitem" to="/admin/firma"><Icon n="building" /> {t("co.title")}</Link>}
+        {can("nomenclature.manage") && <Link className="listitem" to="/admin/nomenclatoare"><Icon n="factory" /> {t("nom.title")}</Link>}
+        {can("audit.read") && <Link className="listitem" to="/audit"><Icon n="list" /> {t("nav.audit")}</Link>}
+        <Link className="listitem" to="/sincronizare"><Icon n="sync" /> {t("sync.title")}</Link>
       </div>
     </>
   );
@@ -60,7 +61,7 @@ export function NomenclaturePage() {
             <button type="button" className="linkbtn" onClick={() => setOpen(open === x.id ? "" : x.id)}>
               <strong>{x.name}</strong> {x.country && x.country !== "RO" && <span className="badge warn">{x.country}</span>} <span className="badge">{t(`nom.ptype.${x.type}`)}</span>
             </button>
-            <div className="muted small">{x.city ?? ""} · {x.locations.map((l) => l.name).join(", ") || "—"}{!x.address || !x.env_permit ? ` · ⚠ ${t("nom.incomplete")}` : ""}</div>
+            <div className="muted small">{x.city ?? ""} · {x.locations.map((l) => l.name).join(", ") || "—"}{(!x.address || !x.env_permit) && <> · <Icon n="alert" /> {t("nom.incomplete")}</>}</div>
             {open === x.id && <PartnerEdit partner={x} onSaved={() => { setMsg({ error: "", ok: t("users.saved") }); load(); }} onError={(e) => setMsg({ error: errText(e), ok: "" })} />}
           </div>
         ))}
@@ -179,7 +180,7 @@ function LocationEdit({ partnerId, loc, onSaved, onError }: { partnerId: string;
         onSaved();
       } catch (err) { onError(err); }
     }}>
-      <h3>📍 {loc.name}</h3>
+      <h3><Icon n="pin" /> {loc.name}</h3>
       <label htmlFor={`l-n-${loc.id}`}>{t("nom.location")}</label><input id={`l-n-${loc.id}`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
       <label htmlFor={`l-a-${loc.id}`}>{t("nom.address")}</label><input id={`l-a-${loc.id}`} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
       <label htmlFor={`l-c-${loc.id}`}>{t("nom.locCountry")}</label><input id={`l-c-${loc.id}`} value={f.country} maxLength={2} onChange={(e) => setF({ ...f, country: e.target.value.toUpperCase() })} />
@@ -216,7 +217,7 @@ export function CompanyPage() {
         setMsg({ error: "", ok: t("users.saved") });
       } catch (err) { setMsg({ error: errText(err), ok: "" }); }
     }}>
-      <h1>🏢 {t("co.title")}</h1>
+      <h1><Icon n="building" /> {t("co.title")}</h1>
       <p className="muted small">{t("co.help")}</p>
       {missing.length > 0 && <Alert kind="info">{t("co.missing", { list: missing.map((x) => t(`co.f.${x.key}`)).join(", ") })}</Alert>}
       {CO_FIELDS.map(({ key, required, max }) => (
@@ -307,13 +308,13 @@ function ZonesAdmin({ onSaved, onError }: { onSaved: () => void; onError: (e: un
 }
 
 const AREAS = [
-  { key: "gate", icon: "🚧", mod: "gate" },
-  { key: "reception", icon: "⚖", mod: "reception" },
-  { key: "treatment", icon: "🔧", mod: "treatment" },
-  { key: "stock", icon: "📦", mod: "stock" },
-  { key: "transport", icon: "🚚", mod: "transport" },
-  { key: "price", icon: "🏷", mod: "price" },
-  { key: "incident", icon: "⚠", mod: "incident" },
+  { key: "gate", icon: "gate", mod: "gate" },
+  { key: "reception", icon: "scale", mod: "reception" },
+  { key: "treatment", icon: "wrench", mod: "treatment" },
+  { key: "stock", icon: "stock", mod: "stock" },
+  { key: "transport", icon: "truck", mod: "transport" },
+  { key: "price", icon: "tag", mod: "price" },
+  { key: "incident", icon: "alert", mod: "incident" },
 ] as const;
 type Features = Record<(typeof AREAS)[number]["key"], boolean> & { approvals: boolean };
 
@@ -338,7 +339,7 @@ export function FeaturesPage() {
       {f && <div className="list">
         {AREAS.map((a) => (
           <label key={a.key} className={`listitem row feat ${f[a.key] ? "on" : ""}`} data-mod={a.mod}>
-            <span><span className="feat-ic" aria-hidden>{a.icon}</span> <strong>{t(`feat.area.${a.key}`)}</strong>
+            <span><span className="feat-ic" aria-hidden><Icon n={a.icon} /></span> <strong>{t(`feat.area.${a.key}`)}</strong>
               <div className="muted small">{t(`feat.desc.${a.key}`)}</div></span>
             <input type="checkbox" className="switch" checked={f[a.key]} onChange={(e) => save({ ...f, [a.key]: e.target.checked })} />
           </label>
@@ -347,7 +348,7 @@ export function FeaturesPage() {
       {f && <>
         <h2>{t("feat.approvalsTitle")}</h2>
         <label className={`listitem row feat ${f.approvals ? "on" : ""}`} data-mod="admin">
-          <span><span className="feat-ic" aria-hidden>✋</span> <strong>{t("feat.approvals")}</strong>
+          <span><span className="feat-ic" aria-hidden><Icon n="hand" /></span> <strong>{t("feat.approvals")}</strong>
             <div className="muted small">{t("feat.approvalsDesc")}</div></span>
           <input type="checkbox" className="switch" checked={f.approvals} onChange={(e) => save({ ...f, approvals: e.target.checked })} />
         </label>

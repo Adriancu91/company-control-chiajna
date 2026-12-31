@@ -263,6 +263,11 @@ export interface StockGroup {
   category: CategoryRef; kg: string; lots: number; available_kg: string; reserved_kg: string; blocked_kg: string; in_treatment_kg: string;
 }
 export interface StockSummary { total_kg: string; lots: number; blocked_kg: string; blocked_lots: number; estimated_kg?: string; by_kind: Record<string, string>; groups: StockGroup[]; zones: ZoneOut[] }
+export interface StockDay { day: string; kg: string }
+export interface StockMoveLine {
+  id: number; at: string; who: string; action: string; to_status: string | null; lot_id: string; lot_code: string; category: string;
+  kg_before: string | null; kg: string; ref: string | null;
+}
 export interface Deduction { kind: string; kg: string }
 export interface ReceptionLineOut {
   id: string; line_no: number; category: CategoryRef; kg: string; pieces: number | null; zone: Ref | null; container_type: string | null; lot: Ref | null;

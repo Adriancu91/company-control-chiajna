@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getBlob } from "../api/client";
 import { Alert, useErrorText } from "./ui";
+import { Icon } from "./Icon";
 
 /** Downloads a file made on the server (an installed iPhone app cannot print a page). */
 export async function downloadFile(path: string, filename: string, type: string) {
@@ -25,7 +26,7 @@ export function PdfButton({ path, filename, label, className = "btn secondary bl
       <button type="button" className={`${className} noprint`} disabled={busy} onClick={async () => {
         setBusy(true); setError("");
         try { await downloadPdf(path, filename); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
-      }}>📄 {label}</button>
+      }}><Icon n="file" /> {label}</button>
       <Alert kind="error">{error}</Alert>
     </>
   );

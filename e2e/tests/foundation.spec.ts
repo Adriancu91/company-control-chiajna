@@ -18,6 +18,7 @@ async function loginOk(page: Page, username: string, password = DEMO_PASSWORD) {
 test("admin signs in and sees administration", async ({ page }) => {
   await login(page, "demo.admin");
   await expect(page.getByRole("heading", { name: /Bună, Andrei Demo/ })).toBeVisible();
+  await page.getByRole("button", { name: "Meniu" }).click();
   await page.getByRole("banner").getByRole("link", { name: "Admin" }).click();
   await expect(page.getByRole("link", { name: /Utilizatori/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Audit/ })).toBeVisible();
@@ -31,6 +32,8 @@ test("wrong password shows a Romanian error", async ({ page }) => {
 test("driver sees no administration", async ({ page }) => {
   await login(page, "demo.sofer");
   await expect(page.getByRole("heading", { name: /Bună, Sorin/ })).toBeVisible();
+  await page.getByRole("button", { name: "Meniu" }).click();
+  await expect(page.getByRole("link", { name: "Profil" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
   await page.goto("/admin/utilizatori");
   await expect(page).toHaveURL(/\/$/);

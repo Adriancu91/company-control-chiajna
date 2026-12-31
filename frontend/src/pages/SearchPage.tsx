@@ -5,6 +5,7 @@ import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, formatDateTime, useErrorText } from "../components/ui";
 import { statusClass } from "./transportUtil";
+import { Icon, type IconName } from "../components/Icon";
 
 interface Hit {
   kind: "visit" | "reception" | "transport" | "lot" | "incident" | "removal" | "partner";
@@ -13,7 +14,7 @@ interface Hit {
 }
 interface SearchOut { q: string; plate: boolean; hits: Hit[] }
 
-const ICON: Record<Hit["kind"], string> = { visit: "🚧", reception: "⚖", transport: "🚚", lot: "📦", incident: "⚠", removal: "📤", partner: "🏢" };
+const ICON: Record<Hit["kind"], IconName> = { visit: "gate", reception: "scale", transport: "truck", lot: "stock", incident: "alert", removal: "out", partner: "building" };
 const STATUS_KEY: Record<Hit["kind"], string> = {
   visit: "search.visit", reception: "site.rstatus", transport: "tr.status", lot: "site.lstatus",
   incident: "inc.status", removal: "rem.status", partner: "nom.ptype",
@@ -58,7 +59,7 @@ export default function SearchPage() {
   const body = (h: Hit) => (
     <>
       <div className="row-between">
-        <strong>{ICON[h.kind]} {h.title}</strong>
+        <strong><Icon n={ICON[h.kind]} /> {h.title}</strong>
         {h.status && <span className={`badge ${tone(h)}`}>{t(`${STATUS_KEY[h.kind]}.${h.status}`, { defaultValue: h.status })}</span>}
       </div>
       <div className="muted small">
@@ -73,7 +74,7 @@ export default function SearchPage() {
   );
   return (
     <>
-      <h1>🔍 {t("search.title")}</h1>
+      <h1><Icon n="search" /> {t("search.title")}</h1>
       <input ref={input} type="search" aria-label={t("search.title")} placeholder={t("search.placeholder")} value={q}
         onChange={(e) => setQ(e.target.value)} autoCapitalize="characters" enterKeyHint="search" />
       <p className="muted small">{t("search.help")}</p>

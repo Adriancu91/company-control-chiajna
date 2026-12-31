@@ -5,6 +5,7 @@ import { get, post } from "../api/client";
 import type { IncidentOut, Ref, TransportDetail } from "../api/types";
 import { AuthImage } from "../components/Photo";
 import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 const sevClass = (s: string) => (s === "high" ? "bad" : s === "medium" ? "warn" : "");
 
@@ -29,7 +30,7 @@ export default function IncidentsPage() {
         ))}
       </div>
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon="✅" text={t("inc.empty")} hint={t("empty.incidentsHint")} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="done" text={t("inc.empty")} hint={t("empty.incidentsHint")} /> : (
         <div className="list" style={{ marginTop: ".8rem" }}>
           {items.map((i) => (
             <Link key={i.id} to={`/incidente/${i.id}`} className="listitem">
@@ -70,7 +71,7 @@ export function IncidentDetailPage() {
         {x.source_code && <SourceLink x={x} />}
         <div className="muted small">{x.auto_generated || !x.reported_by ? t("inc.auto") : t("inc.reportedBy", { name: x.reported_by.name })} · {fmt(x.created_at)}</div>
         {x.responsible && <div className="muted small">{t("inc.responsible", { name: x.responsible.name })}</div>}
-        {x.investigator && <div className="muted small">🔎 {t("inc.investigator", { name: x.investigator.name })}</div>}
+        {x.investigator && <div className="muted small"><Icon n="search" /> {t("inc.investigator", { name: x.investigator.name })}</div>}
         {x.attachments.length > 0 && <div className="thumbs">{x.attachments.map((a) => <AuthImage key={a.id} id={a.id} alt="" />)}</div>}
       </div>
       {x.status === "awaiting_approval" && x.resolution_notes && (
@@ -115,7 +116,7 @@ function SourceLink({ x }: { x: IncidentOut }) {
     visit: "/poarta",
     shift: "/ture",
   }[x.source_entity_type ?? ""];
-  const icon = { transport: "🚚", removal: "📦", visit: "🚧", shift: "🕒" }[x.source_entity_type ?? ""] ?? "🔗";
+  const icon = { transport: "truck", removal: "stock", visit: "gate", shift: "clock" }[x.source_entity_type ?? ""] ?? "link";
   return <div className="small">{icon} {to ? <Link to={to}>{x.source_code}</Link> : x.source_code}</div>;
 }
 
@@ -210,7 +211,7 @@ export function NewIncidentPage() {
   return (
     <form className="card" onSubmit={submit}>
       <h1>{t("inc.report")}</h1>
-      {transport && <div className="small">🚚 {transport.code} · {transport.partner}</div>}
+      {transport && <div className="small"><Icon n="truck" /> {transport.code} · {transport.partner}</div>}
       {sourceType && <div className="small">{t(`inc.source.${sourceType}`)}</div>}
       <label htmlFor="cat">{t("inc.category")}</label>
       <select id="cat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>

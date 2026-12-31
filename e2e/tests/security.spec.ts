@@ -45,7 +45,7 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   const visitor = `Vizitator ${info.project.name.includes("iphone") ? "Iphone" : "Android"} Test`;
   const gd = await as(browser, info, "demo.paza");
   await gd.goto("/poarta");
-  await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
+  await gd.getByRole("button", { name: /Intrare vizitator/ }).click();
   const next = gd.getByRole("button", { name: /Mai departe/ });
   await expect(next).toBeDisabled(); // the name comes first
   await gd.locator("#gname").fill(visitor);
@@ -64,7 +64,7 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await gd.locator("#ghost").selectOption({ label: "Radu Recepție" });
   await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
   await expect(gd.getByText(`${visitor} a intrat.`)).toBeVisible();
-  await expect(gd.locator(".visit", { hasText: visitor })).toContainText("📷 3");
+  await expect(gd.locator(".visit", { hasText: visitor }).locator(".photos")).toHaveText("3");
 
   // every entry is listed on the live central board
   const ap = await as(browser, info, "demo.aprobator");
@@ -74,7 +74,7 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await expect(row).toContainText("înăuntru");
 
   const inside = gd.locator(".visit", { hasText: visitor });
-  await inside.getByRole("button", { name: /IEȘIRE/ }).click();
+  await inside.getByRole("button", { name: "Ieșire", exact: true }).click();
   const confirm = gd.getByRole("button", { name: /Confirmă ieșirea/ });
   await expect(confirm).toBeDisabled(); // a car leaves with plate and cargo space photos
   await gd.locator(".photo-input input[type=file]").nth(0).setInputFiles(PNG);
@@ -94,7 +94,7 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await expect(ap.getByText(new RegExp(`Ieșire: ${visitor}`)).first()).toBeVisible();
 
   // next time the visitor is found by name and no new ID card photo is needed
-  await gd.getByRole("button", { name: /Vizitator – intrare/ }).click();
+  await gd.getByRole("button", { name: /Intrare vizitator/ }).click();
   await gd.locator("#gname").fill(visitor.slice(0, 12));
   await gd.locator(".listitem", { hasText: visitor }).first().click();
   await expect(gd.getByText("A mai fost aici: nu mai trebuie poză la buletin.")).toBeVisible();
@@ -104,22 +104,22 @@ test("visitor entry is only recorded (no approval), shows on the live board, lea
   await next.click();
   await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
   await expect(gd.getByText(`${visitor} a intrat.`)).toBeVisible();
-  await expect(gd.locator(".visit", { hasText: visitor })).toContainText("📷 0");
+  await expect(gd.locator(".visit", { hasText: visitor }).locator(".photos")).toHaveText("0");
 });
 
 test("goods truck: the guard confirms only plate and seal", async ({ browser }, info) => {
   const plate = info.project.name.includes("iphone") ? "IF 10 IPH" : "IF 10 AND";
   const gd = await as(browser, info, "demo.paza");
   await gd.goto("/poarta");
-  await gd.getByRole("button", { name: /Camion marfă – intrare/ }).click();
+  await gd.getByRole("button", { name: /Intrare camion marfă/ }).click();
   await gd.locator("#gseal").fill("sg-e2e-1");
   await gd.locator("#gplate").fill(plate);
   await gd.locator(".photo-input input[type=file]").nth(0).setInputFiles(PNG);
   await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
   const reg = plate.replace(/\W/g, "");
   const card = gd.locator(".visit", { hasText: reg });
-  await expect(card).toContainText("🔒 SG-E2E-1");
-  await card.getByRole("button", { name: /IEȘIRE/ }).click();
+  await expect(card).toContainText("SG-E2E-1");
+  await card.getByRole("button", { name: "Ieșire", exact: true }).click();
   await gd.locator("#gsealo").fill("SG-E2E-2");
   await gd.locator(".photo-input input[type=file]").nth(0).setInputFiles(PNG);
   await gd.locator(".photo-input input[type=file]").nth(1).setInputFiles(PNG);
@@ -147,4 +147,22 @@ test("property removal goes at once and is checked at the gate", async ({ browse
   await gd.getByRole("button", { name: "Confirmă verificarea" }).click();
   await expect(gd.getByText("Bunurile pot ieși. Cererea este finalizată.")).toBeVisible();
   await expect(gd.locator(".badge", { hasText: "Ieșită" })).toBeVisible();
+});
+
+test("a plate typed at the gate finds who is inside, or starts the entry with it filled in", async ({ browser }, info) => {
+  const plate = info.project.name.includes("iphone") ? "CT 77 IPH" : "CT 77 AND";
+  const reg = plate.replace(/\W/g, "");
+  const gd = await as(browser, info, "demo.paza");
+  await gd.goto("/poarta");
+  await gd.getByRole("button", { name: /Scanează la intrare/ }).click();
+  await gd.locator("#gfind").fill(plate);
+  await gd.getByRole("button", { name: /Intrare camion marfă/ }).click();
+  await expect(gd.locator("#gplate")).toHaveValue(reg);
+  await gd.locator(".photo-input input[type=file]").nth(0).setInputFiles(PNG);
+  await gd.getByRole("button", { name: /Înregistrează intrarea/ }).click();
+  await expect(gd.locator(".visit", { hasText: reg })).toBeVisible();
+  await gd.getByRole("button", { name: /Scanează la intrare/ }).click();
+  await gd.locator("#gfind").fill(plate.toLowerCase());
+  await gd.getByRole("button", { name: "Ieșire", exact: true }).click();
+  await expect(gd.getByRole("heading", { name: `Ieșire: ${reg}` })).toBeVisible();
 });

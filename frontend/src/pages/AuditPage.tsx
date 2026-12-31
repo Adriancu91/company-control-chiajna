@@ -3,18 +3,19 @@ import { useTranslation } from "react-i18next";
 import { get } from "../api/client";
 import type { AuditOut, AuditPage as Page } from "../api/types";
 import { Alert, Empty, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 /** Everyone works without waiting for approvals; this is where management sees what happened. */
 const AREAS = [
-  { key: "", icon: "📋", mod: "admin" },
-  { key: "gate", icon: "🚧", mod: "gate" },
-  { key: "reception", icon: "⚖", mod: "reception" },
-  { key: "treatment", icon: "🔧", mod: "treatment" },
-  { key: "stock", icon: "📦", mod: "stock" },
-  { key: "transport", icon: "🚚", mod: "transport" },
-  { key: "price", icon: "🏷", mod: "price" },
-  { key: "incident", icon: "⚠", mod: "incident" },
-  { key: "accounts", icon: "👤", mod: "admin" },
+  { key: "", icon: "list", mod: "admin" },
+  { key: "gate", icon: "gate", mod: "gate" },
+  { key: "reception", icon: "scale", mod: "reception" },
+  { key: "treatment", icon: "wrench", mod: "treatment" },
+  { key: "stock", icon: "stock", mod: "stock" },
+  { key: "transport", icon: "truck", mod: "transport" },
+  { key: "price", icon: "tag", mod: "price" },
+  { key: "incident", icon: "alert", mod: "incident" },
+  { key: "accounts", icon: "user", mod: "admin" },
 ] as const;
 
 const isAuto = (e: AuditOut) =>
@@ -65,13 +66,13 @@ export default function AuditPage() {
       <div className="chips">
         {AREAS.map((a) => (
           <button key={a.key} type="button" data-mod={a.mod} className={`chip ${area === a.key ? "on" : ""}`} onClick={() => setArea(a.key)}>
-            <span aria-hidden>{a.icon}</span> {t(`audit.area.${a.key || "all"}`)}
+            <span aria-hidden><Icon n={a.icon} /></span> {t(`audit.area.${a.key || "all"}`)}
           </button>
         ))}
       </div>
       <input placeholder={t("audit.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon="📋" text={t("audit.none")} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="list" text={t("audit.none")} /> : (
         <div className="list" style={{ marginTop: ".8rem" }}>
           {items.map((e, i) => (
             <div key={e.id}>
@@ -82,7 +83,7 @@ export default function AuditPage() {
                   <span className="muted small">{new Date(e.occurred_at).toLocaleTimeString(i18n.language === "en" ? "en-GB" : "ro-RO", { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
                 <div className="small">
-                  {isAuto(e) && <span className="badge warn">⚡ {t("audit.auto")}</span>}
+                  {isAuto(e) && <span className="badge warn"><Icon n="bolt" /> {t("audit.auto")}</span>}
                   {e.via === "claude" && <span className="badge">{t("audit.viaClaude")}</span>}
                 </div>
                 {open === e.id && (
@@ -101,7 +102,7 @@ export default function AuditPage() {
       )}
       <div className="actions">
         <button className="btn secondary small" onClick={() => get<typeof chain>("/audit/verify").then(setChain).catch((e) => setError(errText(e)))}>
-          🔒 {t("audit.verify")}
+          <Icon n="lock" /> {t("audit.verify")}
         </button>
       </div>
       {chain && (

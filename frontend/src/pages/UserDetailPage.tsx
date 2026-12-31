@@ -6,6 +6,7 @@ import type { Override, PermissionOut, RoleOut, UserOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
 import { roleLabel } from "./UsersPage";
+import { Icon } from "../components/Icon";
 
 export function groupByModule(perms: PermissionOut[]) {
   const groups = new Map<string, PermissionOut[]>();
@@ -101,7 +102,7 @@ export default function UserDetailPage() {
             {list.map((p) => (
               <div key={p.code} className="ov-row">
                 <span>
-                  {u.effective_permissions.includes(p.code) ? "✅ " : "▫️ "}
+                  <Icon n={u.effective_permissions.includes(p.code) ? "done" : "stop"} /> 
                   {desc(p)} <span className="muted small">({p.code})</span>
                 </span>
                 <select disabled={!manageRoles} value={overrides[p.code] ?? ""} aria-label={p.code}

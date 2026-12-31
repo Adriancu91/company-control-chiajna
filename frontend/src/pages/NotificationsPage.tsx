@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { api, get, post, put } from "../api/client";
 import { Alert, formatDateTime, useErrorText, Empty } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 interface Item { id: number; category: string; title: string; body: string | null; url: string | null; created_at: string; read: boolean }
 interface Inbox { unread: number; items: Item[] }
@@ -75,17 +76,17 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <h1>🔔 {t("ntf.title")}</h1>
+      <h1><Icon n="bell" /> {t("ntf.title")}</h1>
       <Alert kind="success">{msg.ok}</Alert>
       <Alert kind="error">{msg.error}</Alert>
 
       <div className="card">
-        <h2>📱 {t("ntf.phone")}</h2>
+        <h2><Icon n="phone" /> {t("ntf.phone")}</h2>
         {!pushSupported() ? (
           <p className="small">{isIos() && !standalone() ? t("ntf.iosInstall") : t("ntf.unsupported")}</p>
         ) : here ? (
           <>
-            <p className="small ok-text">✔ {t("ntf.onHere")}</p>
+            <p className="small ok-text"><Icon n="check" /> {t("ntf.onHere")}</p>
             <div className="actions">
               <button type="button" className="btn secondary" disabled={busy} onClick={async () => { await post("/notifications/test"); setMsg({ error: "", ok: t("ntf.testSent") }); }}>{t("ntf.test")}</button>
               <button type="button" className="btn secondary" disabled={busy} onClick={disable}>{t("ntf.turnOff")}</button>
@@ -119,7 +120,7 @@ export default function NotificationsPage() {
         <h2>{t("ntf.inbox")}</h2>
         {box && box.unread > 0 && <button type="button" className="btn small secondary" onClick={async () => { await post("/notifications/read-all"); load(); }}>{t("ntf.readAll")}</button>}
       </div>
-      {box && box.items.length === 0 && <Empty icon="🔔" text={t("ntf.empty")} hint={t("empty.notificationsHint")} />}
+      {box && box.items.length === 0 && <Empty icon="bell" text={t("ntf.empty")} hint={t("empty.notificationsHint")} />}
       <div className="list">
         {box?.items.map((n) => (
           <button type="button" key={n.id} className={`listitem file ${n.read ? "" : "unread"}`} onClick={() => open(n)}>

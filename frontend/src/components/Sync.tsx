@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { discard, getOps, retry, subscribe } from "../offline/queue";
 import { formatDateTime } from "./ui";
+import { Icon } from "./Icon";
 
 export function useQueue() {
   return useSyncExternalStore(subscribe, getOps, getOps);
@@ -16,7 +17,7 @@ export function SyncBadge() {
   const conflicts = ops.filter((o) => o.state === "conflict").length;
   return (
     <Link to="/sincronizare" className={`sync-badge ${conflicts ? "bad" : ""}`}>
-      {conflicts ? `⚠ ${t("sync.conflicts", { n: conflicts })}` : `◐ ${t("sync.pending", { n: ops.length })}`}
+      <Icon n={conflicts ? "alert" : "sync"} /> {conflicts ? t("sync.conflicts", { n: conflicts }) : t("sync.pending", { n: ops.length })}
     </Link>
   );
 }

@@ -149,6 +149,27 @@ class StockSummary(BaseModel):
     zones: list[ZoneOut]
 
 
+class StockDay(BaseModel):
+    day: date
+    kg: Decimal  # usable stock at the end of the day (now, for today)
+
+
+class StockMoveLine(BaseModel):
+    """One line of the movements tab: what happened to which lot."""
+
+    id: int
+    at: datetime
+    who: str
+    action: str
+    to_status: str | None
+    lot_id: uuid.UUID
+    lot_code: str
+    category: str
+    kg_before: Decimal | None
+    kg: Decimal  # kg the lot had after this movement
+    ref: str | None
+
+
 # ---------------------------------------------------------------- receptions
 
 

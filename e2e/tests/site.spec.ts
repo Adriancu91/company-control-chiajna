@@ -20,8 +20,8 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
   test.setTimeout(120_000);
   const rc = await as(browser, info, "demo.receptie");
 
-  // The site hub is reachable from the bottom navigation.
-  await rc.locator(".bottomnav").getByRole("link", { name: "Amplasament" }).click();
+  // The site hub is one tap away from the home screen.
+  await rc.locator(".more-links").getByRole("link", { name: "Amplasament" }).click();
   await expect(rc.getByRole("heading", { name: "Acum pe amplasament" })).toBeVisible();
 
   // Reception sheet: truck net 2.000 kg = one line of small equipment in a big bag.
@@ -81,7 +81,9 @@ test("reception sheet, WEEE treatment with exact balance, day journal", async ({
 
   // The input lot is consumed; the journal of the day shows both operations.
   await rc.goto("/stoc");
-  await expect(rc.getByRole("heading", { name: "Stoc" })).toBeVisible();
+  await expect(rc.getByRole("heading", { name: "Stoc", exact: true })).toBeVisible();
+  await rc.getByRole("tab", { name: "Mișcări" }).click();
+  await expect(rc.locator(".timeline li", { hasText: op }).first()).toBeVisible();
   await rc.goto("/jurnal");
   await expect(rc.locator(".timeline").getByRole("link", { name: `Tratare închisă · ${op}` })).toBeVisible();
 

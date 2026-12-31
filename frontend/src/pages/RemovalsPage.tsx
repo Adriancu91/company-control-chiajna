@@ -6,6 +6,7 @@ import type { AttachmentOut, RemovalItem, RemovalOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthImage, PhotoInput } from "../components/Photo";
 import { Alert, Loading, formatDateTime, useErrorText, Empty } from "../components/ui";
+import { Icon } from "../components/Icon";
 
 export const removalClass = (s: string) =>
   s === "completed" ? "ok" : s === "rejected" || s === "cancelled" ? "bad" : s === "approved" ? "" : "warn";
@@ -46,7 +47,7 @@ export default function RemovalsPage() {
         {scopes.map((s) => <button key={s} className={`chip ${scope === s ? "on" : ""}`} onClick={() => setScope(s)}>{t(`rem.scope.${s}`)}</button>)}
       </div>
       <Alert kind="error">{error}</Alert>
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon="📦" text={t("rem.none")} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon="stock" text={t("rem.none")} /> : (
         <div className="list" style={{ marginTop: ".6rem" }}>
           {items.map((r) => (
             <Link key={r.id} to={`/iesiri/${r.id}`} className="listitem removal">
@@ -155,15 +156,15 @@ export function RemovalDetailPage() {
       <Alert kind="error">{error}</Alert>
       <div className="card">
         <p>{x.reason}</p>
-        {x.destination && <div className="small">📍 {x.destination}</div>}
+        {x.destination && <div className="small"><Icon n="pin" /> {x.destination}</div>}
         <ul className="items">{x.items.map((i) => <li key={i.id}><strong>{Number(i.quantity)} {i.unit}</strong> {i.description}</li>)}</ul>
         <div className="muted small">{t("rem.requestedBy", { name: x.requested_by.name })} · {fmt(x.created_at)}</div>
-        {x.approved_at && <div className="muted small">✔ {t("rem.approvedBy", { name: x.approved_by?.name ?? t("common.auto") })} · {fmt(x.approved_at)}</div>}
-        {x.decision_comment && <div className="small">💬 {x.decision_comment}</div>}
-        {x.gate_checked_by && <div className="muted small">🚧 {t("rem.checkedBy", { name: x.gate_checked_by.name })} · {fmt(x.gate_checked_at)}</div>}
-        {x.gate_notes && <div className="small">🚧 {x.gate_notes}</div>}
+        {x.approved_at && <div className="muted small"><Icon n="check" /> {t("rem.approvedBy", { name: x.approved_by?.name ?? t("common.auto") })} · {fmt(x.approved_at)}</div>}
+        {x.decision_comment && <div className="small"><Icon n="chat" /> {x.decision_comment}</div>}
+        {x.gate_checked_by && <div className="muted small"><Icon n="gate" /> {t("rem.checkedBy", { name: x.gate_checked_by.name })} · {fmt(x.gate_checked_at)}</div>}
+        {x.gate_notes && <div className="small"><Icon n="gate" /> {x.gate_notes}</div>}
         {x.attachments.length > 0 && <div className="thumbs">{x.attachments.map((a) => <AuthImage key={a.id} id={a.id} alt={t(`rem.purpose.${a.purpose}`, { defaultValue: "" })} />)}</div>}
-        {x.incidents.length > 0 && <div className="small">⚠ {x.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`}>{i.code} </Link>)}</div>}
+        {x.incidents.length > 0 && <div className="small"><Icon n="alert" /> {x.incidents.map((i) => <Link key={i.id} to={`/incidente/${i.id}`}>{i.code} </Link>)}</div>}
       </div>
       {x.actions.includes("submit") && <SubmitDraft x={x} onDone={(r) => { setX(r); setNotice(t("rem.sent")); }} />}
       {x.actions.includes("decide") && <DecideRemoval x={x} act={act} />}

@@ -7,6 +7,7 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Loading, formatDateTime, useErrorText } from "../components/ui";
+import { Icon, type IconName } from "../components/Icon";
 
 export const authClass = (s: string) => (s === "pending" ? "warn" : s === "refused" ? "bad" : "ok");
 
@@ -23,16 +24,16 @@ export function SecurityHubPage() {
     if (can("removal.gate_check")) get<RemovalOut[]>("/removals?scope=gate").then(setRemovals).catch(() => undefined);
     else if (can("removal.approve")) get<RemovalOut[]>("/removals?scope=pending").then(setRemovals).catch(() => undefined);
   }, [can]);
-  const tiles = [
-    { to: "/ture", icon: "🕒", label: t("sec.myShift"), show: can("shift.start_end"),
+  const tiles = ([
+    { to: "/ture", icon: "clock", label: t("sec.myShift"), show: can("shift.start_end"),
       badge: shift === undefined ? "" : shift ? t(`shift.status.${shift.status}`) : t("shift.none") },
-    { to: "/poarta", icon: "🚧", label: t("sec.gate"), show: can("visitor.register") || can("visitor.read"),
+    { to: "/poarta", icon: "gate", label: t("sec.gate"), show: can("visitor.register") || can("visitor.read"),
       badge: inside ? t("gate.insideN", { n: inside.length }) : "" },
-    { to: "/iesiri", icon: "📦", label: t("sec.removals"), show: can("removal.request") || can("removal.read") || can("removal.approve"),
+    { to: "/iesiri", icon: "stock", label: t("sec.removals"), show: can("removal.request") || can("removal.read") || can("removal.approve"),
       badge: removals.length ? String(removals.length) : "" },
-    { to: "/ture", icon: "📅", label: t("sec.planning"), show: can("shift.read") && !can("shift.start_end") },
-    { to: "/poarta/exceptii", icon: "🚗", label: t("sec.vehicles"), show: true },
-  ].filter((x) => x.show);
+    { to: "/ture", icon: "calendar", label: t("sec.planning"), show: can("shift.read") && !can("shift.start_end") },
+    { to: "/poarta/exceptii", icon: "car", label: t("sec.vehicles"), show: true },
+  ] satisfies { to: string; icon: IconName; label: string; show: boolean; badge?: string }[]).filter((x) => x.show);
   return (
     <>
       <h1>{t("sec.title")}</h1>
@@ -40,7 +41,7 @@ export function SecurityHubPage() {
       <div className="list">
         {tiles.map((x) => (
           <Link key={x.to + x.label} to={x.to} className="listitem row">
-            <span>{x.icon} <strong>{x.label}</strong></span>
+            <span><Icon n={x.icon} /> <strong>{x.label}</strong></span>
             {x.badge && <span className="badge">{x.badge}</span>}
           </Link>
         ))}
@@ -62,7 +63,7 @@ export function VehicleCheckCard() {
       setRes(null);
       try { setRes(await get<VehicleCheck>(`/gate/vehicle-check?registration=${encodeURIComponent(reg)}`)); } catch (err) { setError(errText(err)); }
     }}>
-      <label htmlFor="vcr">🚗 {t("gate.vehicleCheck")}</label>
+      <label htmlFor="vcr"><Icon n="car" /> {t("gate.vehicleCheck")}</label>
       <div className="row">
         <input id="vcr" value={reg} onChange={(e) => { setReg(e.target.value); setRes(null); }} autoCapitalize="characters" placeholder="B 123 ABC" />
         <button className="btn" disabled={reg.replace(/\W/g, "").length < 4}>{t("gate.check")}</button>
@@ -70,13 +71,13 @@ export function VehicleCheckCard() {
       <Alert kind="error">{error}</Alert>
       {res && (res.result === "none" ? (
         <div className="card alarm">
-          <strong>⛔ {t("gate.noException")}</strong>
+          <strong><Icon n="stop" /> {t("gate.noException")}</strong>
           <div className="actions">
             <Link className="btn secondary" to={`/incidente/nou?category=unauthorized_vehicle&text=${encodeURIComponent(res.registration)}`}>{t("gate.report")}</Link>
           </div>
         </div>
       ) : (
-        <div className="alert success">✅ {res.result === "company_vehicle" ? t("gate.companyVehicle") : t("gate.exceptionOk", { name: res.detail, to: res.valid_to })}</div>
+        <div className="alert success"><Icon n="done" /> {res.result === "company_vehicle" ? t("gate.companyVehicle") : t("gate.exceptionOk", { name: res.detail, to: res.valid_to })}</div>
       ))}
     </form>
   );
@@ -130,7 +131,7 @@ export function VehicleExceptionsPage() {
         <div className="list">
           {items.map((x) => (
             <div key={x.id} className="card">
-              <div className="row"><strong>🚗 {x.vehicle_registration}</strong><span className={`badge ${x.status === "approved" ? "ok" : x.status === "pending" ? "warn" : "bad"}`}>{t(`veh.status.${x.status}`)}</span></div>
+              <div className="row"><strong><Icon n="car" /> {x.vehicle_registration}</strong><span className={`badge ${x.status === "approved" ? "ok" : x.status === "pending" ? "warn" : "bad"}`}>{t(`veh.status.${x.status}`)}</span></div>
               <div className="small">{x.employee.name} · {x.valid_from} → {x.valid_to}</div>
               <div className="muted small">{x.reason}</div>
               {x.approved_by && <div className="muted small">{t("veh.approvedBy", { name: x.approved_by.name, at: formatDateTime(x.approved_at, i18n.language) })}</div>}
@@ -165,7 +166,7 @@ export function PendingVisits() {
   }
   return (
     <>
-      <h2>🚧 {t("gate.waitingForYou", { n: mine.length })}</h2>
+      <h2><Icon n="gate" /> {t("gate.waitingForYou", { n: mine.length })}</h2>
       <Alert kind="error">{error}</Alert>
       <div className="list">
         {mine.map((v) => (
