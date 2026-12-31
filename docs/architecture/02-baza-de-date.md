@@ -116,6 +116,16 @@ Regula: `number_matches = false` sau `integrity = 'damaged'` ⇒ se creează aut
 | `price_versions` | id, commercial_price_id, version_no, price, currency, unit, negotiated_at, valid_from, valid_to, negotiator_user_id, status (`draft`/`pending_approval`/`approved`/`rejected`/`superseded`), approved_by, approved_at, notes | **Nu se fac UPDATE pe preț după aprobare**; o modificare = versiune nouă. Constrângere de excludere (`EXCLUDE USING gist`) ca să nu existe două versiuni aprobate suprapuse în timp pentru aceeași fișă. CHECK `approved_by <> negotiator_user_id` |
 | `transport_price_snapshots` | id, transport_id, cargo_item_id, price_version_id, price, currency, unit, estimated_value, flag (`ok`/`missing`/`expired`/`unapproved`) | Prețul aplicat se „îngheață” la momentul calculului |
 
+#### Implementare Faza 3 – abateri față de propunere (decise la implementare)
+
+- `cargo_documents` nu e tabelă separată: avizele și bonurile sunt în `attachments` (scopuri `document`, `ticket_origin`, `ticket_destination`), iar bonul fiecărei linii e legat prin `cargo_items.ticket_attachment_id`. Acceptă poză, PDF sau Excel (tip detectat după conținut).
+- Liniile de marfă nu au stare `rejected`: la respingerea documentației revin în `draft` și se pot corecta.
+- O linie cântărită nu se șterge (cântăririle sunt dovadă, `weighing_records` e append-only); se corectează, iar fiecare valoare nouă rămâne în istoric.
+- Prețul propus intră direct în `pending_approval` (starea `draft` rămâne rezervată); o singură versiune poate aștepta aprobarea pe fișă.
+- La aprobare, versiunile aprobate care se suprapun în timp devin `superseded`; o versiune `superseded` se aplică în continuare pentru datele pe care nicio versiune mai nouă nu le acoperă.
+- Verificarea la destinație compară **greutatea netă totală** primită cu suma neturilor de la plecare (`delivery_verifications.received_net_weight / expected_net_weight / difference_kg / difference_pct`); `delivery_received_items` pe linie rămâne pentru când destinația cântărește pe categorii.
+- Pragurile de alertă sunt configurabile: `CCC_WEIGHT_TOLERANCE_PCT=0.5`, `CCC_WEIGHT_TOLERANCE_KG=50` (se aplică limita mai strictă).
+
 ### 3.7 Aprobări (transversal)
 
 | Tabelă | Coloane principale | Note |
@@ -168,6 +178,16 @@ Acoperirea reală = suma intervalelor `actual_start–actual_end` raportată la 
 | `notifications` | id, user_id, type, title_key, params_json, entity_type, entity_id, created_at, read_at, push_sent_at, push_status | Istoric |
 | `audit_events` | id BIGSERIAL, occurred_at (server), actor_user_id, actor_roles TEXT[], action, entity_type, entity_id, operation_code, before_json, after_json, ip, user_agent, request_id, prev_hash, hash | Append-only + lanț de hash-uri |
 | `jobs` | id, kind, payload, run_at, attempts, locked_at, status, last_error | Coadă worker (`SELECT … FOR UPDATE SKIP LOCKED`) |
+
+#### Implementare Faza 4 – abateri față de propunere (decise la implementare)
+
+- **Vizitatori:** numărul auto se păstrează direct în `visits.vehicle_registration` (fără tabel `visitor_vehicles`). Autorizarea nu e necesară pentru scopul „livrare/ridicare marfă” (configurabil, `CCC_VISIT_PURPOSES_WITHOUT_AUTHORIZATION`); pentru celelalte scopuri persoana vizitată e obligatorie, iar autorizarea o dă altcineva decât paznicul care a înregistrat intrarea, doar online. Statusul `not_required` a fost adăugat.
+- **GDPR:** numele vizitatorilor nu ajung în jurnalul de audit (doar coduri și id-uri). Job-ul de retenție anonimizează vizitatorul („Vizitator anonimizat”) și șterge numărul auto și notele vizitelor după 90 de zile de la ultima ieșire; vizitele rămân pentru statistici.
+- **Excepții vehicule:** orice angajat poate cere o excepție pentru mașina proprie (fără permisiune nouă); aprobă `vehicle_exception.approve`, dar nu pentru propria mașină. Statusuri: `pending`/`approved`/`rejected`/`revoked`.
+- **Ieșiri de bunuri:** fără status separat `gate_checked` – verificarea conformă la poartă duce direct la `completed` (cu `gate_checked_by/at`). Neconcordanța deschide incident `unapproved_removal`, iar cererea rămâne `approved` (bunurile nu ies). Fotografiile au `purpose` = `removal_before` / `removal_gate`.
+- **Ture:** fără tabel `shift_templates` – programele 07–19, 19–07, 07–15 sunt preseturi în interfață. Status `uncovered` înlocuit de raportul de acoperire: golurile de planificare se văd înainte de începerea săptămânii; tura planificată și neîncepută la 15 minute devine `missed` și deschide incident `missing_shift` creat de sistem (`incidents.reported_by` = NULL). Tura poate fi începută cu 30 de minute înainte; preluarea cere confirmarea notelor de predare ale turei anterioare.
+- **Incidente:** investigatorul (`investigator_user_id`) nu poate fi cine a raportat sau responsabilul; aprobarea rezolvării de către management închide direct incidentul (fără pas separat `resolved`). Referințele CCTV (`incident_cctv_refs`) rămân pentru o fază ulterioară; nu se simulează integrarea CCTV.
+- **Worker:** serviciul `worker` din Docker Compose rulează `python -m app.worker` la 5 minute (ture neîncepute, retenție vizitatori).
 
 ## 4. Corespondență cu lista din specificație
 

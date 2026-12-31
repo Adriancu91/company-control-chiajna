@@ -21,16 +21,17 @@ Stadiu: **propunere Faza 0 – în așteptarea aprobării**.
 | Modul | Permisiuni |
 |---|---|
 | Utilizatori & admin | `user.read`, `user.manage`, `role.manage`, `settings.manage`, `nomenclature.manage` (parteneri, vehicule, categorii) |
-| Transporturi (A) | `transport.read`, `transport.create`, `transport.edit`, `transport.assign`, `transport.cancel`, `transport.submit` |
+| Transporturi (A) | `transport.read`, `transport.create`, `transport.edit`, `transport.assign`, `transport.cancel`, `transport.submit`, `transport.gate_exit` (confirmare ieșire pe poartă) |
 | Sigilii (B) | `seal.register`, `seal.photo`, `seal.verify_origin`, `seal.verify_destination` |
 | Marfă (C) | `cargo.read`, `cargo.edit`, `cargo.weigh`, `cargo.submit`, `cargo.approve` |
 | Prețuri (D) | `price.read`, `price.propose`, `price.approve`, `price.read_value` (vede valoarea estimată a transportului) |
 | Livrare (E) | `delivery.announce`, `delivery.verify`, `delivery.confirm` |
 | Aprobări | `departure.approve`, `documentation.approve` |
-| Poartă (F) | `visitor.register`, `visitor.read`, `visitor.authorize`, `vehicle_exception.approve` |
+| Poartă (F) | `visitor.register`, `visitor.read`, `visitor.authorize`, `visitor.read_id` (poza buletinului, Faza 5B), `vehicle_exception.approve` |
 | Ieșiri bunuri (G) | `removal.request`, `removal.approve`, `removal.gate_check`, `removal.read` |
 | Pază (H) | `shift.read`, `shift.manage` (planificare), `shift.start_end` (propria tură), `security_log.write` |
 | Incidente (I) | `incident.report`, `incident.read`, `incident.investigate`, `incident.approve_closure` |
+| Amplasament și stoc (Faza 5) | `site.read` (amplasament, jurnalul zilei), `stock.read`, `stock.manage`, `reception.manage` (fișe de recepție), `treatment.operate`, `day.close` |
 | Dashboard (J) | `dashboard.view`, `report.export` |
 | Audit (L) | `audit.read` |
 | Fișiere | `attachment.upload`, `attachment.read` (filtrat după accesul la entitatea-părinte) |
@@ -46,6 +47,7 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `transport.read` | ✅ | ✅ | ✅ | ✅ | 👤 | ✅ (doar azi, fără valori) | 👤 | ✅ |
 | `transport.create` / `edit` / `assign` | ✅ | ✅ | — | — | — | — | — | — |
 | `transport.cancel` | ✅ | ✅ | — | — | — | — | — | ✅ |
+| `transport.gate_exit` | ✅ | — | — | — | — | ✅ | — | — |
 | `seal.register` / `seal.photo` | ✅ | ✅ | — | — | 👤 | — | — | — |
 | `seal.verify_origin` | ✅ | ✅ | — | — | — | ✅ | — | — |
 | `seal.verify_destination` | ✅ | — | — | — | — | — | 👤 | — |
@@ -60,6 +62,7 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `departure.approve` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `visitor.register` / `visitor.read` | ✅ | — | ✅ (doar citire) | — | — | ✅ | — | ✅ (citire) |
 | `visitor.authorize` | ✅ | ✅ | ✅ | — | — | — | — | ✅ |
+| `visitor.read_id` | ✅ | — | — | — | — | — | — | ✅ |
 | `vehicle_exception.approve` | ✅ | — | — | — | — | — | — | ✅ |
 | `removal.request` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `removal.approve` | ✅ | — | — | — | — | — | — | ✅ |
@@ -70,6 +73,10 @@ Legendă: ✅ = permis (toate) · 👤 = doar operațiuni proprii/atribuite · �
 | `incident.read` | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | 👤 | ✅ |
 | `incident.investigate` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `incident.approve_closure` | ✅ | — | — | — | — | — | — | ✅ |
+| `site.read` | ✅ | ✅ | ✅ | — | — | ✅ | — | ✅ |
+| `stock.read` | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ |
+| `stock.manage` / `reception.manage` / `treatment.operate` | ✅ | ✅ | ✅ | — | — | — | — | — |
+| `day.close` | ✅ | ✅ | — | — | — | — | — | ✅ |
 | `dashboard.view` | ✅ | ✅ | — | ✅ (secțiunea comercială) | — | — | — | ✅ |
 | `report.export` | ✅ | ✅ | — | ✅ | — | — | — | ✅ |
 | `audit.read` | ✅ | — | — | — | — | — | — | ✅ |

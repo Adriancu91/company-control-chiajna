@@ -1,0 +1,14 @@
+# Extends the default gitleaks rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fictional test-only values and public example files"
+paths = [
+  '''backend/tests/.*''',
+  '''e2e/tests/.*''',
+  '''\.env\.example$''',
+]
+regexes = [
+  '''change-me-development-only-secret-key-0000000000''',
+]
